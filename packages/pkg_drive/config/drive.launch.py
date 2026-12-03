@@ -53,11 +53,19 @@ def generate_launch_description():
       emulate_tty=True,
     )
 
+    twist_zero_unautorepeat_joy = Node(
+        package='twist_zero_unautorepeater',
+        executable='twist_zero_unautorepeater_node',
+        remappings=[('twist_zero_unautorepeater/in', 'cmd_vel/teleop_raw'),
+                    ('twist_zero_unautorepeater/out', 'cmd_vel/teleop')],
+        emulate_tty=True,
+    )
+
     remote_control_node = Node(
       package='edu_robot_control',
       executable='remote_control',
       parameters=[PathJoinSubstitution([cwd_path, 'edu_robot_control.yaml'])],
-      remappings=[('cmd_vel', 'cmd_vel/teleop')],
+      remappings=[('cmd_vel', 'cmd_vel/teleop_raw')],
       emulate_tty=True,
     )
 
@@ -92,6 +100,7 @@ def generate_launch_description():
             actions=[
                 PushRosNamespace(robot_namespace),
                 twist_limiter,
+                twist_zero_unautorepeat_joy,
                 remote_control_node,
                 joy_node,
                 twist_mux,
