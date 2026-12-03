@@ -1,0 +1,14 @@
+# Goal
+bool use_yunet
+bool no_tilt
+float32 gain
+bool return_home
+---
+# Result
+int8 success
+string message
+---
+# Feedback
+bool face_detected
+float32 dx_deg
+float32 dy_deg
