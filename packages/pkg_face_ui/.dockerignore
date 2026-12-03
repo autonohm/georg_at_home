@@ -1,0 +1,5 @@
+# local build output, not needed in the image build context
+georg_face/target
+georg_face/build
+georg_face/install
+georg_face/log

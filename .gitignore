@@ -4,3 +4,8 @@ build
 install
 log
 __pycache__
+/recordings/
+
+# runtime logs from task manager / gestures
+packages/pkg_task_manager/logs/
+packages/pkg_task_manager/gesture_logs/

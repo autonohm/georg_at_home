@@ -1,0 +1,16 @@
+[package]
+name = "pib_ui_rs"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+bevy = "0.20.0"
+futures = "0.3.34"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_yaml = "0.9.34"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+r2r = "0.9.7"
+
+[profile.release]
+strip = "symbols"

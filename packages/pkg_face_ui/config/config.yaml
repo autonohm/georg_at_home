@@ -1,0 +1,31 @@
+# face_ui settings. After a change: docker restart georg-face_ui-1
+# All values are required. Errors are shown in: docker logs georg-face_ui-1
+
+# Converting the face position from /face_center (mm) into an eye direction
+camera:
+  invert_x: true              # flip left/right if the eyes look away from the person
+  invert_y: false             # flip up/down if the eyes look away from the person
+  offset_x_mm: 0.0            # camera position sideways from the middle between the eyes
+  offset_y_mm: -100.0         # camera position below (-) / above (+) the eyes
+  assumed_distance_mm: 1000.0 # distance used when the message has no z
+  max_gaze_angle_deg: 30.0    # face at this angle -> eyes at the edge (smaller = more sensitive)
+
+# Eye movement
+eyes:
+  gaze_max_x: 150.0           # max sideways eye shift in canvas units (limit 190)
+  gaze_max_y: 130.0           # max up/down eye shift in canvas units (limit 140)
+  time_constant_s: 0.1        # PT1 smoothing: smaller = faster, larger = calmer
+  timeout_s: 2.0              # back to idle drifting after this long without a face
+
+# Blinking
+blink:
+  duration_s: 0.18            # length of one blink
+  interval_min_s: 2.5         # shortest pause between blinks
+  interval_random_s: 3.0      # random extra pause (pause = min + 0..random)
+
+# Idle drift when no face is seen
+idle:
+  amplitude_x: 12.0           # how far the eyes drift sideways (canvas units)
+  amplitude_y: 6.0            # how far the eyes drift up/down (canvas units)
+  speed_x: 0.7                # sideways drift speed (higher = faster)
+  speed_y: 0.5                # up/down drift speed (higher = faster)
