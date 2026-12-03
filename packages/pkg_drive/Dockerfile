@@ -24,6 +24,7 @@ RUN git clone https://github.com/EduArt-Robotik/edu_robot.git --branch hotfix/si
     git clone https://github.com/EduArt-Robotik/edu_robot_control.git
 
 COPY twist_limiter/ twist_limiter/
+COPY twist_zero_unautorepeater/ twist_zero_unautorepeater/
 
 RUN rosdep install --from-paths . --ignore-src -r -y && \
     rm -rf /var/lib/apt/lists/*
