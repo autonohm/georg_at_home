@@ -47,7 +47,7 @@ private:
     void timer_callback() {
         if ((this->last_sub_msg + 2s) < std::chrono::system_clock::now()) {
             // timeout detected + values aren't 0 (previous zeroing or controller untouched)
-            RCLCPP_WARN(this->get_logger(), "Last message was 2s ago - Lag detected! Zeroing output.");
+            RCLCPP_WARN_ONCE(this->get_logger(), "Last message was 2s ago - Lag detected! Zeroing output.");
             // zero input: this preserves the deceleration limit, to not crash the robot
             this->in_value.linear.x = this->in_value.linear.y = this->in_value.linear.z = this->in_value.angular.x = this->in_value.angular.y = this->in_value.angular.z = 0.0;
         }
