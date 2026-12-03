@@ -34,7 +34,7 @@ def get_mission():
         # drive to door when door bell is detected
 
         # start looking at person
-        FaceFollow(),
+        # FaceFollow(),
 
         # introduce yourself
         Speak("Hi, my name is Georg."),

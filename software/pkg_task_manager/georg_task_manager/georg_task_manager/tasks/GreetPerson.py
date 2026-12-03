@@ -61,7 +61,7 @@ class GestureGreetPerson(BaseTask):
         state.is_greeting_person = False
 
         if result is None:
-            print(f"[TASK] Gesture  self.mode}: REJECTED/TIMEOUT/ABORTED")
+            print(f"[TASK] Gesture {self.mode}: REJECTED/TIMEOUT/ABORTED")
             return False
 
         if result.success != 0:

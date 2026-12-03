@@ -21,31 +21,31 @@ def get_mission():
         # start vision models
         #StartFaceTracking(priority=TaskPriority.MID),
 
-        GestureLookAt(
-            vx = 1000,
-            vy = 200,
-            vz = -200
-        ),
+        #GestureLookAt(
+        #    vx = 1000,
+        #    vy = 200,
+        #    vz = -200
+        #),
 
-        GestureGreetPerson(
-            vx = 1000,
-            vy = 200,
-            vz = -200,
-            pib_side = "right",
-            pib_mode = "wave",
-            priority = TaskPriority.LOW
-        ),
+        #GestureGreetPerson(
+        #    vx = 1000,
+        #    vy = 200,
+        #    vz = -200,
+        #    pib_side = "right",
+        #    pib_mode = "wave",
+        #    priority = TaskPriority.LOW
+        #),
 
-        GestureLookAt(
-            vx = 1000,
-            vy = 0,
-            vz = 150
-        ),
+        #GestureLookAt(
+        #    vx = 1000,
+        #    vy = 0,
+        #    vz = 150
+        #),
 
-        GestureGoRest(
-            pib_mode = "arms_down",
-            priority = TaskPriority.LOW
-        ),
+        #GestureGoRest(
+        #    pib_mode = "arms_down",
+        #    priority = TaskPriority.LOW
+        #),
 
 
         #GestureOfferCloseHand(
