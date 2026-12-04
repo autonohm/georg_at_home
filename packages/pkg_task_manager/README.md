@@ -239,7 +239,9 @@ If(cond, then=[...], otherwise=[...])
 - `otherwise`: optional list of tasks that run if the condition is false.
 - Branches may contain further `If` tasks.
 
-Always pass the condition as a lambda or function. A ready-made value like `name is not None` is evaluated when the mission is built, not when it runs.
+Always pass the condition as a lambda or function. A ready-made value like `name is not None` is evaluated when the mission is built, not when it runs; `If` rejects it with a `TypeError` when the mission is built.
+
+If the condition raises an exception, the `If` task fails: no branch runs and the mission continues with the next task.
 
 ### Example
 
