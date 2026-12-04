@@ -14,6 +14,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     portaudio19-dev \
     ros-jazzy-py-trees \
     ros-jazzy-py-trees-ros \
+    ros-jazzy-nav2-msgs \
+    ros-jazzy-tf2-ros-py \
     && rm -rf /var/lib/apt/lists/*
 
 RUN python3 -m pip install --no-cache-dir --break-system-packages \

@@ -9,6 +9,10 @@ from datatypes.srv import StartModel    #Object Detection Models
 from datatypes.srv import StopModel     #Object Detection Models
 from datatypes.action import RecordAudio
 from georg_nav_msgs.action import Navigate, DriveRoute
+from nav2_msgs.action import NavigateToPose
+from rclpy.time import Time
+from tf2_ros import Buffer, TransformListener, TransformException
+import math
 from std_msgs.msg import String as StringMsg
 from .interface import RobotState
 from nav_msgs.msg import Odometry
@@ -78,7 +82,22 @@ class Georg:
             "nav/drive_route"
         )
 
-        # Vision 
+        # Nav2 (pkg_nav2): plans and drives to a pose in the map frame (tasks/nav2_go.py)
+
+        self.nav2_action_client = ActionClient(
+            node,
+            NavigateToPose,
+            "navigate_to_pose"
+        )
+
+        # Position in the map frame (SLAM) -> state.map_pose = (x, y, yaw_deg), None if unknown
+
+        self.state.map_pose = None
+        self.tf_buffer = Buffer()
+        self.tf_listener = TransformListener(self.tf_buffer, node)
+        node.create_timer(0.2, self.update_map_pose)
+
+        # Vision
         self.StartModel = node.create_client(
             StartModel,
             "/start_model" 
@@ -112,6 +131,17 @@ class Georg:
         )
 
 
+
+    def update_map_pose(self):
+        try:
+            t = self.tf_buffer.lookup_transform("map", "base_footprint", Time())
+        except TransformException:
+            self.state.map_pose = None    # no SLAM / TF yet
+            return
+        q = t.transform.rotation
+        yaw = math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
+        self.state.map_pose = (t.transform.translation.x, t.transform.translation.y,
+                               math.degrees(yaw))
 
     def odom_callback(self, msg: Odometry):
         self.state.current_position = (

@@ -3,6 +3,7 @@ import asyncio
 
 import rclpy
 from rclpy.node import Node
+from rclpy.signals import SignalHandlerOptions
 
 from .Georg import Georg
 from .task_manager import TaskManager
@@ -105,7 +106,10 @@ class TaskManagerNode(Node):
 
 def main():
 
-    rclpy.init()
+    # No rclpy signal handler: by default it shuts ROS down on Ctrl+C before the mission can
+    # cancel its running goals (e.g. a Nav2 goal, which would keep driving). Ctrl+C now raises
+    # KeyboardInterrupt below, the mission aborts and cancels, then ROS is shut down.
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
 
     node = TaskManagerNode()
 

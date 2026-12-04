@@ -17,6 +17,7 @@ services:
       dockerfile: ./Dockerfile
     networks:
       - pib-network
+      - georg-stack
     depends_on:
       - pib-sdk-service
     volumes:
@@ -37,6 +38,11 @@ services:
 #    command: sleep 1d
 
 networks:
+  # pib-backend
   pib-network:
     external: true
     name: pib-network
+  # georg stack (Nav2, SLAM, drive), created by ./projectctl.bash up -> start the stack first
+  georg-stack:
+    external: true
+    name: georg_pib-network

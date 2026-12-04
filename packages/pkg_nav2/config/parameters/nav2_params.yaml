@@ -376,7 +376,9 @@ collision_monitor:
     base_frame_id: "base_footprint"
     odom_frame_id: "odom"
     cmd_vel_in_topic: "cmd_vel_smoothed"
-    cmd_vel_out_topic: "/cmd_vel/limiter"
+    # via twist_mux (pkg_drive), so the joystick (cmd_vel/teleop) overrides Nav2;
+    # /cmd_vel/limiter would bypass twist_mux (same as on branch pkg_nav2)
+    cmd_vel_out_topic: "cmd_vel/nav"
     state_topic: "collision_monitor_state"
     transform_tolerance: 0.2
     source_timeout: 1.0

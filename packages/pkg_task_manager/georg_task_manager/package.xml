@@ -16,6 +16,9 @@
   <depend>georg_nav_msgs</depend>
   <depend>navigate_server</depend>
   <depend>nav_msgs</depend>
+  <depend>nav2_msgs</depend>
+  <depend>action_msgs</depend>
+  <depend>tf2_ros_py</depend>
   <depend>geometry_msgs</depend>
   <depend>std_msgs</depend>
 

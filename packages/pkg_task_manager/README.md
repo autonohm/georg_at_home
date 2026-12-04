@@ -275,3 +275,48 @@ def get_mission():
 ```
 
 The `If` task is only supported by the default Task Manager (`task_manager`), not by the behavior tree variant (`task_manager_bt`).
+
+# Navigation with Nav2: `NavigatePose`
+
+`NavigatePose(x, y, yaw_deg)` sends a goal to Nav2 (`navigate_to_pose`) and returns `True` only
+when Nav2 reports the goal as **reached**. Nav2 plans, drives and avoids obstacles by itself.
+
+> [!IMPORTANT]
+> Nav2 has not run on the real robot yet; the robot-ready Nav2 is on branch `pkg_nav2`
+> (`packages/pkg_nav2/ROBOT_TEST.md`). First drives: joystick in hand, it overrides Nav2.
+> Stopping or killing the task manager does **not** stop Nav2 (`Ctrl+C` cancels the goal,
+> `docker stop` does not). Stop all Nav2 goals:
+> `ros2 service call /navigate_to_pose/_action/cancel_goal action_msgs/srv/CancelGoal "{}"`
+
+```python
+from georg_task_manager.tasks.NavigatePose import NavigatePose
+from georg_task_manager.tasks.priority import CRITICAL
+
+NavigatePose(1.5, 0.0, priority=CRITICAL),   # 1.5 m forward, stop the mission if not reached
+NavigatePose(1.5, 1.0, yaw_deg=90.0),        # 1 m left of that, turned 90 degrees left
+NavigatePose(0.0, 0.0, timeout_s=120.0),     # back to the start spot
+```
+
+**Coordinates** (`map` frame of SLAM):
+- `(0, 0)` = where Georg / SLAM was started; x forward, y left, `yaw_deg` counter-clockwise.
+- Goals are measured from that start spot, **not** from the previous goal. Restarting SLAM moves `(0, 0)`.
+- Current position: `state.map_pose` = `(x, y, yaw_deg)`, `None` without SLAM.
+- Places from the map YAML (`NavigateObject` / `NavigateRoom`) are not in this frame; don't mix them with `NavigatePose`.
+
+**Not reached** (no path, blocked, timeout, `Ctrl+C`): with `LOW` the next task starts where
+Georg is now. Use `CRITICAL` if the rest of the mission depends on the goal.
+
+**Run:** start the stack first (`./projectctl.bash up`), the task manager joins its network
+`georg_pib-network`. Rebuild after every mission change:
+
+```bash
+cd packages/pkg_task_manager
+docker compose build
+docker compose run --rm -e MISSION_ID=9 task_manager
+```
+
+**Test mission 9** ([missions/Nav2_Test.py](georg_task_manager/georg_task_manager/missions/Nav2_Test.py)):
+Georg says its x and y and, only after someone says "yes go", turns 90 degrees on the spot.
+Otherwise it does not move.
+
+`navigate_to_pose not available` in the log: Nav2 not running or not in the same network.
