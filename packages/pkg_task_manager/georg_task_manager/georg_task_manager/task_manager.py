@@ -2,6 +2,7 @@ from collections import deque
 from std_msgs.msg import String
 import rclpy
 
+from georg_task_manager.tasks.If import If
 from georg_task_manager.tasks.priority import TaskPriority, MAX_RETRIES
 
 
@@ -48,6 +49,9 @@ class TaskManager:
             print(
                 f"[TASK RESULT] {result}\n"
             )
+
+            if isinstance(task, If):
+                queue.extendleft(reversed(task.branch))
 
             if not result:
 

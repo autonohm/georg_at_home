@@ -223,3 +223,53 @@ If the service is not visible, check in this order:
 2. `ROS_DOMAIN_ID`
 3. Service name
 4. Availability of the generated service interface in the Task Manager container
+
+# Conditional branching with `If`
+
+A mission is a list that is built once, before it starts. A plain Python `if` inside `get_mission()` is therefore evaluated too early: values that are only known during the mission (e.g. a recognized name) are not available yet.
+
+The `If` task (`georg_task_manager/tasks/If.py`) solves this. Its condition is evaluated when the task is reached, and the chosen branch is inserted at the front of the task queue, so the tasks of the branch run next. Priorities, retries and abort work as usual for tasks inside a branch.
+
+```python
+If(cond, then=[...], otherwise=[...])
+```
+
+- `cond`: function (or lambda) that receives `state` and returns `True` or `False`. It may also be `async`.
+- `then`: list of tasks that run if the condition is true.
+- `otherwise`: optional list of tasks that run if the condition is false.
+- Branches may contain further `If` tasks.
+
+Always pass the condition as a lambda or function. A ready-made value like `name is not None` is evaluated when the mission is built, not when it runs.
+
+### Example
+
+```python
+from georg_task_manager.tasks.If import If
+from georg_task_manager.tasks.Speak import Speak
+from georg_task_manager.tasks.Listen import Listen, extract_name
+from georg_task_manager.tasks.Remember import Remember
+
+
+def get_mission():
+    ask_name = Listen()
+    name = None
+
+    def store_name(state):
+        nonlocal name
+        name = extract_name(ask_name.text)
+
+    return [
+        Speak("What's your name?"),
+        ask_name,
+        Remember(store_name),
+
+        # evaluated after Remember has run, so name is already set
+        If(lambda state: name is not None,
+           then=[Speak(lambda state: f"Nice to meet you {name}!")],
+           otherwise=[Speak("Sorry, I did not understand your name.")]),
+
+        Speak("Please follow me to the living room."),
+    ]
+```
+
+The `If` task is only supported by the default Task Manager (`task_manager`), not by the behavior tree variant (`task_manager_bt`).
