@@ -2,9 +2,10 @@ from georg_task_manager.tasks.NavigatePose import NavigatePose
 from georg_task_manager.tasks.Speak import Speak
 from georg_task_manager.tasks.Listen import Listen
 from georg_task_manager.tasks.Remember import Remember
+from georg_task_manager.tasks.Wait import Wait
 from georg_task_manager.tasks.If import If
 from georg_task_manager.tasks.ReturnToIdle import ReturnToIdle
-from georg_task_manager.tasks.priority import CRITICAL
+from georg_task_manager.tasks.priority import CRITICAL, TaskPriority
 
 
 # Nav2 test without driving to another place: Georg reads its position in the map frame,
@@ -34,6 +35,7 @@ def get_mission():
         print(f"[MISSION] Position in map: {here['pose']}")
 
     return [
+        Wait(3.0, TaskPriority.LOW),             # TF buffer needs ~2 s after start to know map -> base_footprint
         Remember(read_position),
 
         If(lambda state: here["pose"] is None,
