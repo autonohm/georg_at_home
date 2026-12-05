@@ -19,6 +19,8 @@ from georg_task_manager.tasks.CloseHand import GestureCloseHand
 from georg_task_manager.tasks.PointTo import GesturePointTo
 from georg_task_manager.tasks.Wait import Wait
 from georg_task_manager.tasks.If import If
+from georg_task_manager.tasks.NavigatePose import NavigatePose
+from georg_task_manager.tasks.ReturnToIdle import ReturnToIdle
 
 import subprocess
 
@@ -50,15 +52,10 @@ def get_mission():
         print(f"[MISSION] Guest has bag stored: {guest_has_bag}")
 
     return [
-
+        Wait(3.0, TaskPriority.LOW),            # TF buffer needs ~2 s after start to know map -> base_footprint
+        Speak("STARTING MISSION PartyReception driving to start position"),
+    
         # start vision models
-        StartObjectDetection(priority=TaskPriority.HIGH),
-        StartFaceTracking(priority=TaskPriority.MID),
-
-        # listen to doorbell
-
-        # start looking at person
-        # FaceFollow(),
 
         GestureLookAt(
             vx = 1000,
@@ -81,6 +78,21 @@ def get_mission():
             pib_side = "right",
             priority = TaskPriority.LOW
         ),
+        
+        # drive to start 
+        NavigatePose(0,0,0,timeout_s=60.0),
+        
+        Wait(5.0, TaskPriority.LOW),             # TF buffer needs ~2 s after start to know map -> base_footprint
+
+        # listen to doorbell
+        Speak("Guest should be arriving right about now I m gonna take a look if they are already at the entrance."),
+
+        # navigate to the door
+        NavigatePose(2.9,1.35,-90,timeout_s=60.0),
+
+
+        # start looking at person
+        # FaceFollow(),
 
         # introduce yourself
         Speak("Hi, my name is Georg."),
@@ -94,7 +106,6 @@ def get_mission():
             pib_mode = "wave",
             priority = TaskPriority.LOW
         ),
-
         GestureGoRest(
             pib_mode = "arms_down",
             priority = TaskPriority.LOW
@@ -110,36 +121,30 @@ def get_mission():
         Speak(lambda state: f"All right, { favorite_drink or ''} is a good choice"),
 
         # answer to person with name, ask to take bag
-        Speak("Do you have a bag with you?"),
+        Speak("Do you have a welcoming gift?"),
         ask_bag,
         Remember(store_guest_has_bag),
 
-        Speak(lambda state: f" i understood  {guest_has_bag or ''}"),
-
         #If(lambda state: str(guest_has_bag).strip("!?. ").lower() is "yes",
-        If(lambda state: str(guest_has_bag).find("yes") is not None,
+        If(lambda state: str(guest_has_bag).translate(str.maketrans('', '', "!?. ")).lower() == "yes",
             then = [
                 GestureOfferHand(
                     pib_side = "left",
                     pib_mode = "horizontal_hand",
                     priority = TaskPriority.LOW
                 ),
-        
-                Speak("Okay, i will take your bag. \
+                Speak("Okay, i will take your welcoming gift. \
                     Please put it in my hand and \
                     i will close my hand after 5 seconds."
                 ),
-
                 Wait(
                     wait_time = 5.0,
                     priority = TaskPriority.LOW
                 ),
-
                 GestureCloseHand(
                     pib_side = "left",
                     priority = TaskPriority.LOW
                 ),
-
                 Wait(
                     wait_time = 2.0,
                     priority = TaskPriority.LOW
@@ -156,17 +161,20 @@ def get_mission():
         ),
 
         # ask guest to follow pib to living room
-        #Speak(lambda state: f"{ name or ''}, please follow me to the living room."),
+        Speak(lambda state: f"{ name or ''}, please follow me to the living room."),
 
         # stop looking at person
 
         # navigate to living room
-        #Speak("Debug: Please imagine I am navigating to the living room"),
-        
+        NavigatePose(0.77,-0.24,-30,timeout_s=60.0),
         # start looking at person
 
+        Wait(3.0, TaskPriority.LOW), 
+
         # introduce guest to host, ask/tell host to take the bag
-        #Speak(lambda state: f"May I introduce { name or ''}, favorite drink is { favorite_drink or ''}"),
+        Speak(lambda state: f"May I introduce { name or ''}, his favorite drink is { favorite_drink or ''} also he got a welcoming gift for you"),
+
+        Speak(lambda state: f"{ name or ''}, I have a free seat for you"),
 
         GestureLookAt(
             vx = 1000,
@@ -186,7 +194,7 @@ def get_mission():
         ),
 
         # Show guest an empty chair
-        Speak(lambda state: f"{ name or ''}, please come in. To my right is the living room. Please take a free seat and make your self at home."),
+        Speak("Please take the seat to my right"),
 
         Wait(
             wait_time = 2.0,
@@ -204,6 +212,39 @@ def get_mission():
             pib_mode = "arms_down",
             priority = TaskPriority.LOW
         ),
+
+        Speak("I am going to bring your welcoming gift to the host now"),
+
+        # navigate to the side desk
+        NavigatePose(1.16,0.44,-30,timeout_s=60.0),
+
+        # place bag on desk
+        Speak("Here is your welcoming gift, please take it"),
+
+        GestureOfferHand(
+            pib_side = "left",
+            pib_mode = "horizontal_hand",
+            priority = TaskPriority.LOW
+        ),
+
+        GestureOpenHand(
+            pib_side = "left",
+            priority = TaskPriority.LOW
+        ),
+
+        Wait(
+            wait_time = 3.0,
+            priority = TaskPriority.LOW
+        ),
+
+        GestureGoRest(
+            pib_mode = "arms_down",
+            priority = TaskPriority.LOW
+        ),
+
+        Speak("I am going to drive back to wait for the next guest now, please enjoy your time together"),
+
+        NavigatePose(0,0,0,timeout_s=60.0),
 
         # listen to host about where to find objects
 
@@ -236,6 +277,5 @@ def get_mission():
         # stop all tasks
 
         # stop vision models
-        StopFaceTracking(priority=TaskPriority.MID),
-        StopObjectDetection(priority=TaskPriority.HIGH),
+        ReturnToIdle()
     ]

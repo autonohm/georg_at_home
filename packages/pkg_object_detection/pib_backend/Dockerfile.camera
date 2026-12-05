@@ -1,0 +1,27 @@
+# Adds georg_at_home's own detection models to the pib-backend camera image.
+# Built by install_into_pib_backend.sh on top of the unmodified upstream image;
+# do not build it by hand.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+
+COPY georg_models.py /tmp/georg_models.py
+
+# Copy the module next to task_archives.py and register it there. The try/except
+# keeps the stock models working if the module ever fails to import.
+RUN set -e; \
+    f=$(ls /app/ros2_ws/install/oak_d_lite/lib/python3*/site-packages/oak_d_lite/task_archives.py); \
+    grep -q '^_ARCHIVE_BUILDERS = ' "$f"; \
+    grep -q '^_MODEL_LABELS = ' "$f"; \
+    mv /tmp/georg_models.py "$(dirname "$f")/georg_models.py"; \
+    printf '%s\n' \
+      '' \
+      '# --- georg_at_home: register own detection models (see georg_models.py) ---' \
+      'try:' \
+      '    from .georg_models import register as _georg_register' \
+      '    _georg_register(_ARCHIVE_BUILDERS, _MODEL_LABELS)' \
+      'except Exception as _georg_error:' \
+      '    import sys as _georg_sys' \
+      '    print(f"georg_models not registered: {_georg_error}", file=_georg_sys.stderr)' \
+      >> "$f"
+
+LABEL georg.custom-models="georg_yolov8n_26"

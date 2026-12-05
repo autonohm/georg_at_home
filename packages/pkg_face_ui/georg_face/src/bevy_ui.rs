@@ -12,17 +12,24 @@ use crate::screen::{AppScreen, ScreenPlugin};
 
 pub fn run(state: AppState) {
     App::new()
-        .add_plugins(DefaultPlugins.set(WindowPlugin {
-            primary_window: Some(Window {
-                title: "pib face".into(),
-                // Fill the whole screen without a title bar or border.
-                mode: WindowMode::BorderlessFullscreen(MonitorSelection::Primary),
-                // Size in windowed mode (F11): same as Georg's display, for testing on a laptop.
-                resolution: (DISPLAY_W, DISPLAY_H).into(),
-                ..default()
-            }),
-            ..default()
-        }))
+        .add_plugins(
+            DefaultPlugins
+                .set(WindowPlugin {
+                    primary_window: Some(Window {
+                        title: "pib face".into(),
+                        // Fill the whole screen without a title bar or border.
+                        mode: WindowMode::BorderlessFullscreen(MonitorSelection::Primary),
+                        // Size in windowed mode (F11): same as Georg's display, for testing on a laptop.
+                        resolution: (DISPLAY_W, DISPLAY_H).into(),
+                        ..default()
+                    }),
+                    ..default()
+                })
+                // The face plays no sound. Bevy's audio plugin would still open the ALSA
+                // device, which pib-backend's audio uses: rodio then logged "alsa::poll()
+                // returned POLLERR" thousands of times per second (422 GB of logs).
+                .disable::<bevy::audio::AudioPlugin>(),
+        )
         .insert_resource(SharedAppState(state))
         // Continuous updates keep the animation smooth.
         .insert_resource(WinitSettings {

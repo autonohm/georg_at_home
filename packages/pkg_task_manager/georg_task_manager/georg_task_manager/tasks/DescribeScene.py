@@ -6,9 +6,8 @@ from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy, HistoryPo
 
 from .base import BaseTask
 from .priority import TaskPriority
+from .detection_models import COCO_MODEL_ID, detection_topic
 from datatypes.msg import DetectionArray
-
-TOPIC = "/detections/yolov6n_coco_640x640"
 
 # matches the publisher: RELIABLE + VOLATILE
 QOS = QoSProfile(
@@ -28,12 +27,38 @@ IRREGULAR_PLURALS = {
     "couch": "couches", "bench": "benches", "broccoli": "broccoli",
 }
 
+# Spoken form of model labels that are not plain English words
+# (our own model, GEORG_MODEL_ID). "X of Y" is pluralised on X.
+SPOKEN_LABELS = {
+    "handcreme": "tube of hand cream",
+    "toothpaste": "tube of toothpaste",
+    "spongecloth": "sponge cloth",
+    "dishwashertab": "dishwasher tab",
+    "cornflakes": "pack of cornflakes",
+    "instantnoodles": "pack of instant noodles",
+    "nuts": "bag of nuts",
+    "crisps": "bag of crisps",
+    "pringles": "can of Pringles",
+    "redbull": "can of Red Bull",
+    "cola": "cola",
+    "water": "bottle of water",
+    "milk": "carton of milk",
+    "icetea": "iced tea",
+}
+
+
+def spoken(label):
+    return SPOKEN_LABELS.get(label, label)
+
 
 def plural(label, count):
     if count == 1:
         return label
     if label in IRREGULAR_PLURALS:
         return IRREGULAR_PLURALS[label]
+    if " of " in label:
+        head, tail = label.split(" of ", 1)
+        return f"{plural(head, count)} of {tail}"
     if label.endswith(("s", "x", "ch", "sh")):
         return label + "es"
     return label + "s"
@@ -66,8 +91,11 @@ class DescribeScene(BaseTask):
     (and the single sentences in state.scene_sentences)."""
 
     def __init__(self, priority=TaskPriority.LOW, collect_seconds=1.5,
-                 min_score=0.5, max_position_labels=2):
-        super().__init__("DescribeScene", priority)
+                 min_score=0.5, max_position_labels=2, model_id=COCO_MODEL_ID):
+        # model_id: which camera model to listen to (see detection_models.py);
+        # the model must already be running (StartObjectDetection).
+        super().__init__(f"DescribeScene({model_id})", priority)
+        self.topic = detection_topic(model_id)
         self.collect_seconds = collect_seconds
         self.min_score = min_score
         self.max_position_labels = max_position_labels
@@ -75,7 +103,7 @@ class DescribeScene(BaseTask):
     async def _collect_frames(self, robot, state):
         frames = []
         sub = robot.node.create_subscription(
-            DetectionArray, TOPIC, frames.append, QOS)
+            DetectionArray, self.topic, frames.append, QOS)
         try:
             waited, step = 0.0, 0.05
             while waited < self.collect_seconds:
@@ -119,7 +147,7 @@ class DescribeScene(BaseTask):
                          key=lambda kv: (kv[0] != "person", -len(kv[1]), kv[0]))
 
         sentence1 = "I can see " + join_natural(
-            [count_phrase(label, len(dets)) for label, dets in ordered]) + "."
+            [count_phrase(spoken(label), len(dets)) for label, dets in ordered]) + "."
 
         clauses = []
         for label, dets in ordered[:self.max_position_labels]:
@@ -127,10 +155,10 @@ class DescribeScene(BaseTask):
                 horizontal_position(d, frame_width)
                 for d in sorted(dets, key=lambda d: d.x_min)))
             if len(dets) == 1:
-                clauses.append(f"the {label} is {positions[0]}")
+                clauses.append(f"the {spoken(label)} is {positions[0]}")
             else:
                 clauses.append(
-                    f"the {plural(label, 2)} are {join_natural(positions)}")
+                    f"the {plural(spoken(label), 2)} are {join_natural(positions)}")
         sentence2 = clauses[0][0].upper() + clauses[0][1:]
         if len(clauses) > 1:
             sentence2 += ", and " + ", and ".join(clauses[1:])

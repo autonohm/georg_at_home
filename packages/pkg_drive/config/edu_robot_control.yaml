@@ -7,9 +7,9 @@
     joy_mapping:
       axis:
         forward: 1
-        left: 0
-        throttle: 3
-        turn: 4
+        left: 0      # right stick left/right: sideways (mecanum mode only)
+        throttle: 4  # unused by edu_robot_control (todo in its code), parked here
+        turn: 3      # left stick left/right
 
       button:
         disable: 0

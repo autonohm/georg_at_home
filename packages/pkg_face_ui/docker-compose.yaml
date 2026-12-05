@@ -1,3 +1,7 @@
+# same project as ./projectctl.bash (-p georg): "docker compose up" in this folder
+# replaces the stack container instead of starting a second copy next to it
+name: georg
+
 services:
   face_ui:
     image: face_ui
@@ -15,6 +19,12 @@ services:
       - DISPLAY=$DISPLAY
     privileged: true
     restart: always
+    # cap the log: a looping error once wrote 422 GB and filled the disk
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
     init: true
     command: pib_ui_rs
 #    command: sleep 1d

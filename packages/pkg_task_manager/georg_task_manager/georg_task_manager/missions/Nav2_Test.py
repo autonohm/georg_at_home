@@ -37,7 +37,7 @@ def get_mission():
     return [
         Wait(3.0, TaskPriority.LOW),             # TF buffer needs ~2 s after start to know map -> base_footprint
         Remember(read_position),
-
+    
         If(lambda state: here["pose"] is None,
            then=[Speak("I do not know where I am. Is SLAM running? I do not move.")],
            otherwise=[

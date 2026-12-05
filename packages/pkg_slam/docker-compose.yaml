@@ -1,3 +1,7 @@
+# same project as ./projectctl.bash (-p georg): "docker compose up" in this folder
+# replaces the stack container instead of starting a second copy next to it
+name: georg
+
 services:
   slam:
     image: slam

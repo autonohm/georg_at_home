@@ -7,6 +7,9 @@ from georg_task_manager.missions.GreetPerson import get_mission as GreetPerson
 from georg_task_manager.missions.PartyReception import get_mission as PartyReception
 from georg_task_manager.missions.FaceTracking import get_mission as FaceTracking
 from georg_task_manager.missions.Nav2_Test import get_mission as Nav2Test
+from georg_task_manager.missions.DescribeScene import get_mission as DescribeScene
+from georg_task_manager.missions.DescribeSceneGeorg import get_mission as DescribeSceneGeorg
+from georg_task_manager.missions.StartTaskManager import get_mission as StartTaskManager
 
 import os
 
@@ -18,7 +21,7 @@ def select_mission():
         print("\n==================================")
         print("         TASK MANAGER")
         print("==================================")
-        print("1 - Digital Festival")
+        print("1 - StartTaskManager")
         print("2 - Mapping Test")
         print("3 - Greeting")
         print("4 - Vision on")
@@ -27,12 +30,14 @@ def select_mission():
         print("7 - Party Reception")
         print("8 - Face Tracking")
         print("9 - Nav2 Test")
+        print("10 - Describe Scene")
+        print("11 - Describe Scene (own model)")
         print("0 - Exit")
 
         mission_id = input("\nSelect Mission: ")
 
     if mission_id == "1":
-        return 0 #DigitalFestival()
+        return StartTaskManager()
 
     elif mission_id == "2":
         return 0 #TestMapping()
@@ -57,6 +62,12 @@ def select_mission():
 
     elif mission_id == "9":
         return Nav2Test()
+    
+    elif mission_id == "10":
+        return DescribeScene()
+
+    elif mission_id == "11":
+        return DescribeSceneGeorg()
 
     elif mission_id == "0":
         return None
