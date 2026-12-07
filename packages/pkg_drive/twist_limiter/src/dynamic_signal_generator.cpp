@@ -19,6 +19,14 @@ public:
     timer_ = this->create_wall_timer(50ms, std::bind(&DynamicSignalGenerator::publish_signal, this)); // 20 Hz
     start_time_ = this->now();
   }
+ //ros2 topic pub -r 10 /georg/cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.3, y: 0.0}, angular: {z: 0.0}}"
+ //             │     │              │                                          │       │             │
+ //             │     │              │                                          │       │             └─ Spin [rad/s]: + links / - rechts
+ //             │     │              │                                          │       └─────────────── Strafing [m/s]: + links / - rechts
+ //             │     │              │                                          └─────────────────────── Fahren [m/s]: + vor / - zurück
+ //             │     │              └────────────────────────────────────────────────────────────────── Nachrichtentyp
+ //             │     └───────────────────────────────────────────────────────────────────────────────── Ziel-Topic von Georg
+ //             └─────────────────────────────────────────────────────────────────────────────────────── Sendet 10× pro Sekunde (10 Hz)
 
 private:
   void publish_signal() {
