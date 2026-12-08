@@ -1,10 +1,10 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · Agent: codex · 2026-12-08 · P2, Schritt 1/4
-> Fertig: P1 getaggt. `georg_sim_msgs` in `326ba22` aus Burr übernommen und pre-commit geprüft. Base-Image-Build läuft.
-> Quelle für P2: `origin/pkg_task_manager_burr` (`0198812`). Andere geprüfte Paket- und Integrationsbranches enthalten die P2-Simulatorpfade nicht.
-> Nächster Schritt: Welten nach `pkg_slam/maps` übernehmen, dann `pkg_sim` und `pkg_pib_model`.
+> **Übergabe** · Agent: codex · 2026-12-08 · P2, Schritt 2/4
+> Fertig: `georg_sim_msgs` (`326ba22`) und Weltdateien für Arena, Arena_AtHome, Nav_Test und Wohnung (`1b3b78c`) aus Burr übernommen. YAML, XML und Mesh-Dateien geprüft.
+> Quelle: `origin/pkg_task_manager_burr` (`0198812`). Base-Image-Build mit ResetSim läuft.
+> Nächster Schritt: Quellstand von `pkg_sim` und `pkg_pib_model` gegen die Branch-Hooks prüfen und paketweise übernehmen.
 
 ## P2 Simulation reinholen (in Arbeit, codex)
 
