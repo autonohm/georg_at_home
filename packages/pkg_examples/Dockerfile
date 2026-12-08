@@ -1,22 +1,15 @@
 FROM georg-ros:jazzy
 
 SHELL ["/bin/bash", "-c"]
-
 WORKDIR /ws
 
-# change this variable to trick docker cache into rebuilding
-ENV REBUILD=1
+COPY ./examples /ws/examples
 
-COPY ./pib_action_template /ws/pib_action_template
-COPY ./pib_topic_template /ws/pib_topic_template
-
-RUN rosdep install --from-paths . --ignore-src -r -y && \
+RUN apt-get update && \
+    rosdep install --from-paths examples --ignore-src -r -y && \
     rm -rf /var/lib/apt/lists/*
 
-RUN /bin/bash -c "\
-    source /ws/install/setup.bash && \
-    colcon build --symlink-install \
-    "
+RUN source /ws/install/setup.bash && colcon build --packages-select examples
 
 ENTRYPOINT ["/ros_entrypoint.sh"]
-CMD ["bash"]
+CMD ["ros2", "launch", "examples", "examples.launch.py"]
