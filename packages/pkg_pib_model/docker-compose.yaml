@@ -1,0 +1,31 @@
+services:
+  pib_model:
+    image: pib_model
+    environment:
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
+      - GEORG_PROFILE=${GEORG_PROFILE:-}
+    profiles: [sim, real, mcap]
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    networks:
+      - pib-network
+    restart: unless-stopped
+    init: true
+    stop_signal: SIGINT
+    stop_grace_period: 5s
+    healthcheck:
+      test: ["CMD-SHELL", ". /opt/ros/jazzy/setup.sh && . /ws/install/setup.sh && ros2 node list | grep -qx /pib_model"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+      start_period: 60s
+    command: ros2 launch pib_model pib_model.launch.py
+
+networks:
+  # Shared with pib-backend and Cerebra (same fixed name): ROS 2 nodes can always reach each
+  # other on the network, the ROS domain alone separates them (real = 0 like pib-backend,
+  # mock/sim/mcap = 30). See docs/DECISIONS.md "One network, domains separate".
+  pib-network:
+    name: pib-network
+    driver: bridge

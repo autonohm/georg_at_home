@@ -1,0 +1,19 @@
+/pib_model:
+  ros__parameters:
+    model_dir: ""
+    waist_link: pib_waist_link
+    mount_xyz: [0.103, 0.065, 0.613]
+    mount_rpy: [0.0, 0.0, 1.5707963267948966]
+    hide_mesh: pib_4S.stl
+    camera_link: a81_motor_shaft
+    camera_frame: oak_rgb_camera_optical_frame
+    camera_xyz: [0.0415, -0.0504, 0.0796]
+    camera_rpy: [-1.5707963267948966, 0.0, -3.141592653589793]
+    use_sim_time: false
+
+/fake_pib_motors:
+  ros__parameters:
+    model_dir: ""
+    max_speed_deg_s: 90.0
+    poses_file: ""
+    use_sim_time: false
