@@ -1,0 +1,6 @@
+# Counts down from start to zero, one step per period. Cancellable.
+int32 start
+---
+int32 remaining  # 0 when finished, the last value when canceled
+---
+int32 remaining
