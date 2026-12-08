@@ -2,9 +2,9 @@
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
 > **Übergabe** · Agent: codex · 2026-12-08 · Phase P1, Schritt 4/4
-> Fertig: Topic- und Countdown-Beispiele aus der Übergabe als `6d7f37a` gesichert. 11 Unit-Tests, Branch-pre-commit und direkter Stop-Hook-Aufruf grün.
-> Läuft: Docker-Build für `georg-ros:jazzy` und `examples`. Danach Container-Gate mit Topic, Action-Erfolg, Cancel und SIGINT. Alte Templates erst nach grünem Ersatzlauf separat löschen.
-> Offen: echter Claude-Code-Stop-Event, Ergebnis-JSON und MCAP; P2 folgt nach P1-Gate.
+> Fertig: ROS-Jazzy-Gate grün mit Topic, YAML-Override, Action-Erfolg, Cancel im letzten Schritt und SIGINT. Claude-Code-Stop-Hook lief mit Exit 0.
+> Beweis: `results/2026-12-08/p1_verified/p1_examples.json` und `p1_examples.mcap`.
+> Nächster Schritt: alte Beispielpakete samt überholtem Launch entfernen, Branch-Checks wiederholen und P1 taggen.
 
 ## P1 Standards einziehen (in Arbeit, claude-code)
 
