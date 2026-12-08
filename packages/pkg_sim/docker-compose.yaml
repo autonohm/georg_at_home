@@ -1,0 +1,25 @@
+services:
+  sim:
+    image: sim
+    container_name: sim
+    profiles: [sim]
+    build: .
+    networks: [pib-network]
+    volumes:
+      - ../pkg_slam/maps:/root/georg_maps:ro
+      - ./assets/arena/generated:/root/arena:ro
+    environment:
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
+      MUJOCO_GL: egl
+    init: true
+    stop_signal: SIGINT
+    stop_grace_period: 5s
+    command: >-
+      ros2 launch georg_sim georg_sim.launch.py
+      map_file:=/root/georg_maps/${GEORG_MAP:-Arena.yaml}
+      simulator:=${GEORG_SIMULATOR:-sim2d}
+
+networks:
+  pib-network:
+    name: pib-network
+    driver: bridge

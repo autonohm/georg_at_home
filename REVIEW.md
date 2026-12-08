@@ -1,9 +1,9 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · codex · 08.12.2026 22:27 CET · P2
-> 2D-Kern df69b7a. MuJoCo-Backend aus Burr 0198812 übernimmt Kontakte, Aktuatoren, Lidar-Strahlen und Startpose.
-> Vier MuJoCo-Tests grün (3.16.0). Nächster Schritt: gemeinsame ROS-Ein-/Ausgänge, anschließend Compose und Tour.
+> **Übergabe** · codex · 08.12.2026 22:32 CET · P2
+> MuJoCo-Backend 72e1131. ROS-Anbindung, Sim-Uhr, Odometrie, zwei Laser, Kamera und Jazzy-Paket für beide Backends übernommen.
+> 29 Simulator-Tests auf dem vollständigen lokalen Import grün; Containerprüfung läuft. Drive-Profile und Arena-Tour folgen.
 
 ## P2 Simulation reinholen (in Arbeit, codex)
 

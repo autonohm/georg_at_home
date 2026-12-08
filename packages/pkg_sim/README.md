@@ -1,0 +1,163 @@
+# pkg_sim
+Simulates Georg's mobile base, lidars and head camera in a polygon map.
+Owner: Lenny Kossyk · Status: in progress
+
+## Flow
+
+```mermaid
+flowchart LR
+    drive[twist_limiter] -->|cmd_vel| base[sim2d or simmj]
+    base -->|odom, scan, tf, clock| stack[ROS stack]
+    base -->|sim/ground_truth| camera[sim_camera]
+    model[robot_state_publisher] -->|tf| camera
+    camera -->|compressed image| vision[Perception]
+```
+
+## Classes
+
+<!-- diagram:start -->
+```mermaid
+classDiagram
+  class CommandBuffer {
+    current : tuple
+    latency : float
+    pending : deque[tuple[float, Velocity]]
+    timeout : float
+    at(now: float) Velocity
+    clear() None
+    push(now: float, command: Velocity) None
+  }
+  class LidarPublisher {
+    center_angles
+    lasers
+    limits : tuple
+    local_angles
+    mounts
+    noise
+    pubs
+    rng : Random
+    publish(pose: Pose, rays: Raycast, stamp: Time, period: float) None
+  }
+  class MuJoCoBase {
+    base_id
+    data
+    lidar_site
+    model
+    pose : Pose
+    viewer : NoneType
+    rays(origin: Point, angles: list[float], limit: float) list[float]
+    reset() None
+    step(velocity: Velocity, dt: float) Velocity
+  }
+  class OdometryPublisher {
+    clock : NoneType
+    noise
+    odom
+    pose : Pose
+    rng : Random
+    static
+    tf
+    truth
+    publish(pose: Pose, velocity: Velocity, dt: float, stamp: Time) None
+    publish_mounts(mounts: list[Pose], stamp: Time) None
+  }
+  class PlanarBase {
+    pose : Pose
+    radius : float
+    world
+    rays(origin: tuple[float, float], angles: list[float], limit: float) list[float]
+    step(velocity: Velocity, dt: float) Velocity
+  }
+  class Pose {
+    x : float
+    y : float
+    yaw : float
+    advance(velocity: Velocity, dt: float) 'Pose'
+  }
+  class Sim2D {
+    base
+    commands
+    last_step
+    lidar
+    odom
+    path : Path
+    radius
+    reset_server
+    scan_period
+    slam_reset
+    start : Pose
+    viewer
+    world
+    world_pub
+    worlds_pub
+  }
+  class SimCamera {
+    base_frame
+    base_pose : NoneType, tuple
+    camera
+    data
+    frame
+    height
+    map_file : str
+    model
+    pub
+    quality
+    renderer : NoneType
+    tf_buffer
+    tf_listener
+    vfov
+    width
+    destroy_node() None
+  }
+  class SimMuJoCo {
+  }
+  class World {
+    boundary : list[Point]
+    objects : dict
+    segments : list[Segment]
+    solids : list[list[Point]]
+    walls : list[list[Point]]
+    from_yaml(path: str) 'World'
+    is_free(p: Point, radius: float) bool
+    raycast(origin: Point, angle: float, max_range: float) float
+    raycast_many(origin: Point, angles: Sequence[float], max_range: float) list[float]
+    scan(x: float, y: float, yaw: float, n: int, max_range: float) list[float]
+  }
+  SimMuJoCo --|> Sim2D
+  CommandBuffer --* Sim2D : commands
+  PlanarBase --* Sim2D : base
+  LidarPublisher --* Sim2D : lidar
+  OdometryPublisher --* Sim2D : odom
+  World --* Sim2D : world
+  World --o PlanarBase : world
+```
+<!-- diagram:end -->
+
+## Interfaces
+
+| Name | ROS type | Direction |
+|---|---|---|
+| `cmd_vel` | geometry_msgs/Twist | in |
+| `odom`, `odom/wheel`, `sim/ground_truth` | nav_msgs/Odometry | out |
+| `scan`, `merged_scan`, `lidar{1,2}/scan` | sensor_msgs/LaserScan | out |
+| `clock`, `tf`, `tf_static` | rosgraph_msgs/Clock, tf2_msgs/TFMessage | out |
+| `sim/reset` | georg_sim_msgs/action/ResetSim | action |
+| `sim/set_world`, `sim/world`, `sim/worlds` | std_msgs/String | in, out, out |
+| `oak/rgb/image_raw/compressed` | sensor_msgs/CompressedImage | out |
+
+## Parameters
+
+| Name | Default in sim | Meaning |
+|---|---|---|
+| `map_file`, `robot_radius_m` | Arena.yaml, 0.2 | World and footprint |
+| `physics_hz`, `scan_hz`, `lidar_mode` | 50, 10, robot | Update rates and sensor placement |
+| `cmd_timeout_s`, `cmd_latency_s` | 0.5, 0 | Simulated controller timing |
+| `odom_noise`, `lidar_noise_m`, `random_seed` | 0, 0.02, 7 | Repeatable sensor noise |
+| `width`, `height`, `hfov_deg`, `rate_hz` | 640, 360, 69, 10 | Head camera settings |
+
+## Run
+
+```bash
+./projectctl.bash up sim
+GEORG_SIMULATOR=simmj ./projectctl.bash up sim
+```
