@@ -22,7 +22,7 @@ from georg_sim.mjcf import build_mjcf
 from georg_sim.sim2d_node import run_node
 from georg_sim.world import World
 
-DEFAULT_MAP = os.path.join(os.environ.get("GEORG_MAP_DIR", "/root/georg_maps"), "Nav_Test.yaml")
+DEFAULT_MAP = "/root/georg_maps/Arena.yaml"  # overridden by config/params.yaml
 
 
 class SimCamera(Node):

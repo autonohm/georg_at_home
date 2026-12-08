@@ -5,7 +5,6 @@
 - ResetSim and sim/set_world restore a stopped base at the map's start pose.
 """
 
-import os
 from collections.abc import Callable
 from pathlib import Path
 from random import Random
@@ -29,6 +28,8 @@ from georg_sim.lidar import LidarPublisher
 from georg_sim.odometry import OdometryPublisher
 from georg_sim.world import World
 
+DEFAULT_MAP = "/root/georg_maps/Arena.yaml"  # overridden by config/params.yaml
+
 
 def _start(path: Path) -> Pose:
     with path.open(encoding="utf-8") as stream:
@@ -45,8 +46,7 @@ class Sim2D(Node):
     def __init__(self) -> None:
         super().__init__("georg_sim")
         param = self.declare_parameter
-        default_map = Path(os.getenv("GEORG_MAP_DIR", "/root/georg_maps")) / "Nav_Test.yaml"
-        self.path = Path(param("map_file", str(default_map)).value).resolve()
+        self.path = Path(param("map_file", DEFAULT_MAP).value).resolve()
         start = _start(self.path)
         self.start = Pose(
             *(param("start_" + key, value).value for key, value in zip(Pose._fields, start))
