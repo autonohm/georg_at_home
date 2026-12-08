@@ -1,9 +1,9 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · codex · 08.12.2026 22:26 CET · P2
-> Weltgeometrie 97aeeaa; 2D-Bewegung und verzögerte Motorbefehle aus Burr als ROS-freier Kern übernommen.
-> Nächster Schritt: ROS-Nodes für Uhr, Odometrie, Lidar und MuJoCo an diesen Kern anbinden. P2-Gate offen.
+> **Übergabe** · codex · 08.12.2026 22:27 CET · P2
+> 2D-Kern df69b7a. MuJoCo-Backend aus Burr 0198812 übernimmt Kontakte, Aktuatoren, Lidar-Strahlen und Startpose.
+> Vier MuJoCo-Tests grün (3.16.0). Nächster Schritt: gemeinsame ROS-Ein-/Ausgänge, anschließend Compose und Tour.
 
 ## P2 Simulation reinholen (in Arbeit, codex)
 

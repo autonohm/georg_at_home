@@ -1,13 +1,16 @@
 import math
 import os
+from importlib import import_module
 
 import pytest
 
+from georg_sim.core import Pose
 from georg_sim.mjcf import build_mjcf
 from georg_sim.world import World
 
 mujoco = pytest.importorskip("mujoco")
 np = pytest.importorskip("numpy")
+MuJoCoBase = import_module("georg_sim.mujoco_base").MuJoCoBase
 
 MAP = os.path.join(os.path.dirname(__file__), "..", "..", "..", "pkg_slam", "maps", "Nav_Test.yaml")
 
@@ -55,3 +58,16 @@ def test_mujoco_laser_matches_the_2d_laser(model_and_data):
         mj = mujoco.mj_ray(model, data, origin, vec, None, 1, body, geomid)
         flat = world.raycast((1.0, 0.1), angle, 20.0)
         assert mj == pytest.approx(flat, abs=0.03)  # walls are 5 cm thick boxes
+
+
+def test_mujoco_backend_reports_body_velocity_and_wall_ranges():
+    world = World.from_yaml(MAP)
+    base = MuJoCoBase(world, Pose(1.0, 0.1, math.pi / 2), 0.2)
+    for _ in range(50):
+        velocity = base.step((0.2, 0.0, 0.0), 0.02)
+    assert velocity == pytest.approx((0.2, 0, 0), abs=0.01)
+    assert base.pose.x == pytest.approx(1.0, abs=0.01)
+    assert 0.25 < base.pose.y < 0.30
+    assert base.rays((1.0, 0.1), [0], 20) == pytest.approx(
+        [world.raycast((1.0, 0.1), 0, 20)], abs=0.03
+    )
