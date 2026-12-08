@@ -1,18 +1,18 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · codex · 08.12.2026 22:23 MEZ · P2, Schritt 2/4
-> Gesichert: begonnene Modellübernahme aus Burr `0198812`, einschließlich URDF-Konverter, Fake-Motoren, Tests und README.
-> Geprüft: Paket-pre-commit grün, sechs Unit-Tests grün. Der Test mit dem Release-Modell braucht das gebaute Image.
-> Nächster Schritt: Release-Modell im Container prüfen, Simulator aus derselben Burr-Revision übernehmen. WSL2/Docker Desktop erreichbar.
-> Offen: E3 für den Simulator, Drive-Kette, Profile und Tour durch Arena.
+> **Übergabe** · codex · 08.12.2026 22:25 CET · P2
+> Modell 7f53a1d im Jazzy-Image gebaut, alle sieben Unit-Tests mit Release-Modell v0.11.6 grün.
+> Simulator aus Burr 0198812: Karten, Kollisionsprüfung, Lidar-Geometrie und MuJoCo-Szenen mit ihren Tests übernommen.
+> Prüfung: 23 Tests im lokalen Simulator-Checkout erfolgreich. ROS-Nodes, Compose und Arena-Tour folgen.
 
 ## P2 Simulation reinholen (in Arbeit, codex)
 
 - Übernahme aus `origin/pkg_task_manager_burr` (`0198812`): `georg_sim_msgs` (`326ba22`), Arena, Arena_AtHome, Nav_Test und Wohnung mit Visuals und Meshes (`1b3b78c`).
 - Beweis: `docker build --build-context interfaces=packages/pkg_interfaces -t georg-ros:jazzy packages/docker_base_image` grün. `docker run --rm --network none -e ROS_DOMAIN_ID=42 georg-ros:jazzy ros2 interface show georg_sim_msgs/action/ResetSim` zeigt die installierte Action. YAML und XML geparst, Meshes vorhanden.
 - Tests im Prüfcheckout mit Python 3.12 und MuJoCo 3.16.0: 29 grün, 1 übersprungen (konvertiertes Robotermodell für `PIB_MODEL_DIR` fehlt). Unit-Tests, keine Stack-Simulation.
-- E3 offen: Im Prüfcheckout ist Ruff nach Autoformatierung grün. Pylint meldet für Produktionscode 7,53–9,11 und für Tests 8,91–9,45. Es fehlen insbesondere Docstrings und Parametertypen. Sieben Dateien überschreiten das Zeilenlimit. Beide READMEs brauchen Pflichtabschnitte, Owner und Klassendiagramm. Details in `results/2026-12-08/p2_source_check_round2.log`.
+- Modell: `docker build -t pib_model packages/pkg_pib_model`; `docker run --rm --network none -e ROS_DOMAIN_ID=42 -e PIB_MODEL_DIR=/ws/install/pib_model/share/pib_model/model pib_model python3 -m pytest -q /ws/pib_model/pib_model/test_core.py` (7 grün, codex).
+- E3 beim ursprünglichen Import: Im Prüfcheckout ist Ruff nach Autoformatierung grün. Pylint meldet für Produktionscode 7,53–9,11 und für Tests 8,91–9,45. Es fehlen insbesondere Docstrings und Parametertypen. Sieben Dateien überschreiten das Zeilenlimit. Beide READMEs brauchen Pflichtabschnitte, Owner und Klassendiagramm. Details in `results/2026-12-08/p2_source_check_round2.log`.
 - Nach der Übernahme: bestehende Drive-Kette mit `sim_mode` und ROS-Sim-Zeit anbinden. Burr-Compose-Profile auf den Stack zuschneiden, gemeinsame Bridge und explizite ROS-Domänen verwenden.
 - Offen: Headless-Tour in WSL2 mit fünf Orten in Arena, Ergebnis-JSON und MCAP. P2 ist erst nach diesem Lauf abschließbar.
 
