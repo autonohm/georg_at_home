@@ -69,12 +69,13 @@ class CountdownServer(Node):
             The value reached: 0 when finished, the last value when canceled.
         """
         for remaining in countdown(goal_handle.request.start):
+            if not goal_handle.is_cancel_requested:
+                goal_handle.publish_feedback(Countdown.Feedback(remaining=remaining))
+                await self._wait_one_period()
             if goal_handle.is_cancel_requested:
                 goal_handle.canceled()
                 self.get_logger().info(f"Canceled at {remaining}")
                 return Countdown.Result(remaining=remaining)
-            goal_handle.publish_feedback(Countdown.Feedback(remaining=remaining))
-            await self._wait_one_period()
         goal_handle.succeed()
         return Countdown.Result(remaining=0)
 

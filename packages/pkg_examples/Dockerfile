@@ -5,8 +5,9 @@ WORKDIR /ws
 
 COPY ./examples /ws/examples
 
-RUN apt-get update && \
-    rosdep install --from-paths examples --ignore-src -r -y && \
+RUN source /ws/install/setup.bash && \
+    apt-get update && \
+    rosdep install --from-paths examples --ignore-src -y && \
     rm -rf /var/lib/apt/lists/*
 
 RUN source /ws/install/setup.bash && colcon build --packages-select examples
