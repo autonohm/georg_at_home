@@ -4,13 +4,18 @@ name: georg
 
 services:
   urdf:
+    profiles: [sim, real]
+    container_name: urdf
+    stop_signal: SIGINT
+    stop_grace_period: 5s
+    environment:
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
     image: urdf
     build:
       context: .
       dockerfile: ./Dockerfile
     networks:
       - pib-network
-    privileged: true
     restart: on-failure
     init: true
     working_dir: "/georg_urdf"
@@ -20,4 +25,5 @@ services:
 
 networks:
   pib-network:
+    name: pib-network
     driver: bridge

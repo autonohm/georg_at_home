@@ -4,7 +4,8 @@ services:
     environment:
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
       - GEORG_PROFILE=${GEORG_PROFILE:-}
-    profiles: [sim, real, mcap]
+    container_name: pib_model
+    profiles: [sim, real]
     build:
       context: .
       dockerfile: ./Dockerfile
@@ -23,9 +24,6 @@ services:
     command: ros2 launch pib_model pib_model.launch.py
 
 networks:
-  # Shared with pib-backend and Cerebra (same fixed name): ROS 2 nodes can always reach each
-  # other on the network, the ROS domain alone separates them (real = 0 like pib-backend,
-  # mock/sim/mcap = 30). See docs/DECISIONS.md "One network, domains separate".
   pib-network:
     name: pib-network
     driver: bridge

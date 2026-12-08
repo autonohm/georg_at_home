@@ -1,0 +1,9 @@
+services:
+  drive:
+    privileged: true
+    volumes:
+      - /dev:/dev
+  slam:
+    privileged: true
+    volumes:
+      - /dev:/dev

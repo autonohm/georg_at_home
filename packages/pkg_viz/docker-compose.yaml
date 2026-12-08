@@ -4,6 +4,10 @@ name: georg
 
 services:
   viz:
+    profiles: [viz]
+    container_name: viz
+    stop_signal: SIGINT
+    stop_grace_period: 5s
     image: viz
     build:
       context: .
@@ -13,14 +17,15 @@ services:
     volumes:
       - /dev:/dev # hwaccel hopefully
       - /tmp/.X11-unix/:/tmp/.X11-unix/
-      - $XAUTHORITY:/root/.Xauthority
+      - ${XAUTHORITY:-/dev/null}:/root/.Xauthority
       - ./config/:/root/config:ro
       - ./config/qt5ct/:/root/.config/qt5ct/:ro
     # hardware acceleration
     runtime: nvidia
     environment:
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
       - NVIDIA_VISIBLE_DEVICES=all
-      - DISPLAY=$DISPLAY
+      - DISPLAY=${DISPLAY:-}
       - QT_QPA_PLATFORMTHEME=qt5ct
     working_dir: /root/config
     privileged: true
@@ -32,4 +37,5 @@ services:
 
 networks:
   pib-network:
+    name: pib-network
     driver: bridge

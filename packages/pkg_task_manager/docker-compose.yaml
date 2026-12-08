@@ -4,49 +4,51 @@ name: georg
 
 services:
   pib-sdk-service:
+    container_name: pib-sdk-service
+    profiles: [real]
+    stop_signal: SIGINT
+    stop_grace_period: 5s
     image: pib-sdk-service
     build:
       context: ./pib_sdk_service
     networks:
       - pib-network
     environment:
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
       - PIB_HOST=pib-backend-rosbridge-ws-1
       - PIB_PORT=9090
     restart: unless-stopped
 
   task_manager:
+    profiles: [mock, sim, real]
+    container_name: task_manager
+    stop_signal: SIGINT
+    stop_grace_period: 5s
     image: task_manager
     build:
       context: .
+      args:
+        WITH_LOCAL_AUDIO: ${GEORG_LOCAL_AUDIO:-false}
       dockerfile: ./Dockerfile
     networks:
       - pib-network
-      - georg-stack
-    depends_on:
-      - pib-sdk-service
     volumes:
       - ./config:/config:ro
-      - ./maps:/maps:ro
+      - ../pkg_slam/maps:/maps:ro
       - ./logs/pib_gestures:/home/pib/.local/share/pib_gestures/logs
     environment:
-      - GEORG_MAP_DIR=/georg_maps
-      - GEORG_DEFAULT_MAP=Nav_Test.yaml
-      - MISSION_ID=1
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
+      - GEORG_MAP_DIR=/maps
+      - GEORG_DEFAULT_MAP=${GEORG_MAP:-Nav_Test.yaml}
       - PIB_SDK_URL=http://pib-sdk-service:8000
 
-    privileged: true
     init: true
     working_dir: /config
-    command: ros2 launch task_manager.launch.py
-#    command: ros2 launch task_manager.launch.py robot_namespace:=georg
+    command: ros2 launch task_manager.launch.py use_sim_time:=${GEORG_SIM_MODE:?set GEORG_SIM_MODE}
+#    command: ros2 launch task_manager.launch.py use_sim_time:=${GEORG_SIM_MODE:?set GEORG_SIM_MODE} robot_namespace:=georg
 #    command: sleep 1d
 
 networks:
-  # pib-backend
   pib-network:
-    external: true
     name: pib-network
-  # georg stack (Nav2, SLAM, drive), created by ./projectctl.bash up -> start the stack first
-  georg-stack:
-    external: true
-    name: georg_pib-network
+    driver: bridge

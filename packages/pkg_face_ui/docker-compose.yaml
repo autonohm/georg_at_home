@@ -4,6 +4,10 @@ name: georg
 
 services:
   face_ui:
+    profiles: [real]
+    container_name: face_ui
+    stop_signal: SIGINT
+    stop_grace_period: 5s
     image: face_ui
     build:
       context: .
@@ -16,7 +20,8 @@ services:
       - ${XAUTHORITY:-/dev/null}:/root/.Xauthority
       - ./config:/config:ro # config.yaml, change + restart, no rebuild
     environment:
-      - DISPLAY=$DISPLAY
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
+      - DISPLAY=${DISPLAY:-}
     privileged: true
     restart: always
     # cap the log: a looping error once wrote 422 GB and filled the disk
@@ -31,5 +36,5 @@ services:
 
 networks:
   pib-network:
-    external: true
     name: pib-network
+    driver: bridge

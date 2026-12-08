@@ -4,6 +4,12 @@ name: georg
 
 services:
   nav2:
+    profiles: [sim, real]
+    container_name: nav2
+    stop_signal: SIGINT
+    stop_grace_period: 5s
+    environment:
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
     image: nav2
     build:
       context: .
@@ -12,12 +18,12 @@ services:
       - pib-network
     volumes:
       - ./config:/config:ro
-    privileged: true
 #    restart: always
     init: true
-    command: "ros2 launch nav2_bringup bringup_launch.py params_file:=/config/parameters/nav2_params.yaml use_sim_time:=${GEORG_SIM_MODE:-false}"
+    command: "ros2 launch nav2_bringup ${GEORG_NAV_LAUNCH:-bringup_launch.py} params_file:=/config/parameters/nav2_params.yaml use_sim_time:=${GEORG_SIM_MODE:-false}"
    # command: sleep 1d
 
 networks:
   pib-network:
+    name: pib-network
     driver: bridge

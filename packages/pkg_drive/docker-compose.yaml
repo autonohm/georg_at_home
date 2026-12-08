@@ -4,6 +4,12 @@ name: georg
 
 services:
   drive:
+    profiles: [sim, real]
+    container_name: drive
+    stop_signal: SIGINT
+    stop_grace_period: 5s
+    environment:
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
     image: drive
     build:
       context: .
@@ -11,16 +17,15 @@ services:
     networks:
       - pib-network
     volumes:
-      - /dev:/dev
       - ./config:/config:ro
-    privileged: true
     restart: always
     init: true
     working_dir: /config
-    command: ros2 launch drive.launch.py sim_mode:=${GEORG_SIM_MODE:-false}
+    command: ros2 launch drive.launch.py sim_mode:=${GEORG_SIM_MODE:?set GEORG_SIM_MODE}
 #    command: ros2 launch drive.launch.py robot_namespace:=georg
     # command: sleep 1d
 
 networks:
   pib-network:
+    name: pib-network
     driver: bridge
