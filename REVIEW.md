@@ -1,32 +1,21 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · Agent: codex · 2026-12-08 · Phase P1, Schritt 4/4
-> Fertig: ROS-Jazzy-Gate grün mit Topic, YAML-Override, Action-Erfolg, Cancel im letzten Schritt und SIGINT. Claude-Code-Stop-Hook lief mit Exit 0.
-> Beweis: `results/2026-12-08/p1_verified/p1_examples.json` und `p1_examples.mcap`.
-> Nächster Schritt: alte Beispielpakete samt überholtem Launch entfernen, Branch-Checks wiederholen und P1 taggen.
+> **Übergabe** · Agent: codex · 2026-12-08 · P1 fertig, P2 als Nächstes
+> Fertig: Referenzpaket im ROS-Jazzy-Container geprüft, alte Beispiele und ihren Launch in `c0c49c2` entfernt. Branch-pre-commit und 11 Unit-Tests grün.
+> Beweis: `results/2026-12-08/p1_verified/p1_examples.json` und `p1_examples.mcap`; Claude-Code-Stop-Hook Exit 0.
+> Nächster Schritt: P2-Übernahme aus `origin/pkg_task_manager_burr` (`0198812`), beginnend mit Schnittstelle und Welten.
 
-## P1 Standards einziehen (in Arbeit, claude-code)
+## P1 Standards einziehen (fertig, Tag `rai-p1`, claude-code und codex)
 
-**Plan (writing-plans, kurz)**
-1. ✅ `georg-code-standards/` in den Wurzelordner verschieben, `.gitignore` zusammenführen, `pre-commit install`.
-2. ✅ `docs/` in `REVIEW.md` zusammenführen (P0-Abschnitt + Inventar), Phasennummern umschreiben, `docs/` löschen.
-3. `pkg_examples`: `examples/` (ament_python, `core.py` + Topic-Node + Action-Server/-Client nach Vorlage),
-   Action-Interface nach `pkg_interfaces/georg_examples_msgs`; README nach Vorlage, Diagramm generiert.
-4. Gate: pre-commit über alle neuen/geänderten Dateien; `pkg_examples` im ROS-Container (Topic, Action, Abbrechen);
-   Stop-Hook einmal auslösen; `results/<datum>/p1_examples.json`. Tag `rai-p1`.
-
-**Was**
-- Wurzel: `AGENTS.md`, `CLAUDE.md`, `.pylintrc`, `ruff.toml`, `.pre-commit-config.yaml`, `.claude/settings.json`,
-  `.codex/hooks.json`, `scripts/`, `templates/` (unverändert verschoben); `.gitignore` + `results/`, `.env`.
-- `docs/rai/*`, `docs/*.md` → Abschnitte „P0" und „Inventar" unten; `docs/` gelöscht. `PLAN.md` ersetzt `docs/rai/PLAN.md`.
-
-**Warum**
-- Alter Plan `docs/rai/PLAN.md` vs. neuer `PLAN.md` im Wurzelordner → neuer gilt (steht in `PLAN.md` P0) → alte Datei gelöscht.
-
-**Lenny prüft**
-- `git log --oneline rai-p0..HEAD`
-- Codex: einmal `/hooks` öffnen und den Stop-Hook aus `.codex/hooks.json` als vertrauenswürdig freigeben.
+- Standards in den Wurzelordner verschoben, `.gitignore` zusammengeführt, pre-commit installiert. Alte Doku in P0 und Inventar übernommen.
+- `pkg_examples` enthält Topic-Node mit REP-103-Achsen und Countdown-Server/-Client. `georg_examples_msgs` wird im Base-Image gebaut.
+- Cancel im letzten Intervall reproduziert und behoben. YAML an vollständige Knotennamen gebunden und den Override im Container geprüft. Alte Templates nach Laufzeitbeweis separat entfernt.
+- Beweis: `pytest -q packages/pkg_examples/examples/examples/test_core.py` (11 grün) und `pre-commit run --files $(git diff --name-only --diff-filter=ACMRT rai-p0)` grün.
+- Container-Gate: `bash packages/pkg_examples/check_container.bash results/2026-12-08/p1_verified` nach Build der Images `georg-ros:jazzy` und `examples`. Topic, Parameterdatei, Action-Erfolg, Cancel im letzten Intervall und SIGINT grün. JSON und MCAP liegen im Ausgabeverzeichnis.
+- Claude-Code-Stop-Hook lief mit Exit 0, siehe `results/2026-12-08/p1_claude_hook.debug.log`.
+- Lenny prüft: `git log --oneline rai-p0..rai-p1`. Für Codex einmal `/hooks` öffnen und den Stop-Hook aus `.codex/hooks.json` als vertrauenswürdig freigeben.
+- Am Roboter: kein Test für die Referenzbeispiele. Rückgängig: `git revert --no-commit rai-p0..rai-p1`.
 
 ## P0 Bestandsaufnahme (fertig, Tag `rai-p0`, claude-code)
 
