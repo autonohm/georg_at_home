@@ -1,10 +1,16 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · Agent: codex · 2026-12-08 · P1 fertig, P2 als Nächstes
-> Fertig: Referenzpaket im ROS-Jazzy-Container geprüft, alte Beispiele und ihren Launch in `c0c49c2` entfernt. Branch-pre-commit und 11 Unit-Tests grün.
-> Beweis: `results/2026-12-08/p1_verified/p1_examples.json` und `p1_examples.mcap`; Claude-Code-Stop-Hook Exit 0.
-> Nächster Schritt: P2-Übernahme aus `origin/pkg_task_manager_burr` (`0198812`), beginnend mit Schnittstelle und Welten.
+> **Übergabe** · Agent: codex · 2026-12-08 · P2, Schritt 1/4
+> Fertig: P1 getaggt. `georg_sim_msgs` in `326ba22` aus Burr übernommen und pre-commit geprüft. Base-Image-Build läuft.
+> Quelle für P2: `origin/pkg_task_manager_burr` (`0198812`). Andere geprüfte Paket- und Integrationsbranches enthalten die P2-Simulatorpfade nicht.
+> Nächster Schritt: Welten nach `pkg_slam/maps` übernehmen, dann `pkg_sim` und `pkg_pib_model`.
+
+## P2 Simulation reinholen (in Arbeit, codex)
+
+- Übernahme aus Burr `0198812`: zuerst `georg_sim_msgs` und Weltdateien, dann Simulator und Modell paketweise übernehmen und mit vorhandenen Tests prüfen.
+- Bestehende Drive-Kette mit `sim_mode` und ROS-Sim-Zeit anbinden. Burr-Compose-Profile auf den vorhandenen Stack zuschneiden, gemeinsame Bridge und explizite ROS-Domänen verwenden.
+- Headless-Gate in WSL2 mit der Arena und fünf Orten fahren. JSON und MCAP aufnehmen. Keine Hardware-Profile starten.
 
 ## P1 Standards einziehen (fertig, Tag `rai-p1`, claude-code und codex)
 
