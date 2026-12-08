@@ -95,7 +95,9 @@ check_packages() {
 
 build_base_image() {
     log_state "build georg-ros image"
-    docker build -t georg-ros:jazzy packages/docker_base_image/
+    docker build -t georg-ros:jazzy \
+        --build-context interfaces="$PACKAGES_DIR/pkg_interfaces" \
+        "$PACKAGES_DIR/docker_base_image/"
 }
 
 docker_cmd() {
