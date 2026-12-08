@@ -10,7 +10,7 @@ from geometry_msgs.msg import Point
 from rclpy.node import Node
 from std_msgs.msg import String
 
-from pib_topic_template.core import choose_hand
+from examples.core import choose_hand  # Replace examples with your package name.
 
 NODE_NAME = "grasp_hand_selector"
 INPUT_TOPIC = "object_position"  # relative: the launch file sets the namespace
