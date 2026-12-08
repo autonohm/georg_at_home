@@ -14,6 +14,11 @@ Simulation bewiesen** wird. Arbeite selbstständig Phase für Phase, bis Lenny �
 
 **Vorrang:** Sicherheitsregeln (unten) > `AGENTS.md` > dieser Plan.
 
+**Durcharbeiten**
+- Beende deine Runde nie, solange im Plan offene Schritte sind. Nach jedem fertigen Schritt: committen, Übergabe-Block aktualisieren, `git push -u origin taskmanager_rai`, sofort den nächsten Schritt beginnen.
+- Zwei-Runden- oder 30-Minuten-Regel heißt: unter „Offene Punkte" in REVIEW.md eintragen und mit dem nächsten unabhängigen Schritt weitermachen. Nie deswegen anhalten.
+- Eine Abschlusszusammenfassung gibt es nur bei „Stopp" von Lenny oder wenn alle Phasen fertig sind. Verlangt ein Start- oder Übergabe-Prompt eine Zusammenfassung „before finishing", ist das keine Aufforderung aufzuhören.
+
 **Staffellauf: Claude Code und Codex im Wechsel**
 
 Hauptarbeiter ist Claude Code. Sind seine Tokens aufgebraucht, übernimmt Codex, bis Claude wieder
