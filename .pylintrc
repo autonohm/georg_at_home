@@ -1,0 +1,54 @@
+# Georg – Pylint gate. Limits: AGENTS.md, section 7.
+
+[MAIN]
+load-plugins=
+    pylint.extensions.docparams,
+    pylint.extensions.mccabe
+fail-under=9.5
+ignore-paths=
+    .*/build/.*,
+    .*/install/.*,
+    .*/log/.*
+
+[MESSAGES CONTROL]
+disable=
+    # ROS packages and generated messages cannot be imported outside ROS
+    import-error,
+    no-name-in-module,
+    # formatting is done by ruff format
+    line-too-long,
+    # ROS nodes may have few public methods
+    too-few-public-methods
+
+[DESIGN]
+max-module-lines=200
+max-statements=30
+max-args=5
+max-positional-arguments=5
+max-branches=8
+max-returns=4
+max-locals=10
+max-attributes=8
+max-nested-blocks=3
+max-complexity=8
+
+[FORMAT]
+max-module-lines=200
+
+[PARAMETER_DOCUMENTATION]
+# every parameter must be in the Google docstring
+default-docstring-type=google
+accept-no-param-doc=no
+accept-no-return-doc=no
+accept-no-raise-doc=no
+accept-no-yields-doc=no
+
+[SIMILARITIES]
+# copied code: AGENTS.md, section 7
+min-similarity-lines=6
+ignore-comments=yes
+ignore-docstrings=yes
+ignore-imports=yes
+
+[BASIC]
+good-names=i,j,k,x,y,z,dt,_

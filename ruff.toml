@@ -1,0 +1,9 @@
+# Formatting and import order only. Quality is checked by Pylint.
+line-length = 100
+src = ["packages/*/*"]  # so own ROS packages are sorted as first-party
+
+[lint]
+select = ["I"]  # isort: standard library → third party → first party
+
+[lint.per-file-ignores]
+"templates/*" = ["I001"]  # templates are not under packages/

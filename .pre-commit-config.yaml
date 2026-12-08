@@ -1,0 +1,31 @@
+# Once:   pip install pre-commit pylint && pre-commit install
+# Manual: pre-commit run --all-files
+# Full copy check (whole repo): pylint --disable=all --enable=duplicate-code packages/
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.9
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: pylint
+        name: pylint (Score >= 9.5)
+        entry: pylint --rcfile=.pylintrc
+        language: system
+        types: [python]
+        exclude: (^|/)test_[^/]*\.py$
+      - id: readme-structure
+        name: README structure and length
+        entry: python3 scripts/check_readme.py
+        language: system
+        files: ^packages/[^/]+/README\.md$
+        exclude: ^packages/pkg_interfaces/
+      - id: pylint-tests
+        name: pylint for tests (no docstring requirement)
+        entry: pylint --rcfile=.pylintrc --disable=missing-docstring,missing-param-doc,missing-return-doc,missing-type-doc,missing-return-type-doc
+        language: system
+        types: [python]
+        files: (^|/)test_[^/]*\.py$
