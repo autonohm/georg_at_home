@@ -4,7 +4,8 @@
 > **Übergabe** · Agent: codex · 2026-12-08 · P2, Schritt 2/4
 > Fertig: Durcharbeiten-Regel in `c5c02f4`. `georg_sim_msgs` (`326ba22`) und die Welten (`1b3b78c`) aus Burr `0198812`. Jazzy-Base-Image gebaut, `ResetSim` im Container gefunden, Branch-pre-commit grün.
 > Offen E3: `pkg_sim` und `pkg_pib_model` im getrennten Prüfcheckout nach 2 Runden unter Pylint-Grenze; beide READMEs ohne Standardstruktur. Anpassung läuft.
-> Nächster Schritt: die Übernahme paketweise für die Branch-Hooks vorbereiten. Drive-/Compose-Anbindung und P2-Arena-Gate stehen aus.
+> Läuft: `pkg_pib_model`; der benötigte `PibPose`-Action-Typ ist aus Burr übernommen. Der Gesten-Umzug bleibt P4.
+> Nächster Schritt: Modellpaket und dessen Tests an den Standard anpassen, danach `pkg_sim`.
 
 ## P2 Simulation reinholen (in Arbeit, codex)
 
