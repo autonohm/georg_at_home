@@ -2,15 +2,18 @@
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
 > **Übergabe** · Agent: codex · 2026-12-08 · P2, Schritt 2/4
-> Fertig: `georg_sim_msgs` (`326ba22`) und Weltdateien für Arena, Arena_AtHome, Nav_Test und Wohnung (`1b3b78c`) aus Burr übernommen. YAML, XML und Mesh-Dateien geprüft.
-> Quelle: `origin/pkg_task_manager_burr` (`0198812`). Base-Image-Build mit ResetSim läuft.
-> Nächster Schritt: Quellstand von `pkg_sim` und `pkg_pib_model` gegen die Branch-Hooks prüfen und paketweise übernehmen.
+> Fertig: `georg_sim_msgs` (`326ba22`) und die Welten (`1b3b78c`) aus Burr `0198812`. Jazzy-Base-Image gebaut, `ResetSim` im Container gefunden, Branch-pre-commit grün.
+> Offen E3: `pkg_sim` und `pkg_pib_model` im getrennten Prüfcheckout nach 2 Runden unter Pylint-Grenze; beide READMEs ohne Standardstruktur. Übernahme an dieser Stelle gestoppt.
+> Nächster Schritt: die Übernahme paketweise für die Branch-Hooks vorbereiten. Drive-/Compose-Anbindung und P2-Arena-Gate stehen aus.
 
 ## P2 Simulation reinholen (in Arbeit, codex)
 
-- Übernahme aus Burr `0198812`: zuerst `georg_sim_msgs` und Weltdateien, dann Simulator und Modell paketweise übernehmen und mit vorhandenen Tests prüfen.
-- Bestehende Drive-Kette mit `sim_mode` und ROS-Sim-Zeit anbinden. Burr-Compose-Profile auf den vorhandenen Stack zuschneiden, gemeinsame Bridge und explizite ROS-Domänen verwenden.
-- Headless-Gate in WSL2 mit der Arena und fünf Orten fahren. JSON und MCAP aufnehmen. Keine Hardware-Profile starten.
+- Übernahme aus `origin/pkg_task_manager_burr` (`0198812`): `georg_sim_msgs` (`326ba22`), Arena, Arena_AtHome, Nav_Test und Wohnung mit Visuals und Meshes (`1b3b78c`).
+- Beweis: `docker build --build-context interfaces=packages/pkg_interfaces -t georg-ros:jazzy packages/docker_base_image` grün. `docker run --rm --network none -e ROS_DOMAIN_ID=42 georg-ros:jazzy ros2 interface show georg_sim_msgs/action/ResetSim` zeigt die installierte Action. YAML und XML geparst, Meshes vorhanden.
+- Tests im Prüfcheckout mit Python 3.12 und MuJoCo 3.16.0: 29 grün, 1 übersprungen (konvertiertes Robotermodell für `PIB_MODEL_DIR` fehlt). Unit-Tests, keine Stack-Simulation.
+- E3 offen: Im Prüfcheckout ist Ruff nach Autoformatierung grün. Pylint meldet für Produktionscode 7,53–9,11 und für Tests 8,91–9,45. Es fehlen insbesondere Docstrings und Parametertypen. Sieben Dateien überschreiten das Zeilenlimit. Beide READMEs brauchen Pflichtabschnitte, Owner und Klassendiagramm. Details in `results/2026-12-08/p2_source_check_round2.log`.
+- Nach der Übernahme: bestehende Drive-Kette mit `sim_mode` und ROS-Sim-Zeit anbinden. Burr-Compose-Profile auf den Stack zuschneiden, gemeinsame Bridge und explizite ROS-Domänen verwenden.
+- Offen: Headless-Tour in WSL2 mit fünf Orten in Arena, Ergebnis-JSON und MCAP. P2 ist erst nach diesem Lauf abschließbar.
 
 ## P1 Standards einziehen (fertig, Tag `rai-p1`, claude-code und codex)
 
