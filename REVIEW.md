@@ -1,11 +1,20 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · codex · 08.12.2026 22:32 CET · P2
-> MuJoCo-Backend 72e1131. ROS-Anbindung, Sim-Uhr, Odometrie, zwei Laser, Kamera und Jazzy-Paket für beide Backends übernommen.
-> 29 Simulator-Tests auf dem vollständigen lokalen Import grün; Containerprüfung läuft. Drive-Profile und Arena-Tour folgen.
+> **Übergabe** · claude-code · 09.12.2026 · P2
+> Review der codex-Commits seit 08.12. 20:57 UTC erledigt (Abschnitt „Review"). Compose-/projectctl-Profile committet (`27c7d74`).
+> Nächster Schritt: Drive-Kette (`sim_mode`, twist_mux) im Profil `sim` starten, dann Arena-Tour über 5 Orte mit JSON und MCAP.
+> Annahme: Burr-Reste in `pkg_sim/{assets,config,test,tools}` bleiben ungetrackt (E4).
 
-## P2 Simulation reinholen (in Arbeit, codex)
+## P2 Simulation reinholen (in Arbeit, codex und claude-code)
+
+**Review der codex-Commits `326ba22..7eb6cac` (claude-code, 09.12.)**
+- pre-commit über alle seit `rai-p1` geänderten Python-Dateien und READMEs grün. `georg_sim`-Unit-Tests im Image `sim`: 16 grün.
+- Befund: Image `sim` war älter als `7eb6cac` (Launch-Datei fehlte). Nach Neubau startet `georg_sim.launch.py`: `/clock`, `/odom` (50 Hz), `/scan`, `lidar1/2`, `/sim/*`. Kamera wartet auf TF aus `urdf`, wie vorgesehen.
+- Befund behoben (`1af1df9`): `sim2d_node` und `camera_node` lasen `GEORG_MAP_DIR` aus der Umgebung (`AGENTS.md` §3). Jetzt nur noch Parameter `map_file`.
+- Befund: uncommittete Compose-/projectctl-Arbeit geprüft (`projectctl config sim|mock|real`). Sim-Domäne 30, `real` auf dem PC verweigert. Als `27c7d74` committet.
+- Abweichung: „29 Tests grün" zählte das ungetrackte `pkg_sim/test/test_arena.py` mit (E4).
+
 
 - Übernahme aus `origin/pkg_task_manager_burr` (`0198812`): `georg_sim_msgs` (`326ba22`), Arena, Arena_AtHome, Nav_Test und Wohnung mit Visuals und Meshes (`1b3b78c`).
 - Beweis: `docker build --build-context interfaces=packages/pkg_interfaces -t georg-ros:jazzy packages/docker_base_image` grün. `docker run --rm --network none -e ROS_DOMAIN_ID=42 georg-ros:jazzy ros2 interface show georg_sim_msgs/action/ResetSim` zeigt die installierte Action. YAML und XML geparst, Meshes vorhanden.
@@ -55,6 +64,7 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | T7 | Launch-Datei startet zusätzlich `task_manager_bt` (py_trees) | offen – P5 |
 | G1 | FaceFollow: Client `pib_facefollow_interface`, Server `face_follow_interface`; Server wird nie gestartet | offen – P4 |
 | S1 | Base-Image klont `georg_interfaces` und pib-backend `datatypes` ungepinnt | offen – P4 |
+| E4 | Burr-Reste `pkg_sim/{assets,config,test,tools}` ungetrackt: `test/`-Ordner, Dateien über 200 Zeilen, Mac-Launch mit `mock_packages`. Nur für `Arena_AtHome` nötig (Weltkonverter) | offen – P8 |
 | S2 | `pib-audio/src/datatypes` = zweites Paket `datatypes` (Konflikt mit pib-backend) | offen – P5 (entfällt) |
 
 ## Inventar (Stand `f94bc5d`, gekürzt)
