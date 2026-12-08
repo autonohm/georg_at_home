@@ -1,10 +1,10 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · Agent: claude-code · 2026-12-08 22:10 · Phase P1, Schritt 3/4
-> Fertig: Standards im Wurzelordner, `docs/` → `REVIEW.md`, `pkg_interfaces/georg_examples_msgs` (Countdown.action), Base-Image baut `pkg_interfaces` mit.
-> Läuft: Neubau `georg-ros:jazzy`. Nächster Schritt: neues Paket `packages/pkg_examples/examples/` (core + Topic-Node + Countdown-Server/-Client), dann alte `pib_*_template` in eigenem Commit löschen.
-> Annahmen: Owner von `pkg_examples` = Lenny (Paket wird hier neu gebaut, vorher kein Owner). Host-Tools: pylint/pytest per `uv tool install`.
+> **Übergabe** · Agent: codex · 2026-12-08 · Phase P1, Schritt 4/4
+> Fertig: Topic- und Countdown-Beispiele aus der Übergabe als `6d7f37a` gesichert. 11 Unit-Tests, Branch-pre-commit und direkter Stop-Hook-Aufruf grün.
+> Läuft: Docker-Build für `georg-ros:jazzy` und `examples`. Danach Container-Gate mit Topic, Action-Erfolg, Cancel und SIGINT. Alte Templates erst nach grünem Ersatzlauf separat löschen.
+> Offen: echter Claude-Code-Stop-Event, Ergebnis-JSON und MCAP; P2 folgt nach P1-Gate.
 
 ## P1 Standards einziehen (in Arbeit, claude-code)
 
