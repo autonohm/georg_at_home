@@ -2,8 +2,8 @@
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
 > **Übergabe** · Agent: codex · 2026-12-08 · P2, Schritt 2/4
-> Fertig: `georg_sim_msgs` (`326ba22`) und die Welten (`1b3b78c`) aus Burr `0198812`. Jazzy-Base-Image gebaut, `ResetSim` im Container gefunden, Branch-pre-commit grün.
-> Offen E3: `pkg_sim` und `pkg_pib_model` im getrennten Prüfcheckout nach 2 Runden unter Pylint-Grenze; beide READMEs ohne Standardstruktur. Übernahme an dieser Stelle gestoppt.
+> Fertig: Durcharbeiten-Regel in `c5c02f4`. `georg_sim_msgs` (`326ba22`) und die Welten (`1b3b78c`) aus Burr `0198812`. Jazzy-Base-Image gebaut, `ResetSim` im Container gefunden, Branch-pre-commit grün.
+> Offen E3: `pkg_sim` und `pkg_pib_model` im getrennten Prüfcheckout nach 2 Runden unter Pylint-Grenze; beide READMEs ohne Standardstruktur. Anpassung läuft.
 > Nächster Schritt: die Übernahme paketweise für die Branch-Hooks vorbereiten. Drive-/Compose-Anbindung und P2-Arena-Gate stehen aus.
 
 ## P2 Simulation reinholen (in Arbeit, codex)
