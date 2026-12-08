@@ -1,10 +1,9 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · codex · 08.12.2026 22:25 CET · P2
-> Modell 7f53a1d im Jazzy-Image gebaut, alle sieben Unit-Tests mit Release-Modell v0.11.6 grün.
-> Simulator aus Burr 0198812: Karten, Kollisionsprüfung, Lidar-Geometrie und MuJoCo-Szenen mit ihren Tests übernommen.
-> Prüfung: 23 Tests im lokalen Simulator-Checkout erfolgreich. ROS-Nodes, Compose und Arena-Tour folgen.
+> **Übergabe** · codex · 08.12.2026 22:26 CET · P2
+> Weltgeometrie 97aeeaa; 2D-Bewegung und verzögerte Motorbefehle aus Burr als ROS-freier Kern übernommen.
+> Nächster Schritt: ROS-Nodes für Uhr, Odometrie, Lidar und MuJoCo an diesen Kern anbinden. P2-Gate offen.
 
 ## P2 Simulation reinholen (in Arbeit, codex)
 
