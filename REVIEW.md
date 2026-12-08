@@ -2,9 +2,10 @@
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
 > **Übergabe** · claude-code · 09.12.2026 · P2
-> Review der codex-Commits seit 08.12. 20:57 UTC erledigt (Abschnitt „Review"). Compose-/projectctl-Profile committet (`27c7d74`).
-> Nächster Schritt: Drive-Kette (`sim_mode`, twist_mux) im Profil `sim` starten, dann Arena-Tour über 5 Orte mit JSON und MCAP.
-> Annahme: Burr-Reste in `pkg_sim/{assets,config,test,tools}` bleiben ungetrackt (E4).
+> Fertig: Review codex-Commits, Profile `27c7d74`, rf2o in sim aus (`a2b9d3a`), Gate-Skript `pkg_sim/check_tour.bash` (`5057c76`).
+> BLOCKIERT (E5): Docker Desktop meldet Lese-I/O-Fehler auf seiner Platte (`dmesg`: `I/O error, dev sdg`/`loop0`); jeder `docker`-Aufruf segfaultet.
+> Nächster Schritt nach Docker-Neustart durch Lenny: `packages/pkg_sim/check_tour.bash results/<datum>/p2_arena_tour` ausführen, Fehler beheben, JSON+MCAP eintragen, Tag `rai-p2`.
+> Images für Profil `sim` waren vor dem Fehler gebaut (`results/2026-12-09/p2_build_sim.log`).
 
 ## P2 Simulation reinholen (in Arbeit, codex und claude-code)
 
@@ -13,6 +14,8 @@
 - Befund: Image `sim` war älter als `7eb6cac` (Launch-Datei fehlte). Nach Neubau startet `georg_sim.launch.py`: `/clock`, `/odom` (50 Hz), `/scan`, `lidar1/2`, `/sim/*`. Kamera wartet auf TF aus `urdf`, wie vorgesehen.
 - Befund behoben (`1af1df9`): `sim2d_node` und `camera_node` lasen `GEORG_MAP_DIR` aus der Umgebung (`AGENTS.md` §3). Jetzt nur noch Parameter `map_file`.
 - Befund: uncommittete Compose-/projectctl-Arbeit geprüft (`projectctl config sim|mock|real`). Sim-Domäne 30, `real` auf dem PC verweigert. Als `27c7d74` committet.
+- Schritt (claude-code): `pkg_slam/config/slam.launch.py` startet rf2o nur ohne `sim_mode` – der Simulator liefert `odom → base_footprint` selbst (wie Burrs `slam_sim.launch.py`). Datei dabei auf Standard gebracht, zwei schon auskommentierte statische TF-Nodes entfernt.
+- Gate-Skript `packages/pkg_sim/check_tour.bash`: Profil `sim`, Tour Eingang → Esstisch → Sofa → Schreibtisch → Bett, Endfehler aus `sim/ground_truth` < 0,3 m, MCAP aus Container `recorder`. Noch nicht gelaufen (E5).
 - Abweichung: „29 Tests grün" zählte das ungetrackte `pkg_sim/test/test_arena.py` mit (E4).
 
 
@@ -65,6 +68,7 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | G1 | FaceFollow: Client `pib_facefollow_interface`, Server `face_follow_interface`; Server wird nie gestartet | offen – P4 |
 | S1 | Base-Image klont `georg_interfaces` und pib-backend `datatypes` ungepinnt | offen – P4 |
 | E4 | Burr-Reste `pkg_sim/{assets,config,test,tools}` ungetrackt: `test/`-Ordner, Dateien über 200 Zeilen, Mac-Launch mit `mock_packages`. Nur für `Arena_AtHome` nötig (Weltkonverter) | offen – P8 |
+| E5 | Docker Desktop: Lese-I/O-Fehler auf `sdg`/`loop0`, `docker` segfaultet (09.12.). Lenny: Docker Desktop neu starten bzw. `wsl --shutdown`, ggf. Datenträger prüfen | offen – P2, blockiert Gate |
 | S2 | `pib-audio/src/datatypes` = zweites Paket `datatypes` (Konflikt mit pib-backend) | offen – P5 (entfällt) |
 
 ## Inventar (Stand `f94bc5d`, gekürzt)
