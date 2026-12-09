@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Simulated object detection: Detect and LocateObject from the objects of the sim world.
 
-- SimPerception: serves perception/detect and perception/locate_object
+- SimPerception: serves perception/detect and perception/locate_object, streams what is in view
+  on perception/detections (the topic pkg_perception's object_memory listens to)
 - main: starts the node
 """
 
@@ -53,6 +54,8 @@ class SimPerception(Node):
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.create_subscription(String, "sim/world", self.on_world, latched)
         self.detect_service = self.create_service(Detect, "perception/detect", self.on_detect)
+        self.stream = self.create_publisher(Detection3DArray, "perception/detections", 10)
+        self.create_timer(param("stream_period_s", 0.5).value, self.on_stream_timer)
         self.locate_server = ActionServer(
             self,
             LocateObject,
@@ -83,6 +86,15 @@ class SimPerception(Node):
         self.path = Path(path)
         self.world, self.objects = _load(self.path)
         self.get_logger().info(f"World {self.path.name}: {len(self.objects)} scene objects")
+
+    def on_stream_timer(self) -> None:
+        """Publishes the objects in view now (nothing before the first true pose)."""
+        if self.pose is None:
+            return
+        array = Detection3DArray(detections=self._detections([]))
+        array.header.frame_id = FRAME
+        array.header.stamp = self.get_clock().now().to_msg()
+        self.stream.publish(array)
 
     def on_detect(self, request: Detect.Request, response: Detect.Response) -> Detect.Response:
         """Returns the visible objects, optionally only some classes.

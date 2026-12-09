@@ -41,6 +41,7 @@ sim_perception:
     hfov_deg: 69.0              # like sim_camera
     range_m: 4.0                # farther objects are not detected
     occlusion_margin_m: 0.8     # objects stand inside their table polygon
+    stream_period_s: 0.5        # perception/detections: objects in view, for object_memory
 fake_pib_backend:
   ros__parameters:
     use_sim_time: false         # own domain, no /clock

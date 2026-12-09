@@ -138,10 +138,12 @@ classDiagram
     objects : list
     path : Path
     pose : Pose | None
+    stream
     view
     world
     on_detect(request: Detect.Request, response: Detect.Response) Detect.Response
     on_locate(goal_handle: ServerGoalHandle) LocateObject.Result
+    on_stream_timer() None
     on_truth(msg: Odometry) None
     on_world(msg: String) None
   }
@@ -187,6 +189,7 @@ classDiagram
 | `oak/rgb/image_raw/compressed` | sensor_msgs/CompressedImage | out |
 | `perception/detect` | georg_perception_msgs/srv/Detect | service: scene objects in view |
 | `perception/locate_object` | georg_perception_msgs/action/LocateObject | action |
+| `perception/detections` | vision_msgs/msg/Detection3DArray | out, 2 Hz: scene objects in view (map) |
 | `/play_audio_from_speech`, `/record_audio` | pib-backend `datatypes` | fake pib-backend, domain +1 |
 
 ## Parameters
@@ -199,6 +202,7 @@ classDiagram
 | `odom_noise`, `lidar_noise_m`, `random_seed` | 0, 0.02, 7 | Repeatable sensor noise |
 | `width`, `height`, `hfov_deg`, `rate_hz` | 640, 360, 69, 10 | Head camera settings |
 | `range_m`, `occlusion_margin_m` | 4.0, 0.8 | What sim_perception detects |
+| `stream_period_s` | 0.5 | Period of perception/detections [s] |
 | `listen_replies` | see params.yaml | Scripted answers of the fake pib-backend |
 
 ## Run
