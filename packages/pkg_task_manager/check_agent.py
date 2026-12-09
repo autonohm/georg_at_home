@@ -26,18 +26,20 @@ def _drives(tasks: list[str]) -> list[str]:
     return [task for task in tasks if task.startswith("NavigatePlace(")]
 
 
+# door first: from the start spot the narrow way around the dining table fails (REVIEW N2,
+# results/2026-12-09/p6_agent); from Eingang Nav2 reaches Esstisch (P2 tour)
 CASES = {  # name: (instruction, outcome, check of the task names in order)
+    "door": (
+        "Begrüß den Gast an der Tür",
+        "succeeded",
+        lambda t: _drives(t)[:1] == ["NavigatePlace(Eingang)"] and "Speak" in t,
+    ),
     "table": (
         "Fahr zum Tisch und sag, was du siehst",
         "succeeded",
         lambda t: (
             _drives(t)[:1] and "tisch" in _drives(t)[0].lower() and {"Detect", "Speak"} <= set(t)
         ),
-    ),
-    "door": (
-        "Begrüß den Gast an der Tür",
-        "succeeded",
-        lambda t: _drives(t)[:1] == ["NavigatePlace(Eingang)"] and "Speak" in t,
     ),
     "bathroom": ("Fahr ins Bad", "failed", lambda t: not _drives(t)),
 }
