@@ -11,8 +11,6 @@ services:
     image: task_manager
     build:
       context: .
-      args:
-        WITH_LOCAL_AUDIO: ${GEORG_LOCAL_AUDIO:-false}
       dockerfile: ./Dockerfile
     networks:
       - pib-network
