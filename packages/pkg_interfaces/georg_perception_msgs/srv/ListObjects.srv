@@ -1,0 +1,4 @@
+# Objects Georg has seen so far (pkg_perception object_memory), positions in the map frame.
+string[] class_ids   # only these classes; empty = all
+---
+vision_msgs/Detection3DArray objects   # one per remembered object; its header.stamp = last seen
