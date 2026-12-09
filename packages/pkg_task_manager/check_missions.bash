@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # P5 gate: every mission of list_missions runs in the sim, started per service; each must end as
-# check_missions.py EXPECTED says (priority_test: unreachable goal fails the mission). Then a
-# restart of the task_manager container in the middle of safety_test: Georg must stop and nothing
-# may start again. Writes per-mission JSON, p5_missions.json and one MCAP.
+# check_missions.py EXPECTED says (priority_test: unreachable goal fails the mission). Before that
+# the task_manager container is restarted in the middle of safety_test: Georg must stop and
+# nothing may start again. Writes per-mission JSON, p5_missions.json and one MCAP.
 set -euo pipefail
 
 output_dir=${1:?Usage: check_missions.bash results/YYYY-MM-DD/run}
@@ -48,18 +48,19 @@ docker run -d --name recorder --rm --init --stop-signal SIGINT --stop-timeout 10
     /audio/listen/_action/status >/dev/null
 "${probe[@]}" python3 check_safety.py wait-nav2 >"$output_dir/wait_nav2.log" 2>&1
 
-"${probe[@]}" python3 check_missions.py list >"$output_dir/missions.txt"
-while read -r mission; do
-    echo "mission $mission"
-    "${probe[@]}" python3 check_missions.py run "$mission" 900 >"$output_dir/$mission.probe.log" 2>&1
-done <"$output_dir/missions.txt"
-
+# first, while Georg is still at the start: safety_test has a long way to the desk
 "${probe[@]}" python3 check_missions.py restart >"$output_dir/restart.probe.log" 2>&1 &
 watch=$!
 wait_for_file "$output_dir/restart.ready"
 date +%s.%N >"$output_dir/restart.trigger"
 docker restart task_manager >/dev/null
 wait "$watch" || true
+
+"${probe[@]}" python3 check_missions.py list >"$output_dir/missions.txt"
+while read -r mission; do
+    echo "mission $mission"
+    "${probe[@]}" python3 check_missions.py run "$mission" 900 >"$output_dir/$mission.probe.log" 2>&1
+done <"$output_dir/missions.txt"
 
 docker stop recorder >/dev/null
 "${probe[@]}" python3 check_missions.py report || status=$?
