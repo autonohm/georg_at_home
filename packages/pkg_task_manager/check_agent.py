@@ -20,6 +20,7 @@ RUN_TIMEOUT_S = 420.0  # LLM load (~45 s) plus a drive with recovery (REVIEW N2)
 STILL_MPS = 0.02
 MOVING_MPS = 0.05
 CANCEL_WATCH_S = 10.0
+SEEING = {"Detect", "LookAround"}  # either tool lets Georg see what is at a place
 
 
 def _drives(tasks: list[str]) -> list[str]:
@@ -38,7 +39,10 @@ CASES = {  # name: (instruction, outcome, check of the task names in order)
         "Fahr zum Tisch und sag, was du siehst",
         "succeeded",
         lambda t: (
-            _drives(t)[:1] and "tisch" in _drives(t)[0].lower() and {"Detect", "Speak"} <= set(t)
+            _drives(t)[:1]
+            and "tisch" in _drives(t)[0].lower()
+            and bool(SEEING & set(t))
+            and "Speak" in t
         ),
     ),
     "bathroom": ("Fahr ins Bad", "failed", lambda t: not _drives(t)),
