@@ -181,6 +181,7 @@ Modes: mock | sim | real   ('real' only if /etc/georg/mode is 'real')
 Commands:
   up <mode>           Check packages and bring up the containers of <mode> (in background)
   down [mode]         Bring down the containers of [mode] (all if empty)
+  run <mode> <args>   One-off container of a profile (docker compose run)
   build <mode>        Check packages and build base image and profile containers
   build_base_image    Build base image used for software packages' containers
   start <mode>        Bring up the selected profile with its current configuration
@@ -227,6 +228,12 @@ main() {
             build_base_image
             log_state "build containers ${mode:-(all)}"
             docker_cmd "$mode" build
+            ;;
+        run)
+            # one-off container of a profile, e.g. run sim -d --name task_manager -e MISSION_ID=12 task_manager
+            [[ -n "$mode" ]] || log_fatal "run needs a mode: ${MODES[*]}"
+            check_mode "$mode"
+            docker_cmd "$mode" run "${@:3}"
             ;;
         logs)
             shift
