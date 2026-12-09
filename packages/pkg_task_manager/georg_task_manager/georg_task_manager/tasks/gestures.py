@@ -4,7 +4,7 @@
 - go_rest, open_hand, close_hand, offer_hand: arm and hand poses
 """
 
-from .Gesture import Gesture, GestureSpec
+from .gesture import Gesture, GestureSpec
 
 Point = tuple[float, float, float]  # camera frame, in mm
 

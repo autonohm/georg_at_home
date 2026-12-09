@@ -11,7 +11,7 @@ from enum import Enum
 from typing import Any, Callable
 
 from georg_task_manager.tasks.base import BaseTask
-from georg_task_manager.tasks.If import If
+from georg_task_manager.tasks.branch import If
 from georg_task_manager.tasks.priority import MAX_RETRIES, TaskPriority
 
 

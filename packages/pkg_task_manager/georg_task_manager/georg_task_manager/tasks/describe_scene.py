@@ -12,7 +12,7 @@ from .base import BaseTask
 from .detection import COCO_MODEL_ID, detection_topic
 from .priority import TaskPriority
 from .scene_text import describe, stabilize
-from .Wait import POLL_S, wait_until
+from .wait import POLL_S, wait_until
 
 QOS = QoSProfile(  # matches pib-backend's publisher
     reliability=ReliabilityPolicy.RELIABLE,

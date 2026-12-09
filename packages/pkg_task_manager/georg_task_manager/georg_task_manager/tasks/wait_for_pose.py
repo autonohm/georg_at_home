@@ -7,7 +7,7 @@ from typing import Any
 
 from .base import BaseTask
 from .priority import TaskPriority
-from .Wait import POLL_S, wait_until
+from .wait import POLL_S, wait_until
 
 
 class WaitForPose(BaseTask):

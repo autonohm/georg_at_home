@@ -8,9 +8,9 @@ import re
 from typing import Any, Callable
 
 from georg_task_manager.tasks.base import BaseTask
-from georg_task_manager.tasks.Listen import Listen
-from georg_task_manager.tasks.Remember import Remember
-from georg_task_manager.tasks.Speak import Speak, Text
+from georg_task_manager.tasks.listen import Listen
+from georg_task_manager.tasks.remember import Remember
+from georg_task_manager.tasks.speak import Speak, Text
 
 
 def ask(

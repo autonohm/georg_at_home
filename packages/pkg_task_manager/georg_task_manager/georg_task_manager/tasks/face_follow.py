@@ -1,15 +1,12 @@
-from .base import BaseTask
-from .timeout_watcher import wait_for_action_result
-from .priority import TaskPriority
 from georg_gesture_msgs.action import PibFaceFollowInterface
+
+from .base import BaseTask
+from .priority import TaskPriority
+from .timeout_watcher import wait_for_action_result
 
 
 class FaceFollow(BaseTask):
-
-    def __init__(
-        self,
-        priority=TaskPriority.MID
-    ):
+    def __init__(self, priority=TaskPriority.MID):
         super().__init__("face_follow", priority)
 
     async def run(self, robot, state):
@@ -21,8 +18,7 @@ class FaceFollow(BaseTask):
 
         client = robot.face_follow_client
 
-        print("[DEBUG] Face follow server ready:",
-              client.server_is_ready())
+        print("[DEBUG] Face follow server ready:", client.server_is_ready())
 
         goal_msg = PibFaceFollowInterface.Goal()
 
@@ -40,9 +36,7 @@ class FaceFollow(BaseTask):
                 client,
                 goal_msg,
                 timeout=30.0,
-                abort_check=lambda: getattr(
-                    state, "abort_requested", False
-                )
+                abort_check=lambda: getattr(state, "abort_requested", False),
             )
 
             if result is None:

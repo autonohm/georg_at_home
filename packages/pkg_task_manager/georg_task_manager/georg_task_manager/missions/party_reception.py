@@ -8,9 +8,9 @@ Poses are in the map frame of the robot's own run (origin = where Georg was star
 from georg_task_manager.missions.reception import AHEAD_MM, arms_ready, introduce_and_ask, take_item
 from georg_task_manager.tasks.base import BaseTask
 from georg_task_manager.tasks.gestures import go_rest, look_at, offer_hand, open_hand, point_to
-from georg_task_manager.tasks.NavigatePose import NavigatePose
-from georg_task_manager.tasks.Speak import Speak
-from georg_task_manager.tasks.Wait import Wait
+from georg_task_manager.tasks.navigate_pose import NavigatePose
+from georg_task_manager.tasks.speak import Speak
+from georg_task_manager.tasks.wait import Wait
 from georg_task_manager.tasks.wait_for_pose import WaitForPose
 
 START = (0.0, 0.0, 0.0)  # x, y in m, yaw in degrees

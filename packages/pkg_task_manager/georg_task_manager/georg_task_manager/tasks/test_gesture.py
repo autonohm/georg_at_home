@@ -1,6 +1,6 @@
 """Tests for the Gesture goals (T1: fields PibGesturesInterface does not have)."""
 
-from georg_task_manager.tasks.Gesture import GestureSpec, gesture_goal
+from georg_task_manager.tasks.gesture import GestureSpec, gesture_goal
 from georg_task_manager.tasks.gestures import close_hand, go_rest, greet_person, look_at, point_to
 
 

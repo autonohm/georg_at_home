@@ -17,7 +17,7 @@ from georg_task_manager.tasks.detection import (
 )
 from georg_task_manager.tasks.gestures import go_rest, look_at, point_to
 from georg_task_manager.tasks.priority import HIGH, MID
-from georg_task_manager.tasks.Speak import Speak
+from georg_task_manager.tasks.speak import Speak
 
 LIVING_ROOM_MM = (1000.0, -500.0, -200.0)  # to Georg's right, camera frame
 

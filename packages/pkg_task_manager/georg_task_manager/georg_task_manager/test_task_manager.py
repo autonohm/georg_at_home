@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 from georg_task_manager.task_manager import Outcome, TaskManager
 from georg_task_manager.tasks.base import BaseTask
-from georg_task_manager.tasks.If import If
+from georg_task_manager.tasks.branch import If
 from georg_task_manager.tasks.priority import TaskPriority
 
 

@@ -5,7 +5,7 @@
 
 from georg_task_manager.missions.reception import introduce_and_ask
 from georg_task_manager.tasks.base import BaseTask
-from georg_task_manager.tasks.Speak import Speak
+from georg_task_manager.tasks.speak import Speak
 
 
 def get_mission() -> list[BaseTask]:

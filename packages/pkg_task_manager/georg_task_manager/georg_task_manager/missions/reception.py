@@ -10,6 +10,7 @@ from typing import Any
 
 from georg_task_manager.missions.dialog import ask, heard_yes
 from georg_task_manager.tasks.base import BaseTask
+from georg_task_manager.tasks.branch import If
 from georg_task_manager.tasks.gestures import (
     close_hand,
     go_rest,
@@ -18,10 +19,9 @@ from georg_task_manager.tasks.gestures import (
     offer_hand,
     open_hand,
 )
-from georg_task_manager.tasks.If import If
-from georg_task_manager.tasks.Listen import extract_name
-from georg_task_manager.tasks.Speak import Speak
-from georg_task_manager.tasks.Wait import Wait
+from georg_task_manager.tasks.listen import extract_name
+from georg_task_manager.tasks.speak import Speak
+from georg_task_manager.tasks.wait import Wait
 
 AHEAD_MM = (1000.0, 0.0, 200.0)  # camera frame
 HAND_OVER_S = 5.0  # time to put something into the open hand

@@ -18,7 +18,7 @@ from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.signals import SignalHandlerOptions
 from std_msgs.msg import Bool
 
-from .Georg import Georg
+from .georg import Georg
 from .mission_selector import MISSIONS, build_mission
 from .task_manager import Outcome, Progress, TaskManager
 

@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 from georg_task_manager.mission_selector import MISSIONS
 from georg_task_manager.missions.dialog import ask, heard_yes
-from georg_task_manager.tasks.Listen import extract_name
-from georg_task_manager.tasks.Speak import Speak
+from georg_task_manager.tasks.listen import extract_name
+from georg_task_manager.tasks.speak import Speak
 
 
 def test_ask_speaks_listens_and_stores_the_parsed_answer():

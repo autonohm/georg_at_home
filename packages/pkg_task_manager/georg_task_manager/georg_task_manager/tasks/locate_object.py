@@ -1,21 +1,21 @@
 # greet_guest.py
-from .base import BaseTask
-from .timeout_watcher import wait_for_action_result
-from .priority import TaskPriority
 from geometry_msgs.msg import Vector3
 from georg_gesture_msgs.action import PibGesturesInterface
 
+from .base import BaseTask
+from .priority import TaskPriority
+from .timeout_watcher import wait_for_action_result
+
 
 class GestureLocateObject(BaseTask):
-
     def __init__(
         self,
         vx: float = None,
         vy: float = None,
         vz: float = None,
-        priority: TaskPriority = TaskPriority.LOW
+        priority: TaskPriority = TaskPriority.LOW,
     ):
-        
+
         super().__init__("locate_object", priority)
         self.mode = "locate_object"
         self.vx = vx
@@ -28,7 +28,7 @@ class GestureLocateObject(BaseTask):
 
         goal_msg = PibGesturesInterface.Goal()
         goal_msg.pib_gesture = self.mode
-        goal_msg.input_vector = Vector3(x = self.vx, y = self.vy, z = self.vz)
+        goal_msg.input_vector = Vector3(x=self.vx, y=self.vy, z=self.vz)
         goal_msg.pib_side = "none"
         goal_msg.pib_mode = "none"
         goal_msg.pib_hand = "none"
@@ -38,8 +38,8 @@ class GestureLocateObject(BaseTask):
         result = await wait_for_action_result(
             robot.greet_action_client,
             goal_msg,
-            timeout = 15.0,
-            abort_check = lambda: getattr(state, "abort_requested", False),
+            timeout=15.0,
+            abort_check=lambda: getattr(state, "abort_requested", False),
         )
 
         state.is_greeting_person = False

@@ -12,12 +12,12 @@ Georg / SLAM was started, x forward, y to the left.
 from typing import Any
 
 from georg_task_manager.tasks.base import BaseTask
-from georg_task_manager.tasks.If import If
-from georg_task_manager.tasks.Listen import Listen
-from georg_task_manager.tasks.NavigatePose import NavigatePose
+from georg_task_manager.tasks.branch import If
+from georg_task_manager.tasks.listen import Listen
+from georg_task_manager.tasks.navigate_pose import NavigatePose
 from georg_task_manager.tasks.priority import CRITICAL
-from georg_task_manager.tasks.Remember import Remember
-from georg_task_manager.tasks.Speak import Speak
+from georg_task_manager.tasks.remember import Remember
+from georg_task_manager.tasks.speak import Speak
 from georg_task_manager.tasks.wait_for_pose import WaitForPose
 
 

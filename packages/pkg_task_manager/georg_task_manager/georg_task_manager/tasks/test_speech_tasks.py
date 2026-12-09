@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 from georg_speech_msgs.action import Listen as ListenAction
 
-from georg_task_manager.tasks.Listen import extract_name, listen_goal
-from georg_task_manager.tasks.Speak import resolve_text, speak_goal
+from georg_task_manager.tasks.listen import extract_name, listen_goal
+from georg_task_manager.tasks.speak import resolve_text, speak_goal
 
 
 def test_resolve_text_accepts_text_or_function_of_state():

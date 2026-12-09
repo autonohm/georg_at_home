@@ -3,10 +3,10 @@
 import asyncio
 from types import SimpleNamespace
 
-from georg_task_manager.tasks.If import If
-from georg_task_manager.tasks.NavigatePose import resolve_pose
-from georg_task_manager.tasks.Remember import Remember
-from georg_task_manager.tasks.Wait import Wait, wait_until
+from georg_task_manager.tasks.branch import If
+from georg_task_manager.tasks.navigate_pose import resolve_pose
+from georg_task_manager.tasks.remember import Remember
+from georg_task_manager.tasks.wait import Wait, wait_until
 
 
 class FakeClock:

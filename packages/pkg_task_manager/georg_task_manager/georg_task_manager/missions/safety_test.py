@@ -8,7 +8,7 @@ would be relative to where Georg was started, so do not run it there.
 """
 
 from georg_task_manager.tasks.base import BaseTask
-from georg_task_manager.tasks.NavigatePose import NavigatePose
+from georg_task_manager.tasks.navigate_pose import NavigatePose
 from georg_task_manager.tasks.wait_for_pose import WaitForPose
 
 DESK = (7.05, 7.6, 15.0)  # Arena.yaml place "Schreibtisch": x, y in m, yaw in degrees

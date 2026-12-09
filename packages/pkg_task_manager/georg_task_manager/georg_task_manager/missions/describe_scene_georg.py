@@ -4,9 +4,9 @@
 """
 
 from georg_task_manager.tasks.base import BaseTask
-from georg_task_manager.tasks.DescribeScene import DescribeScene
+from georg_task_manager.tasks.describe_scene import DescribeScene
 from georg_task_manager.tasks.detection import GEORG_MODEL_ID, StartDetection, StopDetection
-from georg_task_manager.tasks.Speak import Speak
+from georg_task_manager.tasks.speak import Speak
 
 
 def get_mission() -> list[BaseTask]:
