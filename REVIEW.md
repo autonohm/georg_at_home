@@ -170,6 +170,7 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | N15 | `pkg_task_manager`-Owner fehlte in der README; aus `package.xml` übernommen (`giu`) | Lenny bestätigt |
 | N16 | `projectctl.bash` setzt `GEORG_LOCAL_AUDIO`, das seit P5 kein Paket mehr liest | info |
 | N17 | Altkopie enthielt `GraspPlanning.py` (nie importiert); in der Git-Historie vor `7497824` | info |
+| N18 | Kopier-Check P5.6 (16 Treffer vor dem Hook): 12× `pkg_gestures` Altcode (`pib_facefollow_action/modules/face_follow.py` ≈ Kopie von `pib_gestures/core/face_follow_core.py`, ~250 Zeilen; `greet_person`/`point_to`/`offer_hand`/`open_hand`/`close_hand` untereinander), 2× `setup.py`-Boilerplate, 2× Node-Runner `spin_until_shutdown` dreifach (`pkg_examples/spin.py`, `pkg_pib_model/spin.py`, `pkg_sim/sim2d_node.run_node`). Hook nimmt diese aus; Vorschlag: Runner in ein eigenes Paket (betrifft drei Images), `face_follow`-Kopie in `pkg_gestures` zusammenführen | Lenny entscheidet |
 
 ## Inventar (Stand `f94bc5d`, gekürzt)
 

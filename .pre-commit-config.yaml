@@ -1,6 +1,6 @@
 # Once:   pip install pre-commit pylint && pre-commit install
 # Manual: pre-commit run --all-files
-# Full copy check (whole repo): pylint --disable=all --enable=duplicate-code packages/
+# The duplicate-code hook checks the whole repo (max. 5 identical lines across files).
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.16.9
@@ -29,3 +29,16 @@ repos:
         language: system
         types: [python]
         files: (^|/)test_[^/]*\.py$
+      # Exceptions (REVIEW.md N18): setup.py boilerplate from the template, legacy gesture
+      # modules of pkg_gestures (N7), the node runner copied in pkg_examples and pkg_pib_model.
+      # Patterns without "\." on purpose: pylint did not match escaped dots in ignore-paths.
+      - id: duplicate-code
+        name: duplicate code across the repo (max. 5 identical lines)
+        entry: >-
+          pylint --rcfile=.pylintrc --disable=all --enable=duplicate-code --fail-on=duplicate-code
+          --ignore-patterns=^setup.py$
+          --ignore-paths=^packages/pkg_gestures/.*/modules/.*$,^packages/pkg_pib_model/pib_model/pib_model/spin.py$,^packages/pkg_examples/examples/examples/spin.py$
+          packages/
+        language: system
+        pass_filenames: false
+        types: [python]
