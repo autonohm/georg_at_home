@@ -10,7 +10,7 @@ from rclpy.action import ActionServer, GoalResponse, CancelResponse
 from rclpy.node import Node
 
 # import your core function here
-from pib_gestures_action.action import PibGesturesInterface # interface with data types
+from georg_gesture_msgs.action import PibGesturesInterface # interface with data types
 from pib_gestures.config.gestures import pib_gestures, pib_side, pib_gesture_modes, pib_hand
 from pib_gestures.geometry import Object_Vector
 from pib_gestures.core import *

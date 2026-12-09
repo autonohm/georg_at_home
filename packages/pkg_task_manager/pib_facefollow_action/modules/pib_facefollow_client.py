@@ -5,7 +5,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.action import ActionClient
 
-from pib_facefollow_action.action import PibFaceFollowInterface
+from georg_gesture_msgs.action import PibFaceFollowInterface
 
 
 class FaceFollowClient(Node):

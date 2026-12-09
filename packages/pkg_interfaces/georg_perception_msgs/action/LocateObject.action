@@ -1,0 +1,9 @@
+# Find an object of a class and return where it is. May turn the head or wait for a view.
+string class_id
+float32 timeout_s
+---
+bool found
+vision_msgs/Detection3D detection   # pose in detection.header.frame_id (map)
+string message
+---
+string state

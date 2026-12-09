@@ -34,8 +34,6 @@ RUN python3 -m pip install --no-cache-dir --break-system-packages --no-deps /opt
 # change this variable to trick docker cache into rebuilding
 ENV REBUILD=1
 
-# old navigation interfaces still imported by Georg.py; goes away with pkg_navigation (plan P5)
-COPY ./pkg_navigation/georg_nav_msgs /ws/georg_nav_msgs
 COPY ./georg_task_manager /ws/georg_task_manager
 COPY ./pib_gestures_action /ws/pib_gestures_action
 COPY ./pib_facefollow_action /ws/pib_facefollow_action

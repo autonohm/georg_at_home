@@ -1,7 +1,7 @@
 from .base import BaseTask
 from .timeout_watcher import wait_for_action_result
 from .priority import TaskPriority
-from pib_facefollow_action.action import PibFaceFollowInterface
+from georg_gesture_msgs.action import PibFaceFollowInterface
 
 
 class FaceFollow(BaseTask):

@@ -2,8 +2,8 @@ from rclpy.node import Node
 from rclpy.action import ActionClient
 from std_msgs.msg import String
 from std_msgs.msg import Bool
-from pib_gestures_action.action import PibGesturesInterface
-from pib_facefollow_action.action import PibFaceFollowInterface
+from georg_gesture_msgs.action import PibGesturesInterface
+from georg_gesture_msgs.action import PibFaceFollowInterface
 from datatypes.srv import PlayAudioFromSpeech
 from datatypes.srv import StartModel    #Object Detection Models
 from datatypes.srv import StopModel     #Object Detection Models

@@ -12,7 +12,7 @@ from rclpy.executors import MultiThreadedExecutor
 
 from std_srvs.srv import Trigger
 
-from pib_facefollow_action.action import PibFaceFollowInterface
+from georg_gesture_msgs.action import PibFaceFollowInterface
 
 # Deine bestehende Klasse importieren
 from facefollow_modules.face_follow import FaceFollower, parse_args

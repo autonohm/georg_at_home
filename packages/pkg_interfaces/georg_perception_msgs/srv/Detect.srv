@@ -1,0 +1,5 @@
+# Objects Georg sees right now. Sim: pkg_sim (objects of the world in view);
+# robot: OAK-YOLO of the pib-backend (plan P7).
+string[] class_ids   # only these classes; empty = all
+---
+vision_msgs/Detection3DArray detections   # header.frame_id is the frame of the poses (map)

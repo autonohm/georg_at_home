@@ -10,7 +10,7 @@ from rclpy.action import ActionClient
 from rclpy.node import Node
 
 from pib_gestures.config import gestures
-from pib_gestures_action.action import PibGesturesInterface # interface with data types
+from georg_gesture_msgs.action import PibGesturesInterface # interface with data types
 
 
 class ActionTemplateClient(Node):
