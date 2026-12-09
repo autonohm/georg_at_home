@@ -1,32 +1,31 @@
+"""Install rules of the ROS package georg_task_manager."""
+
 from setuptools import find_packages, setup
 
-package_name = 'georg_task_manager'
+PACKAGE = "georg_task_manager"
 
 setup(
-    name=package_name,
-    version='0.0.0',
-    packages=find_packages(exclude=['test']),
+    name=PACKAGE,
+    version="0.0.0",
+    packages=find_packages(exclude=["test"]),
     data_files=[
-        ('share/ament_index/resource_index/packages',
-            ['resource/' + package_name]),
-        ('share/' + package_name, ['package.xml']),
+        ("share/ament_index/resource_index/packages", ["resource/" + PACKAGE]),
+        ("share/" + PACKAGE, ["package.xml"]),
     ],
-    install_requires=['setuptools'],
+    install_requires=["setuptools"],
     zip_safe=True,
-    maintainer='giu',
-    maintainer_email='giu@todo.todo',
-    description='TODO: Package description',
-    license='TODO: License declaration',
+    maintainer="giu",
+    maintainer_email="giu@todo.todo",
+    description="TODO: Package description",
+    license="TODO: License declaration",
     extras_require={
-        'test': [
-            'pytest',
+        "test": [
+            "pytest",
         ],
     },
     entry_points={
-        'console_scripts': [
-            'task_manager = georg_task_manager.main:main',
-            'task_manager_bt = georg_task_manager.bt.task_manager_bt:main',
-            'render_mission_bt = georg_task_manager.bt.render_mission:main',
+        "console_scripts": [
+            "task_manager = georg_task_manager.main:main",
         ],
     },
 )
