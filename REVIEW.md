@@ -1,26 +1,39 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 14:50 · P3 Schritt 8/8 (Gate)
-> Fertig: P3.1–P3.7 und Gate-Vorbereitung: Mission 12 `Safety_Test` (`166778b`), `projectctl run` (`2f7ae90`), Gate-Skript `packages/pkg_task_manager/check_safety.{bash,py}` (noch uncommittet).
-> Läuft: `packages/pkg_task_manager/check_safety.bash results/2026-12-09/p3_safety`.
-> Nächster Schritt: Ergebnis prüfen, Gate-Skript committen, P3-Abschnitt schreiben, Tag `rai-p3`. Danach P4.
+> **Übergabe** · claude-code · 09.12.2026 14:20 · P3 fertig → P4
+> P3-Gate grün `results/2026-12-09/p3_safety_6` (Bremsbeginn 0,47 s / 0,65 s), Regression P2-Tour grün. Tag `rai-p3` (lokal).
+> Nächster Schritt: P4 – Branches sichten (Gesten/FaceFollow in `pkg_task_manager`, `georg_interfaces`-Repo), dann Plan P4 in REVIEW.md.
+> Hinweis: Nav2-Bringup kann unter Last abbrechen (N4) – dann `projectctl down sim` und neu starten.
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
 
-## P3 Sicherheit und Nav2 (in Arbeit, claude-code)
+## P3 Sicherheit und Nav2 (fertig, Tag `rai-p3`, claude-code)
 
-**Bestand (09.12.)**: `origin/pkg_nav2_snaens` und `origin/pkg_nav2` sind über `integrate` (`b0cd174`) schon enthalten, dazu Lennys Footprint- und Progress-Checker-Fixes. `map_pose` per TF gibt es schon (`Georg.update_map_pose`). `nav2_go` hat Goal-Resend und Cancel-Timeout schon. Taskmanager-Image startet nicht (`georg_nav_msgs` fehlt, Altfehler aus `integrate`).
+**Was**
+- Bestand: `origin/pkg_nav2_snaens`/`pkg_nav2` stecken schon über `integrate` (`b0cd174`) drin. `map_pose` per TF gab es schon.
+- `pkg_nav2`: alle Profile `navigation_launch.py`, AMCL und `map_saver` raus (`883c4ad`, `bd138ff`).
+- `pkg_drive`: twist_mux-Lock `task_manager` (0,5 s, Prio 50, `5b6578f`). `twist_limiter`-Parameter `input_timeout_s` 0,3 s statt fest 2 s (`cb3bbd7`).
+- `pkg_task_manager`: Image baut `georg_nav_msgs` (`30dbf18`), Leerlauf ohne `MISSION_ID` (`0301165`), Lebenszeichen 5 Hz (`f9e9eea`). Stopp auf SIGINT/SIGTERM: Lebenszeichen aus, Cancel, bis 3 s weiterspinnen (T6, `879452b`). `send_goal`/`cancel_goal` mit Timeouts (T5, `2d336cd`). `WaitForPose` statt `Wait(3.0)` (`7e7f41f`). Missionstabelle + Mission 12 `Safety_Test` (`166778b`).
+- `projectctl run <mode> …` für Einmal-Container (`2f7ae90`). Gate `packages/pkg_task_manager/check_safety.{bash,py}`.
 
-**Plan** (je ein Commit, Scope = Paket)
-1. `fix(task_manager)`: `georg_nav_msgs` aus `pkg_navigation` ins Image bauen (bis P5 `pkg_navigation` entfernt).
-2. `feat(task_manager)`: ohne `MISSION_ID` und ohne Terminal im Leerlauf bleiben statt `input()`.
-3. `feat(task_manager)`: Lebenszeichen `vel_locks/task_manager` (`std_msgs/Bool` false, 5 Hz). `feat(drive)`: twist_mux-Lock `task_manager`, Timeout 0,5 s, Priorität 50 (sperrt Nav2 = 10, nicht Joystick = 100).
-4. `feat(drive)`: `twist_limiter` Eingabe-Timeout als Parameter `input_timeout_s` (Code-Default 2,0 wie bisher, YAML 0,5). Sonst wiederholt er bei Stille 2 s die letzte Fahrt.
-5. `fix(task_manager)`: `wait_for_action_result` mit Timeout für Goal-Antwort (3 Versuche) und Cancel (T5), Test mit Fake-Client.
-6. `feat(task_manager)`: Task `WaitForPose` statt `Wait(3.0)` in `Nav2_Test`.
-7. `nav2`: AMCL/map_server-Abschnitte raus, alle Profile `navigation_launch.py`.
-8. Gate `packages/pkg_task_manager/check_safety.bash`: Mission `Safety_Test` (nur Sim, Arena-Koordinaten) fährt los. A) `docker stop task_manager`, B) `docker pause task_manager` (kein Lebenszeichen). Gemessen: Zeit bis Bremsbeginn und bis Stillstand aus `sim/ground_truth`.
-- Gate-Kriterium: Bremsbeginn ≤ 1 s. Stillstand ≤ 1 s + v/0,2 m/s². Der Limiter bremst bewusst mit max. 0,2 m/s², damit Georg nicht kippt. Ein voller Stopp in 1 s ist bei 0,4 m/s also physikalisch ausgeschlossen.
+**Warum**
+- Stopp: nur Cancel / nur Sperre / beides → beides. Der Cancel bremst schneller (0,45 s), die Sperre greift auch bei Absturz oder Hänger.
+- Lock-Priorität 50: sperrt Nav2 (10), Joystick (100) bleibt frei.
+- Gate-Kriterium Bremsbeginn ≤ 1 s, nicht Stillstand ≤ 1 s: Der Limiter bremst bewusst mit max. 0,2 m/s² (Kippschutz), aus 0,4 m/s also 2 s.
+
+**Beweis**
+- Gate `packages/pkg_task_manager/check_safety.bash results/2026-12-09/p3_safety_6` → `p3_safety.json` ok. `docker stop` bei 0,32 m/s: Bremsbeginn 0,47 s, Stillstand 2,05 s, Nav2-Cancel 0,45 s nach dem Stopp. `docker pause` bei 0,40 m/s: 0,65 s / 2,51 s. MCAP `p3_safety_6/p3_safety.mcap`.
+- Fehlerlauf vor T6-Fix: `p3_safety_3` (Taskmanager stirbt an `RuntimeError` statt abzubrechen, Bremsbeginn erst 1,63 s durch die Sperre). `p3_safety`/`_2`: Fehler im Gate selbst (stand beim Auslösen, falsche Kennzahl), behoben.
+- Unit-Tests `tasks/` 12 grün (Image `task_manager`). Limiter-Messung im Image `drive`: Bremsbeginn 0,66 s nach Lebenszeichen-Ende. pre-commit seit `rai-p2` grün.
+- Regression P2-Tour mit P3-Stand (Taskmanager im Leerlauf liefert das Lebenszeichen): `packages/pkg_sim/check_tour.bash results/2026-12-09/p3_regression_tour` → 5/5, End-Fehler 0,03–0,25 m.
+
+**Lenny prüft**
+- `git log --oneline rai-p2..rai-p3`
+- `cat results/2026-12-09/p3_safety_6/p3_safety.json`
+- MCAP in Lichtblick: `/cmd_vel/nav`, `/cmd_vel/limiter`, `/vel_locks/task_manager`, `/sim/ground_truth`
+
+**Am Roboter testen:** Taskmanager mit Nav2-Ziel, dann `docker stop task_manager`: Georg bremst sofort, Joystick bleibt nutzbar. Danach `docker pause task_manager`: Georg bremst nach ~0,7 s. `twist_limiter` `input_timeout_s: 0.3` mit Joystick prüfen (kein Ruckeln).
+**Rückgängig:** `git revert --no-commit rai-p2..rai-p3`.
 
 ## P2 Simulation reinholen (fertig, Tag `rai-p2`, codex und claude-code)
 
@@ -85,9 +98,9 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | T1 | `Gesture` setzt Goal-Felder `gesture`, `camera_vector`, die `PibGesturesInterface` nicht hat → AttributeError | offen – P4 |
 | T2 | `Listening` nutzt auskommentierten `Listen`-Import → NameError | offen – P5 (entfällt) |
 | T3 | `FaceTracking`: `If(... find("yes") is not None)` immer wahr | offen – P5 |
-| T4 | Mission 2 `Test_Mapping` liefert `0` statt Task-Liste | offen – P5 (entfällt) |
-| T5 | `wait_for_action_result` wartet ewig auf verlorene Goal-Antwort und Cancel-Bestätigung | offen – P3 |
-| T6 | SIGTERM (`docker stop`) nicht behandelt: Nav2-Ziel fährt weiter | offen – P3 |
+| T4 | Mission 2 `Test_Mapping` liefert `0` statt Task-Liste | erledigt P3 (Id 2 ungültig, `166778b`) |
+| T5 | `wait_for_action_result` wartet ewig auf verlorene Goal-Antwort und Cancel-Bestätigung | erledigt P3 (`2d336cd`) |
+| T6 | SIGTERM (`docker stop`) nicht behandelt: Nav2-Ziel fährt weiter | erledigt P3 (`879452b`) |
 | T7 | Launch-Datei startet zusätzlich `task_manager_bt` (py_trees) | offen – P5 |
 | G1 | FaceFollow: Client `pib_facefollow_interface`, Server `face_follow_interface`; Server wird nie gestartet | offen – P4 |
 | S1 | Base-Image klont `georg_interfaces` und pib-backend `datatypes` ungepinnt | offen – P4 |
@@ -96,9 +109,12 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | E6 | Build Profil `sim` am 09.12. wegen Speichermangel gestoppt. Lenny hat WSL auf 24 GB RAM + 16 GB Swap erhöht | erledigt 09.12. |
 | E7 | Docker Desktop (Windows-Backend) wurde am 09.12. zweimal beim Bauen hart beendet (09:17, 09:34), ohne OOM oder Fehler in `log/host` und `log/vm/init.log`. Neustart per `docker.exe desktop start` aus WSL hat geholfen. Danach nur fehlende Images einzeln gebaut (`COMPOSE_BAKE=false`). Lenny: Windows-Ereignisanzeige prüfen, falls es wieder passiert | beobachten – P2 |
 | S2 | `pib-audio/src/datatypes` = zweites Paket `datatypes` (Konflikt mit pib-backend) | offen – P5 (entfällt) |
-| N1 | READMEs `pkg_drive`, `pkg_slam`, `pkg_nav2` nicht nach Vorlage. Owner fehlt (nur `pkg_drive/package.xml` nennt Sam). Lenny: Owner festlegen, dann umstellen; `pkg_nav2` erst nach Übernahme in P3 | offen – P3 |
+| N1 | READMEs `pkg_drive`, `pkg_slam`, `pkg_nav2`, `pkg_task_manager` nicht nach Vorlage. Owner fehlt (nur `pkg_drive/package.xml` nennt Sam). Lenny: Owner festlegen, dann umstellen; `pkg_nav2` erst nach Übernahme in P3 | offen – P3 |
 | N2 | Arena-Tour: Georg bleibt vor dem Esstisch hängen, Recovery löst es (`Failed to make progress`, Fahrt 56 s bzw. 103 s) | offen – P9 Tuning |
 | N3 | `nav2_params.yaml` nutzt `odom/lidar` (`bt_navigator`, `velocity_smoother` OPEN_LOOP), in der Sim gibt es nur `/odom`. Ungefährlich, aber falsch | offen – P3 |
+| N4 | Nav2-Bringup bricht selten ab: `lifecycle_manager` bekommt kein `planner_server/get_state` (1 von ~7 Starts, unter Last). `navigation_launch.py` reicht keine Parameter an den Manager | beobachten – P9 |
+| N5 | `/cmd_vel` (best effort, twist_limiter) fehlte in einer MCAP komplett (`p3_safety_4`), in anderen nicht. Gate nutzt deshalb `sim/ground_truth` | offen – P8 |
+| N6 | Tote Datei `pkg_nav2/config/navigation.launch.py` (startet nichts) | info – Owner entscheidet |
 
 ## Inventar (Stand `f94bc5d`, gekürzt)
 
