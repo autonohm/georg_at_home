@@ -1,10 +1,25 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 12:20 · P2 fertig → P3
-> P2-Gate grün: `results/2026-12-09/p2_arena_tour_2` (5/5 Orte, JSON + MCAP). Fix `e1bee2e` (slam `transform_timeout` 0.5). Tag `rai-p2` gesetzt (nur lokal, wie `rai-p1`).
-> Nächster Schritt: P3 – Branches sichten (`origin/pkg_nav2_snaens` `1eea9ca` ist neuer als `origin/pkg_nav2` `0dd8e26`), dann writing-plans für P3.
+> **Übergabe** · claude-code · 09.12.2026 12:50 · P3 Schritt 1/8
+> P2 fertig (Tag `rai-p2`). P3-Plan steht im Abschnitt P3 (8 Schritte).
+> Nächster Schritt: P3.1 `georg_nav_msgs` ins Taskmanager-Image.
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
+
+## P3 Sicherheit und Nav2 (in Arbeit, claude-code)
+
+**Bestand (09.12.)**: `origin/pkg_nav2_snaens` und `origin/pkg_nav2` sind über `integrate` (`b0cd174`) schon enthalten, dazu Lennys Footprint- und Progress-Checker-Fixes. `map_pose` per TF gibt es schon (`Georg.update_map_pose`). `nav2_go` hat Goal-Resend und Cancel-Timeout schon. Taskmanager-Image startet nicht (`georg_nav_msgs` fehlt, Altfehler aus `integrate`).
+
+**Plan** (je ein Commit, Scope = Paket)
+1. `fix(task_manager)`: `georg_nav_msgs` aus `pkg_navigation` ins Image bauen (bis P5 `pkg_navigation` entfernt).
+2. `feat(task_manager)`: ohne `MISSION_ID` und ohne Terminal im Leerlauf bleiben statt `input()`.
+3. `feat(task_manager)`: Lebenszeichen `vel_locks/task_manager` (`std_msgs/Bool` false, 5 Hz). `feat(drive)`: twist_mux-Lock `task_manager`, Timeout 0,5 s, Priorität 50 (sperrt Nav2 = 10, nicht Joystick = 100).
+4. `feat(drive)`: `twist_limiter` Eingabe-Timeout als Parameter `input_timeout_s` (Code-Default 2,0 wie bisher, YAML 0,5). Sonst wiederholt er bei Stille 2 s die letzte Fahrt.
+5. `fix(task_manager)`: `wait_for_action_result` mit Timeout für Goal-Antwort (3 Versuche) und Cancel (T5), Test mit Fake-Client.
+6. `feat(task_manager)`: Task `WaitForPose` statt `Wait(3.0)` in `Nav2_Test`.
+7. `nav2`: AMCL/map_server-Abschnitte raus, alle Profile `navigation_launch.py`.
+8. Gate `packages/pkg_task_manager/check_safety.bash`: Mission `Safety_Test` (nur Sim, Arena-Koordinaten) fährt los. A) `docker stop task_manager`, B) `docker pause task_manager` (kein Lebenszeichen). Gemessen: Zeit bis Bremsbeginn und bis Stillstand aus `sim/ground_truth`.
+- Gate-Kriterium: Bremsbeginn ≤ 1 s. Stillstand ≤ 1 s + v/0,2 m/s². Der Limiter bremst bewusst mit max. 0,2 m/s², damit Georg nicht kippt. Ein voller Stopp in 1 s ist bei 0,4 m/s also physikalisch ausgeschlossen.
 
 ## P2 Simulation reinholen (fertig, Tag `rai-p2`, codex und claude-code)
 
