@@ -85,9 +85,11 @@ def watch_restart(watcher: Watcher) -> dict:
         assert time.time() < end, "Georg never drove"
         time.sleep(0.05)
     (PROOF / "restart.ready").touch()
-    while not (PROOF / "restart.trigger").exists():
+    trigger = PROOF / "restart.trigger"
+    # the gate writes the file with date; wait until the time is in it
+    while not (trigger.exists() and trigger.read_text().strip()):
         time.sleep(0.05)
-    t0 = float((PROOF / "restart.trigger").read_text())
+    t0 = float(trigger.read_text())
     since = len(watcher.statuses)
     time.sleep(RESTART_WATCH_S)
     stop_s = standstill_s(watcher.recorder.truth, t0)
