@@ -171,6 +171,7 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | N16 | `projectctl.bash` setzt `GEORG_LOCAL_AUDIO`, das seit P5 kein Paket mehr liest | info |
 | N17 | Altkopie enthielt `GraspPlanning.py` (nie importiert); in der Git-Historie vor `7497824` | info |
 | N18 | Kopier-Check P5.6 (16 Treffer vor dem Hook): 12× `pkg_gestures` Altcode (`pib_facefollow_action/modules/face_follow.py` ≈ Kopie von `pib_gestures/core/face_follow_core.py`, ~250 Zeilen; `greet_person`/`point_to`/`offer_hand`/`open_hand`/`close_hand` untereinander), 2× `setup.py`-Boilerplate, 2× Node-Runner `spin_until_shutdown` dreifach (`pkg_examples/spin.py`, `pkg_pib_model/spin.py`, `pkg_sim/sim2d_node.run_node`). Hook nimmt diese aus; Vorschlag: Runner in ein eigenes Paket (betrifft drei Images), `face_follow`-Kopie in `pkg_gestures` zusammenführen | Lenny entscheidet |
+| N19 | Pylint-Hook prüft harte Grenzen (AGENTS §7) nur über die Note (`fail-under=9.5`): einzelne Verstöße rutschen durch (gefunden: eigenes `check_safety.py` 219 Zeilen → behoben `b4323e6`). Weitere Verstöße: `pkg_sim/tools/build_arena.py` (663 Zeilen, Komplexität 12, 35 Statements), `pkg_sim/test/test_arena.py` (371 Zeilen), `pkg_gestures` Altcode. `fail-on=` in `.pylintrc` würde das abfangen, schaltet die Meldungen aber für jeden Pylint-Lauf ein → erst nach Aufteilung von `build_arena`/`test_arena` | Lenny entscheidet |
 
 ## Inventar (Stand `f94bc5d`, gekürzt)
 
