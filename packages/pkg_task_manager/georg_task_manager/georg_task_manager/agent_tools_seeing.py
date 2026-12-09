@@ -5,7 +5,7 @@
 
 from typing import Any
 
-from .agent_places import Places, nearest_place
+from .agent_places import Places, landmarks, nearest_place
 from .tasks.look_around import LookAround
 from .tasks.perception import Detect, ListObjects, Locate, SeenObject
 
@@ -16,6 +16,7 @@ class SeeingTools:
     run_task: Any  # set by AgentTools
     state: Any
     places: Places
+    look_at: Places
     object_classes: tuple[str, ...]
 
     def detect_objects(self) -> str:
@@ -26,10 +27,7 @@ class SeeingTools:
         """
         if not self.run_task(Detect()):
             return "Detection failed."
-        seen = [
-            f"{obj.class_id} near {nearest_place(self.places, obj.x, obj.y)}"
-            for obj in self.state.detections
-        ]
+        seen = [f"{obj.class_id} near {self._place_of(obj)}" for obj in self.state.detections]
         return "I see: " + ", ".join(seen) if seen else "I see no objects."
 
     def locate_object(self, class_id: str) -> str:
@@ -46,7 +44,7 @@ class SeeingTools:
         if not self.run_task(Locate(class_id)):
             return f"No {class_id} found."
         obj = self.state.located
-        return f"Found {class_id} near {nearest_place(self.places, obj.x, obj.y)}."
+        return f"Found {class_id} near {self._place_of(obj)}."
 
     def look_around(self) -> str:
         """Turn once on the spot and look all around; everything seen is remembered.
@@ -83,6 +81,9 @@ class SeeingTools:
             )
         return f"{class_id} seen: {self._describe(self.state.remembered[:3])}."
 
+    def _place_of(self, obj: SeenObject) -> str:
+        return nearest_place(landmarks(self.places, self.look_at), obj.x, obj.y)
+
     def _unknown_class(self, class_id: str) -> str:
         classes = ", ".join(self.object_classes)
         return f"Unknown object class '{class_id}'. Use one of these English names: {classes}."
@@ -91,7 +92,6 @@ class SeeingTools:
         if not objects:
             return "nothing"
         return ", ".join(
-            f"{obj.class_id} near {nearest_place(self.places, obj.x, obj.y)}"
-            f" ({obj.x:.1f}, {obj.y:.1f})"
+            f"{obj.class_id} near {self._place_of(obj)} ({obj.x:.1f}, {obj.y:.1f})"
             for obj in objects
         )

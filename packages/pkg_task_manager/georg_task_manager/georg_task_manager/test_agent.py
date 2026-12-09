@@ -11,6 +11,7 @@ from rai.agents.langchain.core import create_react_runnable
 from georg_task_manager.agent_places import (
     Known,
     furniture_centres,
+    landmarks,
     nearest_place,
     places_from_world,
 )
@@ -67,6 +68,13 @@ def test_places_from_world_keeps_only_places():
     assert places_from_world(world) == {"Sofa": (1.0, 2.0)}
     world["polygons"] = [{"name": "Sofa", "points": [[0, 0], [2, 0], [2, 1], [0, 1]]}]
     assert furniture_centres(world, {"Sofa": (1.0, 2.0)}) == {"Sofa": (1.0, 0.5)}
+
+
+def test_objects_are_named_by_the_furniture_they_lie_on():
+    places = {"Esstisch": (0.55, 2.65), "Person_Kueche": (2.85, 2.1)}
+    table = {"Esstisch": (1.7, 2.65)}
+    assert nearest_place(places, 2.04, 2.45) == "Person_Kueche"
+    assert nearest_place(landmarks(places, table), 2.04, 2.45) == "Esstisch"
     assert nearest_place(PLACES, 0.5, 2.5) == "Esstisch"
 
 

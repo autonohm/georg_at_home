@@ -15,7 +15,12 @@ from georg_perception_msgs.srv import ListObjects
 from georg_task_manager_msgs.srv import Instruct, SetMode
 from mission_watcher import Watcher
 
-from georg_task_manager.agent_places import nearest_place, places_from_world
+from georg_task_manager.agent_places import (
+    furniture_centres,
+    landmarks,
+    nearest_place,
+    places_from_world,
+)
 
 PROOF = Path("/proof")
 WORLD = Path("/maps/Arena.yaml")
@@ -82,10 +87,11 @@ def check(run: dict, world: dict) -> dict:
         The run with the found bottle, its place and ok.
     """
     places, truth = places_from_world(world), true_bottles(world)
+    names = landmarks(places, furniture_centres(world, places))  # as the agent names them
     clear = all(math.dist(p, b) > PLACE_CLEARANCE_M for p in places.values() for b in truth)
     found = [r for r in run["remembered_bottles"] if any(math.dist(r, b) <= MATCH_M for b in truth)]
     text = " ".join(run["spoken"] + [run["message"]])
-    named = [nearest_place(places, *r) for r in found if nearest_place(places, *r) in text]
+    named = [nearest_place(names, *r) for r in found if nearest_place(names, *r) in text]
     return {
         **run,
         "no_place_on_a_bottle": clear,

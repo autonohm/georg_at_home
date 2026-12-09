@@ -2,6 +2,7 @@
 
 - places_from_world: name -> (x, y) of every place in a world file's content
 - nearest_place: the place closest to a point
+- landmarks: points that name a place, its furniture where there is one
 - furniture_centres: centre of the furniture polygon named like a place
 - Known: what the agent knows about the world, places, what to face there, object classes
 """
@@ -61,6 +62,22 @@ def furniture_centres(world: dict, places: Places) -> Places:
         for polygon in world.get("polygons", [])
         if polygon["name"] in places
     }
+
+
+def landmarks(places: Places, look_at: Places) -> Places:
+    """Points that stand for the places when naming where an object is.
+
+    Objects lie on furniture, so a place with furniture is named by the furniture's centre,
+    not by the spot where Georg stands.
+
+    Args:
+        places: Standing spots of the places.
+        look_at: Furniture centres of the places that have furniture.
+
+    Returns:
+        Place name -> point [m].
+    """
+    return {**places, **look_at}
 
 
 def nearest_place(places: Places, x: float, y: float) -> str:
