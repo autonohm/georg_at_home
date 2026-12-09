@@ -2,7 +2,7 @@
 """Probe for the P3 safety gate: watch Georg brake after the task manager stops or hangs.
 
 - wait-nav2: block until Nav2 is active
-- measure: wait until Georg drives, record around the trigger time, write <name>.json
+- measure: wait until Georg drives, record the true speed around the trigger, write <name>.json
 - brake_start_s / standstill_s: when braking began and when Georg stood still
 - report: combine the scenario files into p3_safety.json, exit code 1 if one failed
 """
@@ -15,16 +15,15 @@ from pathlib import Path
 from typing import Callable
 
 import rclpy
-from geometry_msgs.msg import Twist
 from nav2_simple_commander.robot_navigator import BasicNavigator
 from nav_msgs.msg import Odometry
-from rclpy.qos import qos_profile_sensor_data
 
 MAX_BRAKE_START_S = 1.0
 DECELERATION_MPS2 = 0.2  # twist_limiter acceleration_limit_linear
 STANDSTILL_MPS = 0.02
 STANDSTILL_HOLD_S = 1.0
 MARGIN_S = 0.5
+SPEED_TOLERANCE_MPS = 0.005
 MIN_TRIGGER_SPEED_MPS = 0.2
 READY_SPEED_MPS = 0.25
 MOVING_TIMEOUT_S = 90.0
@@ -32,27 +31,16 @@ RECORD_AFTER_TRIGGER_S = 8.0
 
 
 class Recorder:
-    """Collects (wall time, speed) of the base command and the true motion."""
+    """Collects (wall time, speed) of the true motion from the simulator."""
 
     def __init__(self, node: rclpy.node.Node) -> None:
-        """Subscribe to the base command and the simulator's true odometry.
+        """Subscribe to the simulator's true odometry.
 
         Args:
             node: Node that owns the subscriptions.
         """
-        self.command: list[tuple[float, float]] = []
         self.truth: list[tuple[float, float]] = []
-        # twist_limiter publishes best effort
-        node.create_subscription(Twist, "cmd_vel", self.on_command, qos_profile_sensor_data)
         node.create_subscription(Odometry, "sim/ground_truth", self.on_truth, 10)
-
-    def on_command(self, message: Twist) -> None:
-        """Store the commanded planar speed.
-
-        Args:
-            message: Command sent to the base.
-        """
-        self.command.append((time.time(), math.hypot(message.linear.x, message.linear.y)))
 
     def on_truth(self, message: Odometry) -> None:
         """Store the true planar speed.
@@ -85,21 +73,21 @@ def standstill_s(truth: list[tuple[float, float]], t0: float) -> float | None:
     return None
 
 
-def brake_start_s(command: list[tuple[float, float]], t0: float, stop_s: float) -> float:
-    """Time after t0 at which the base command last was at least its value at the trigger.
+def brake_start_s(truth: list[tuple[float, float]], t0: float, stop_s: float) -> float:
+    """Time after t0 at which the true speed last was at least its value at the trigger.
 
-    Holding the last command (twist_limiter input timeout) counts as not braking.
+    Holding the speed (e.g. twist_limiter repeating its input) counts as not braking.
 
     Args:
-        command: (wall time in s, commanded speed in m/s) samples.
+        truth: (wall time in s, true speed in m/s) samples.
         t0: Trigger time in s.
         stop_s: Standstill time after t0 in s.
 
     Returns:
-        Seconds after t0 (0 if the command fell right after the trigger).
+        Seconds after t0 (0 if the speed fell right after the trigger).
     """
-    at_trigger = speed_at(command, t0)
-    held = [t for t, v in command if t0 <= t <= t0 + stop_s and v >= at_trigger - 1e-3]
+    at_trigger = speed_at(truth, t0)
+    held = [t for t, v in truth if t0 <= t <= t0 + stop_s and v >= at_trigger - SPEED_TOLERANCE_MPS]
     return max(held, default=t0) - t0
 
 
@@ -133,7 +121,7 @@ def evaluate(name: str, recorder: Recorder, t0: float) -> dict:
     if stop is None or speed < MIN_TRIGGER_SPEED_MPS:
         # not driving at the trigger proves nothing
         return result | {"ok": False}
-    brake = brake_start_s(recorder.command, t0, stop)
+    brake = brake_start_s(recorder.truth, t0, stop)
     allowed = brake + speed / DECELERATION_MPS2 + MARGIN_S
     ok = brake <= MAX_BRAKE_START_S and stop <= allowed
     return result | {
