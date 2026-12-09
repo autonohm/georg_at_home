@@ -2,9 +2,10 @@
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
 > **Übergabe** · claude-code · 09.12.2026 · P2
-> Fertig: E5 erledigt (Docker antwortet wieder), AGENTS.md-Skill-Tabelle (`6e320f0`). pre-commit für `pkg_sim`, `pkg_pib_model` grün.
-> BLOCKIERT (E6): Neubau Profil `sim` wegen Speichermangel abgebrochen (WSL: 15 GiB, 109 MiB frei). `slam`, `nav2` fehlen weiter.
-> Nächster Schritt nach Freigabe durch Lenny: `./projectctl.bash build sim` (Log `results/2026-12-09/p2_build_sim_after_e5.log`), dann `packages/pkg_sim/check_tour.bash results/2026-12-09/p2_arena_tour`, Tag `rai-p2`.
+> E6 freigegeben (Lenny): WSL jetzt 24 GB RAM + 16 GB Swap. PC nachts neu gestartet, `git status` sauber, Docker läuft.
+> Läuft: `./projectctl.bash build sim` → `results/2026-12-09/p2_build_sim_after_e6.log`.
+> Nächster Schritt: `packages/pkg_sim/check_tour.bash results/2026-12-09/p2_arena_tour`, bei Erfolg Tag `rai-p2`.
+> Bei Speichermangel: mit `COMPOSE_PARALLEL_LIMIT=1` neu bauen, nicht anhalten.
 > Hinweis für P2-Lauf: `nav2_params.yaml` liest `odom/lidar`, rf2o ist in sim aus – bei Fehlern zuerst prüfen. P3 vorbereitet: `origin/pkg_nav2` (`0dd8e26`) gelesen.
 
 ## P2 Simulation reinholen (in Arbeit, codex und claude-code)
