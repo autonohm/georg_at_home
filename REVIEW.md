@@ -1,23 +1,65 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 21:15 · P5 Schritt 6/7
-> P5.1–P5.5 committet; P5.5 = `bt/` (T7), Altkopie, `pkg_navigation`+`georg_nav_msgs`, `pib-audio` (S2), README aufs Template, `RobotState` gekürzt, snake_case-Moves, `georg.py` als Dataclass (`e08916c`).
-> Beweis P5.2: `results/2026-12-09/p5_safety_service_2`. P5.3–P5.5 nur unit-getestet (41 Tests); Sim-Beweis mit Gate P5.7.
-> Nächster Schritt: P5.6 Kopier-Check (pylint duplicate-code über das Repo), Treffer hier listen, dann pre-commit-Hook. Danach P5.7 `check_missions`; vorher Base-Image neu (georg_nav_msgs weg) und task_manager-Image.
-> Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen.
+> **Übergabe** · claude-code · 09.12.2026 · P5 fertig (Tag `rai-p5`)
+> P5 komplett: Missionen per Service, Bridge-Sprache, Missionen auf Standard, Aufräumen, Kopier-Hook, Gate `check_missions` (`results/2026-12-09/p5_missions_7` ok).
+> Nächster Schritt: P6 „RAI als Gehirn (`agent`-Modus)“ laut PLAN.md; zuerst den P6-Plan als Abschnitt hier anlegen.
+> Offen für Lenny: N14, N15, N18, N19 (siehe Offene Punkte).
+> Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen (nav2 ~60 min).
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
 
-## P5 Feste Missionen auf der neuen Struktur (in Arbeit, claude-code)
+## P5 Feste Missionen auf der neuen Struktur (fertig, Tag `rai-p5`, claude-code)
 
-**Plan**
-1. `georg_task_manager_msgs` aus Burr übernehmen (eigener Commit), dann kürzen: `StartMission` (nur `mission_id`), `CancelMission`, `ListMissions`, `MissionStatus` ohne Burr-Felder. `ApprovePlan`/`Instruct`/`SetMode` erst in P6.
-2. Missionstabelle mit String-IDs (`core`, getestet), Node-Services `start_mission`, `cancel_mission`, `list_missions`, Topic `mission_status`. Start nur per Service (kein `MISSION_ID`, kein `input()`); `check_safety` startet per Service.
-3. `Speak`/`Listen`-Tasks über `speech/speak`/`audio/listen` der Bridge (N10).
-4. Portieren auf Standard: `nav2_test`, `greeting`, `greet_person`, `face_tracking` (T3), `party_reception`, `describe_scene`. Gesten bewegen in der Sim nichts (kein `pib-sdk-service`) → als LOW-Tasks scheitern sie dort, die Mission läuft weiter.
-5. Aufräumen: verschachtelte Altkopie, `bt/`, `tasks_bt/`, `task_manager_bt` (T7), doppelter `greet_action_client`, `pib-audio` (S2), `pkg_navigation` und `georg_nav_msgs`, `__pycache__`.
-6. Kopier-Check: erst laufen lassen, Treffer hier listen, dann als pre-commit-Hook.
-7. Gate `check_missions`: jede Mission per Service in der Sim; Mission mit unerreichbarem Ziel (Priority-Regeln); Taskmanager mitten in der Mission neu starten → Georg steht, nichts startet von selbst.
+**Was**
+- `georg_task_manager_msgs` aus Burr (`8bc05d0`), gekürzt auf `StartMission`, `CancelMission`, `ListMissions`, `MissionStatus` (`08d716d`).
+- Taskmanager startet leer und wartet; Missionen nur per Service `start_mission`/`cancel_mission`/`list_missions` mit String-IDs, Status latched auf `mission_status`. `MISSION_ID` und `input()` entfallen (`5279ec9`). Missionsschleife ohne ROS, getestet; Abbruch im letzten Task meldet jetzt `ABORTED` (`d76a408`, vom Gate gefunden).
+- `Speak`/`Listen` über `pkg_pib_bridge` (N10, `687cbc8`).
+- Missionen und ihre Tasks auf Standard (`7b7df8d`, `6ad11fa`):
+  - ein `Gesture`-Task statt sieben Kopien;
+  - `missions/reception.py` und `dialog.py` für die Empfangsmissionen;
+  - `Wait`/`WaitForPose` auf der Node-Uhr;
+  - T3 behoben (`heard_yes`); `greet_person` übergab `"right"` als x-Koordinate.
+- Aufräumen:
+  - entfernt: BT-Manager (T7, `807bcfe`), Altkopie (`7497824`), `pkg_navigation` und `georg_nav_msgs` (`30025f4`), `pib-audio` (S2, `8adb423`), 30 tote `RobotState`-Felder (`695920a`);
+  - README aufs Template, Wiki gelöscht (`19c6e3b`);
+  - snake_case-Moves (`ef7d5f4`, `210416b`).
+- pre-commit-Hook `duplicate-code` über das ganze Repo (`210b713`), Treffer und Ausnahmen in N18.
+- Gate `packages/pkg_task_manager/check_missions.{bash,py}` mit Sim-Mission `priority_test` (`f19d7cc`).
+
+**Warum**
+- Start nur per Service: Ein Container-Start bewegt nie etwas (AGENTS §9), und die RAI-Schicht in P6 startet Missionen über dieselbe Schnittstelle.
+- `ReturnToIdle` entfällt: Der Taskmanager meldet das Ende selbst (`mission_status`).
+- `/start_model`, `/stop_model` bleiben direkt am pib-backend: Am Roboter liegt der Stack in derselben Domain (0). In der Sim fehlt der Dienst, die Tasks scheitern nach 2 s und werden nach ihrer Priorität verworfen.
+- Kopier-Hook mit Ausnahmen statt sofortigem Umbau fremder Pakete (N18).
+
+**Beweis**
+- Gate `packages/pkg_task_manager/check_missions.bash results/2026-12-09/p5_missions_7` → `p5_missions.json` ok:
+  - 12/12 Missionen wie erwartet; `priority_test`: LOW-Ziel verworfen, CRITICAL-Ziel → `failed`, letzter Satz nie gesagt;
+  - `face_tracking` sagt „Okay.“ (kein „yes“, T3);
+  - Neustart mitten in `safety_test`: Stillstand nach 2,09 s, danach ≤ 0,010 m/s, Status `ABORTED` → `IDLE`, nichts startet.
+  - MCAP: `p5_missions_7/p5_missions.mcap`.
+- Fehlerläufe (behalten):
+  - `p5_missions`: Import `rclpy.node`;
+  - `_2`: Probe-Absturz Exit 134;
+  - `_3`: Neustart nach `safety_test`, Georg fuhr nicht mehr;
+  - `_4`: Nav2-Bringup abgebrochen (N4);
+  - `_5`: Trigger-Race;
+  - `_6`: bestanden, zeigt aber `SUCCEEDED` nach Abbruch → Fix `d76a408`.
+- Start per Service in der P3-Sicherheit: `results/2026-12-09/p5_safety_service_2`. Regression mit P5-Stand: `results/2026-12-09/p5_regression_safety` ok, Bremsbeginn 0,49 s / 0,68 s.
+- Unit-Tests `georg_task_manager` 42. pre-commit über die 62 seit `rai-p4` geänderten Dateien grün, ohne `face_follow.py`/`locate_object.py` (N14). Unter 10 (Hook grün): `georg.py` 9,80 (10 Felder, Grenze 8: die Dataclass in `e08916c` hat das nicht behoben, keine harte Grenze nach §7), `scene_text.py` 9,83 (5 Returns).
+
+**Lenny prüft**
+- `git log --oneline rai-p4..rai-p5`
+- `cat results/2026-12-09/p5_missions_7/p5_missions.json`
+- Missionen von Hand: `./projectctl.bash up sim`, dann `docker exec task_manager bash -c "source /ws/install/setup.bash && ros2 service call /list_missions georg_task_manager_msgs/srv/ListMissions"`.
+- Entscheiden: N14, N15, N18, N19.
+
+**Am Roboter testen:**
+- `projectctl up real`: Taskmanager steht still, bis `start_mission` kommt.
+- `start_task_manager`, `greeting` (Sprache über die Bridge), danach `face_tracking` (Gesten mit `pib-sdk-service`).
+- `party_reception` erst nach eigener Karte, die Posen sind roboter-spezifisch.
+
+**Rückgängig:** `git revert --no-commit rai-p4..rai-p5`, danach `./projectctl.bash build_base_image` und die Images neu bauen.
 
 ## P4 Schnittstellen und Fähigkeiten (fertig, Tag `rai-p4`, claude-code)
 
@@ -162,7 +204,7 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | N7 | Alt-Dateien in `pkg_task_manager` (Gesten-/FaceFollow-Server, `tasks/*`, `Georg.py`) Pylint 0–8. Bei P4.1 nur die Importzeile geändert, Commit `c674fcb` ohne Hook | offen – P5 portiert |
 | N8 | Ungepinnte `git clone` in `pkg_viz`, `pkg_urdf` (georg_description), `pkg_slam` (rf2o, laser_scan_merger), `pkg_drive` (Branch statt Commit) | offen – Owner |
 | N9 | FaceFollow `stop_callback` setzt `Trigger.success` auf `-1`/`0` statt `bool` → Fehler beim Stop-Service | offen – P5 |
-| N10 | `Georg.py` ruft pib-backend direkt (`/play_audio_from_speech`, `/record_audio`, `/start_model`); in der Sim liegt das im anderen Domain → Tasks auf `speech/speak`, `audio/listen` umstellen | Speak/Listen erledigt (`687cbc8`); `/start_model` noch direkt – P5.4 |
+| N10 | `Georg.py` ruft pib-backend direkt (`/play_audio_from_speech`, `/record_audio`, `/start_model`); in der Sim liegt das im anderen Domain → Tasks auf `speech/speak`, `audio/listen` umstellen | Speak/Listen erledigt (`687cbc8`); `/start_model` bleibt direkt (am Roboter gleiche Domain, Sim: scheitert nach Priorität) | erledigt P5 |
 | N11 | `pkg_gestures`: Autoren der Gesten unbekannt (`student`), Owner vorläufig Lenny | Lenny entscheidet |
 | N12 | `sim_perception` kennt keine Kopfdrehung (schaut in Fahrtrichtung) | offen – P7 |
 | N13 | Namespace `/georg/<paket>` (AGENTS §8) für alle Pakete zugleich einführen; Remaps für Nav2, Sim, SLAM nötig | Lenny entscheidet |
