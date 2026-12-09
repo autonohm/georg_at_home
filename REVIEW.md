@@ -2,9 +2,10 @@
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
 > **Übergabe** · claude-code · 09.12.2026 · P2
-> Fertig: E5 erledigt (Docker antwortet wieder), AGENTS.md-Skill-Tabelle committet (`6e320f0`). pre-commit für `pkg_sim`, `pkg_pib_model` grün.
-> Läuft: Neubau Profil `sim` (Images `slam`, `nav2` fehlten nach E5), Log `results/2026-12-09/p2_build_sim_after_e5.log`.
-> Nächster Schritt: `packages/pkg_sim/check_tour.bash results/2026-12-09/p2_arena_tour` ausführen, Fehler beheben, JSON+MCAP eintragen, Tag `rai-p2`.
+> Fertig: E5 erledigt (Docker antwortet wieder), AGENTS.md-Skill-Tabelle (`6e320f0`). pre-commit für `pkg_sim`, `pkg_pib_model` grün.
+> BLOCKIERT (E6): Neubau Profil `sim` wegen Speichermangel abgebrochen (WSL: 15 GiB, 109 MiB frei). `slam`, `nav2` fehlen weiter.
+> Nächster Schritt nach Freigabe durch Lenny: `./projectctl.bash build sim` (Log `results/2026-12-09/p2_build_sim_after_e5.log`), dann `packages/pkg_sim/check_tour.bash results/2026-12-09/p2_arena_tour`, Tag `rai-p2`.
+> Hinweis für P2-Lauf: `nav2_params.yaml` liest `odom/lidar`, rf2o ist in sim aus – bei Fehlern zuerst prüfen. P3 vorbereitet: `origin/pkg_nav2` (`0dd8e26`) gelesen.
 
 ## P2 Simulation reinholen (in Arbeit, codex und claude-code)
 
@@ -68,6 +69,7 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | S1 | Base-Image klont `georg_interfaces` und pib-backend `datatypes` ungepinnt | offen – P4 |
 | E4 | Burr-Reste `pkg_sim/{assets,config,test,tools}` ungetrackt: `test/`-Ordner, Dateien über 200 Zeilen, Mac-Launch mit `mock_packages`. Nur für `Arena_AtHome` nötig (Weltkonverter). Lokal in `.git/info/exclude`, damit der Stop-Hook sie nicht prüft; dessen ruff-Autoformat hatte sie am 09.12. bereits umformatiert (nur Formatierung) | offen – P8 |
 | E5 | Docker Desktop: Lese-I/O-Fehler auf `sdg`/`loop0`, `docker` segfaultet (09.12.). Lenny: Docker Desktop neu starten bzw. `wsl --shutdown`, ggf. Datenträger prüfen | erledigt 09.12. – Docker läuft wieder, Images neu gebaut |
+| E6 | Build Profil `sim` am 09.12. wegen Speichermangel gestoppt (Claude Code beendet Hintergrundprozesse bei wenig RAM). Lenny: Speicher freimachen bzw. `.wslconfig`-Limit prüfen, Build neu starten | offen – P2, blockiert Gate |
 | S2 | `pib-audio/src/datatypes` = zweites Paket `datatypes` (Konflikt mit pib-backend) | offen – P5 (entfällt) |
 
 ## Inventar (Stand `f94bc5d`, gekürzt)
