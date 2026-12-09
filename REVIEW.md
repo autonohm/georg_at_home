@@ -1,11 +1,10 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 18:55 · P5 Schritt 4/7
-> P5.1–P5.3 committet (`08d716d`, `5279ec9`, `687cbc8`). Missionen starten nur per Service `start_mission` (String-IDs, `list_missions`, `mission_status` latched).
-> Beweis P5.2: `results/2026-12-09/p5_safety_service_2` (Start per Service, ok, Bremsbeginn 0,78 s / 0,71 s); `p5_safety_service` = Fehlversuch mit altem Base-Image.
-> P5.3 (Speak/Listen über Bridge) nur unit-getestet; Sim-Beweis kommt mit dem Missions-Gate P5.7.
-> Nächster Schritt: P5.4 Missionen nav2_test, greeting, greet_person, face_tracking, party_reception, describe_scene auf Standard portieren.
+> **Übergabe** · claude-code · 09.12.2026 20:10 · P5 Schritt 5/7
+> P5.1–P5.4 committet; letzter: `6ad11fa` (Missionen und ihre Tasks auf Standard, T3 behoben, `greet_person`-Fehler behoben).
+> Beweis P5.2: `results/2026-12-09/p5_safety_service_2`. P5.3/P5.4 nur unit-getestet (41 Tests); Sim-Beweis mit Gate P5.7.
+> Nächster Schritt: P5.5 Aufräumen. Zusätzlich: `pkg_task_manager/README.md` (322 Zeilen) aufs Template, `tasks/README.md` löschen, Task-Dateien in snake_case (eigener Move-Commit), tote Tasks `Listening`, `ReturnToIdle`, `NavigateRoom`/`NavigateObject`, `FaceFollow`, `LocateObject`, Mission `Test_Mapping`.
 > Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen.
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
 
@@ -142,7 +141,7 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | E2 | Container auf dem Windows-PC noch nie gebaut/gestartet | erledigt 09.12. – Profil `sim` gebaut und gelaufen |
 | T1 | `Gesture` setzt Goal-Felder `gesture`, `camera_vector`, die `PibGesturesInterface` nicht hat → AttributeError | erledigt P4 (`b7e953e`) |
 | T2 | `Listening` nutzt auskommentierten `Listen`-Import → NameError | offen – P5 (entfällt) |
-| T3 | `FaceTracking`: `If(... find("yes") is not None)` immer wahr | offen – P5 |
+| T3 | `FaceTracking`: `If(... find("yes") is not None)` immer wahr | erledigt P5 (`6ad11fa`, `heard_yes`) |
 | T4 | Mission 2 `Test_Mapping` liefert `0` statt Task-Liste | erledigt P3 (Id 2 ungültig, `166778b`) |
 | T5 | `wait_for_action_result` wartet ewig auf verlorene Goal-Antwort und Cancel-Bestätigung | erledigt P3 (`2d336cd`) |
 | T6 | SIGTERM (`docker stop`) nicht behandelt: Nav2-Ziel fährt weiter | erledigt P3 (`879452b`) |
