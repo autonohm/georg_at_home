@@ -1,11 +1,22 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 17:30 · P4 fertig → P5
-> P4-Gate 11/11 `results/2026-12-09/p4_capabilities_5`, P3-Regression grün. Tag `rai-p4` (lokal).
-> Nächster Schritt: P5 – Plan im Abschnitt P5 anlegen (Missionsmodus, String-IDs, Start/Abbruch per Service, Portierungen, Aufräumen T7/S2/`pkg_navigation`), dabei N9, N10 mitnehmen.
+> **Übergabe** · claude-code · 09.12.2026 17:40 · P5 Schritt 1/7
+> P4 fertig (Tag `rai-p4`). P5-Plan steht im Abschnitt P5.
+> Nächster Schritt: P5.1 `git checkout origin/pkg_task_manager_burr -- packages/pkg_interfaces/georg_task_manager_msgs`, unverändert committen, dann kürzen.
 > Hinweis: Neue Images brauchen das aktuelle Base-Image (`./projectctl.bash build_base_image`); rosdep-Ebenen bauen lange (nav2 ~45 min).
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
+
+## P5 Feste Missionen auf der neuen Struktur (in Arbeit, claude-code)
+
+**Plan**
+1. `georg_task_manager_msgs` aus Burr übernehmen (eigener Commit), dann kürzen: `StartMission` (nur `mission_id`), `CancelMission`, `ListMissions`, `MissionStatus` ohne Burr-Felder. `ApprovePlan`/`Instruct`/`SetMode` erst in P6.
+2. Missionstabelle mit String-IDs (`core`, getestet), Node-Services `start_mission`, `cancel_mission`, `list_missions`, Topic `mission_status`. Start nur per Service (kein `MISSION_ID`, kein `input()`); `check_safety` startet per Service.
+3. `Speak`/`Listen`-Tasks über `speech/speak`/`audio/listen` der Bridge (N10).
+4. Portieren auf Standard: `nav2_test`, `greeting`, `greet_person`, `face_tracking` (T3), `party_reception`, `describe_scene`. Gesten bewegen in der Sim nichts (kein `pib-sdk-service`) → als LOW-Tasks scheitern sie dort, die Mission läuft weiter.
+5. Aufräumen: verschachtelte Altkopie, `bt/`, `tasks_bt/`, `task_manager_bt` (T7), doppelter `greet_action_client`, `pib-audio` (S2), `pkg_navigation` und `georg_nav_msgs`, `__pycache__`.
+6. Kopier-Check: erst laufen lassen, Treffer hier listen, dann als pre-commit-Hook.
+7. Gate `check_missions`: jede Mission per Service in der Sim; Mission mit unerreichbarem Ziel (Priority-Regeln); Taskmanager mitten in der Mission neu starten → Georg steht, nichts startet von selbst.
 
 ## P4 Schnittstellen und Fähigkeiten (fertig, Tag `rai-p4`, claude-code)
 
