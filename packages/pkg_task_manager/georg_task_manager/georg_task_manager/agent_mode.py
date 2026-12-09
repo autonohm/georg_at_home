@@ -15,7 +15,7 @@ from langchain_ollama import ChatOllama
 from rai.agents.langchain.core import create_react_runnable
 from rclpy.node import Node
 
-from .agent_places import Known, places_from_world
+from .agent_places import Known, furniture_centres, places_from_world
 from .agent_prompt import whoami
 from .agent_run import AgentRunner
 from .agent_tools import GESTURES, TOOL_INTERFACES, AgentTools, check_interfaces
@@ -66,7 +66,9 @@ class AgentMode:
         )
         self.runner = runner
         classes = tuple(param("object_classes", [""]).value)
-        self.agent = make_agent(llm, Known(places_from_world(world), classes), runner)
+        places = places_from_world(world)
+        known = Known(places, classes, furniture_centres(world, places))
+        self.agent = make_agent(llm, known, runner)
         self.is_running = is_running
         self.start_run = start_run
         node.create_service(SetMode, "set_mode", self.on_set_mode)

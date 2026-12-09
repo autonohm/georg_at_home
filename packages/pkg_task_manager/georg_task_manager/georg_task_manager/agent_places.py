@@ -2,7 +2,8 @@
 
 - places_from_world: name -> (x, y) of every place in a world file's content
 - nearest_place: the place closest to a point
-- Known: what the agent knows about the world, places and object classes
+- furniture_centres: centre of the furniture polygon named like a place
+- Known: what the agent knows about the world, places, what to face there, object classes
 """
 
 import math
@@ -18,10 +19,12 @@ class Known:
     Attributes:
         places: Places Georg can drive to.
         object_classes: Class names the perception reports, e.g. ("bottle", "mug").
+        look_at: Place name -> x, y Georg faces there (its furniture); missing = the way.
     """
 
     places: Places
     object_classes: tuple[str, ...]
+    look_at: Places
 
 
 def places_from_world(world: dict) -> Places:
@@ -37,6 +40,26 @@ def places_from_world(world: dict) -> Places:
         name: (float(item["position"][0]), float(item["position"][1]))
         for name, item in world.get("objects", {}).items()
         if item.get("type") == "place"
+    }
+
+
+def furniture_centres(world: dict, places: Places) -> Places:
+    """Finds the furniture of each place: the polygon with the same name as the place.
+
+    Args:
+        world: Parsed world file with a "polygons" list (name, points).
+        places: Places of the world.
+
+    Returns:
+        Place name -> centre (x, y) of its polygon's corners [m], only places with one.
+    """
+    return {
+        polygon["name"]: (
+            sum(point[0] for point in polygon["points"]) / len(polygon["points"]),
+            sum(point[1] for point in polygon["points"]) / len(polygon["points"]),
+        )
+        for polygon in world.get("polygons", [])
+        if polygon["name"] in places
     }
 
 

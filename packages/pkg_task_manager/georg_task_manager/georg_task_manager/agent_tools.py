@@ -16,7 +16,7 @@ from .agent_tools_seeing import SeeingTools
 from .tasks.base import BaseTask
 from .tasks.gestures import go_rest, greet_person, offer_hand
 from .tasks.listen import Listen
-from .tasks.navigate_place import NavigatePlace
+from .tasks.navigate_place import NavigatePlace, Spot
 from .tasks.speak import Speak
 from .tasks.wait import Wait
 
@@ -80,6 +80,7 @@ class AgentTools(SeeingTools):
         self.state = state
         self.places = known.places
         self.object_classes = known.object_classes
+        self.look_at = known.look_at
         self.result = result
 
     def tools(self) -> list[BaseTool]:
@@ -108,7 +109,8 @@ class AgentTools(SeeingTools):
                 f"Unknown place '{place}', nothing moved. Known places: {names}. Do not drive"
                 " to another place instead: tell the person and finish with success=false."
             )
-        if self.run_task(NavigatePlace(place, self.places[place], "agent")):
+        spot = Spot(place, self.places[place], self.look_at.get(place))
+        if self.run_task(NavigatePlace(spot, "agent")):
             return f"Arrived at {place}."
         return f"Could not reach {place}: {self.state.refusal or 'navigation failed'}. Stopped."
 

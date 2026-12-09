@@ -1,12 +1,14 @@
 """Task that drives to a named place after L4 (pkg_safety) approved the motion.
 
+- Spot: place, position and what to face there
 - NavigatePlace: asks safety/confirm_motion, then drives like NavigatePose
 - confirm_motion: asks L4 for one motion (also used by LookAround)
-- facing_pose: goal at the place, facing the direction of travel
+- facing_pose: goal at the place, facing what is there or the direction of travel
 - confirm_request: the ConfirmMotion request for a goal
 """
 
 import math
+from dataclasses import dataclass
 from typing import Any
 
 from geometry_msgs.msg import PoseStamped
@@ -20,31 +22,35 @@ from .timeout_watcher import wait_for_service_result
 CONFIRM_TIMEOUT_S = 5.0
 
 
+@dataclass(frozen=True)
+class Spot:
+    """A place to drive to.
+
+    Attributes:
+        name: Name of the place, for L4 and logs.
+        position: x, y of the place in the map frame [m].
+        look_at: x, y Georg faces on arrival (e.g. the table of the place); None = the way.
+    """
+
+    name: str
+    position: tuple[float, float]
+    look_at: tuple[float, float] | None = None
+
+
 class NavigatePlace(BaseTask):
     """Drives to a place; False if L4 refuses or Nav2 does not reach it."""
 
-    def __init__(
-        self,
-        place: str,
-        position: tuple[float, float],
-        requester: str,
-        timeout_s: float = TIMEOUT_S,
-        priority: TaskPriority = TaskPriority.LOW,
-    ):
+    def __init__(self, spot: Spot, requester: str, priority: TaskPriority = TaskPriority.LOW):
         """Stores the goal.
 
         Args:
-            place: Name of the place, for L4 and logs.
-            position: x, y of the place in the map frame [m].
+            spot: Where to go and what to face there.
             requester: Who asks L4, e.g. "agent".
-            timeout_s: Longest drive before the goal is cancelled [s].
             priority: What a failure means for the mission.
         """
-        super().__init__(f"NavigatePlace({place})", priority)
-        self.place = place
-        self.position = position
+        super().__init__(f"NavigatePlace({spot.name})", priority)
+        self.spot = spot
         self.requester = requester
-        self.timeout_s = timeout_s
 
     async def run(self, robot: Any, state: Any) -> bool:
         """Asks L4, then drives; state.refusal holds L4's reason when refused.
@@ -56,11 +62,12 @@ class NavigatePlace(BaseTask):
         Returns:
             True if L4 approved and Nav2 reached the place.
         """
-        pose = facing_pose(state.map_pose, self.position)
-        if not await confirm_motion(robot, state, self.requester, f"drive to {self.place}", pose):
+        pose = facing_pose(state.map_pose, self.spot)
+        description = f"drive to {self.spot.name}"
+        if not await confirm_motion(robot, state, self.requester, description, pose):
             robot.node.get_logger().warn(f"{self.name}: not driving, {state.refusal}")
             return False
-        return await NavigatePose(pose, self.timeout_s).run(robot, state)
+        return await NavigatePose(pose, TIMEOUT_S).run(robot, state)
 
 
 async def confirm_motion(
@@ -90,17 +97,19 @@ async def confirm_motion(
     return not state.refusal
 
 
-def facing_pose(start: Pose | None, position: tuple[float, float]) -> Pose:
-    """Goal at the place, facing the way from the start to it.
+def facing_pose(start: Pose | None, spot: Spot) -> Pose:
+    """Goal at the place, facing spot.look_at, else the way from the start to it.
 
     Args:
-        start: Current (x, y, yaw_deg) in the map frame; None keeps yaw 0.
-        position: x, y of the place [m].
+        start: Current (x, y, yaw_deg) in the map frame; None keeps yaw 0 without look_at.
+        spot: The place.
 
     Returns:
         (x, y, yaw_deg) of the goal.
     """
-    x, y = position
+    x, y = spot.position
+    if spot.look_at is not None:
+        return x, y, math.degrees(math.atan2(spot.look_at[1] - y, spot.look_at[0] - x))
     if start is None:
         return x, y, 0.0
     return x, y, math.degrees(math.atan2(y - start[1], x - start[0]))

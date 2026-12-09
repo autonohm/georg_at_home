@@ -4,7 +4,7 @@ import math
 
 from vision_msgs.msg import Detection3D, Detection3DArray, ObjectHypothesisWithPose
 
-from georg_task_manager.tasks.navigate_place import confirm_request, facing_pose
+from georg_task_manager.tasks.navigate_place import Spot, confirm_request, facing_pose
 from georg_task_manager.tasks.perception import SeenObject, seen_objects
 
 
@@ -16,12 +16,17 @@ def _detection(class_id: str, x: float, y: float) -> Detection3D:
 
 
 def test_facing_pose_looks_along_the_way():
-    assert facing_pose((0.0, 0.0, 90.0), (1.0, 1.0)) == (1.0, 1.0, 45.0)
-    assert facing_pose((3.2, 3.65, 0.0), (1.6, 0.65))[2] < -90.0
+    assert facing_pose((0.0, 0.0, 90.0), Spot("A", (1.0, 1.0))) == (1.0, 1.0, 45.0)
+    assert facing_pose((3.2, 3.65, 0.0), Spot("B", (1.6, 0.65)))[2] < -90.0
 
 
 def test_facing_pose_without_start_keeps_yaw_zero():
-    assert facing_pose(None, (1.0, 2.0)) == (1.0, 2.0, 0.0)
+    assert facing_pose(None, Spot("A", (1.0, 2.0))) == (1.0, 2.0, 0.0)
+
+
+def test_facing_pose_faces_what_is_at_the_place():
+    spot = Spot("Esstisch", (0.55, 2.65), look_at=(1.7, 2.65))
+    assert facing_pose((1.6, 0.65, 0.0), spot) == (0.55, 2.65, 0.0)
 
 
 def test_confirm_request_carries_the_goal_in_map():

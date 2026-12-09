@@ -102,7 +102,8 @@ class AgentRunner:
             )
             for values in stream:
                 messages = values["messages"]
-                if self.state.abort_requested:
+                # stop at abort, and once finish was called (small models repeat it)
+                if self.state.abort_requested or self.finish.success is not None:
                     break
         except GraphRecursionError:
             return f"gave up after {max_steps} steps"

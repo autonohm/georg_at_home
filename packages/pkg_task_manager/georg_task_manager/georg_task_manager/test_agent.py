@@ -8,7 +8,12 @@ from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from rai.agents.langchain.core import create_react_runnable
 
-from georg_task_manager.agent_places import Known, nearest_place, places_from_world
+from georg_task_manager.agent_places import (
+    Known,
+    furniture_centres,
+    nearest_place,
+    places_from_world,
+)
 from georg_task_manager.agent_prompt import whoami
 from georg_task_manager.agent_run import AgentRunner, outcome_of
 from georg_task_manager.agent_tools import TOOL_INTERFACES, AgentTools, check_interfaces
@@ -17,7 +22,7 @@ from georg_task_manager.tasks.base import BaseTask
 from georg_task_manager.tasks.perception import SeenObject
 
 PLACES = {"Eingang": (1.6, 0.65), "Esstisch": (0.55, 2.65)}
-KNOWN = Known(PLACES, ("bottle", "mug"))
+KNOWN = Known(PLACES, ("bottle", "mug"), {})
 WRITABLE = [name for names in TOOL_INTERFACES.values() for name in names]
 
 
@@ -60,6 +65,8 @@ def _agent(replies, abort_on=None):
 def test_places_from_world_keeps_only_places():
     world = {"objects": {"Sofa": {"type": "place", "position": [1, 2]}, "S": {"type": "sim_start"}}}
     assert places_from_world(world) == {"Sofa": (1.0, 2.0)}
+    world["polygons"] = [{"name": "Sofa", "points": [[0, 0], [2, 0], [2, 1], [0, 1]]}]
+    assert furniture_centres(world, {"Sofa": (1.0, 2.0)}) == {"Sofa": (1.0, 0.5)}
     assert nearest_place(PLACES, 0.5, 2.5) == "Esstisch"
 
 
