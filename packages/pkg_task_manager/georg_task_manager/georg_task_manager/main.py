@@ -2,13 +2,15 @@
 
 - TaskManagerNode: starts the mission once, or stays idle without MISSION_ID and terminal
 - Heartbeat: publishes vel_locks/task_manager; twist_mux blocks Nav2 when it stops
-- main: entry point; Ctrl+C / SIGINT aborts the mission so running goals are cancelled
+- main: entry point; SIGINT / SIGTERM stop the heartbeat and cancel running goals
 """
 
 import asyncio
 import os
+import signal
 import sys
 import threading
+import time
 
 import rclpy
 from rclpy.node import Node
@@ -20,6 +22,7 @@ from .mission_selector import select_mission
 from .task_manager import TaskManager
 
 HEARTBEAT_PERIOD_S = 0.2  # twist_mux lock timeout is 0.5 s (pkg_drive)
+STOP_TIMEOUT_S = 3.0  # below the 5 s stop_grace_period of docker-compose.yaml
 
 
 class TaskManagerNode(Node):
@@ -40,7 +43,7 @@ class TaskManagerNode(Node):
         )
 
         self.heartbeat_pub = self.create_publisher(Bool, "vel_locks/task_manager", 10)
-        self.create_timer(HEARTBEAT_PERIOD_S, self.on_heartbeat_timer)
+        self.heartbeat_timer = self.create_timer(HEARTBEAT_PERIOD_S, self.on_heartbeat_timer)
         self.create_timer(0.5, self.start_once)
 
     def on_heartbeat_timer(self) -> None:
@@ -100,9 +103,21 @@ class TaskManagerNode(Node):
             if rclpy.ok():
                 rclpy.shutdown()
 
-    def request_abort(self) -> None:
-        """Ask the running mission to stop before its next step."""
+    def stop(self) -> None:
+        """Stop the heartbeat and the mission, spinning so the goal cancel reaches Nav2.
+
+        Without heartbeat twist_mux blocks Nav2 after 0.5 s even if the cancel gets lost.
+        """
+        self.get_logger().info("Stop requested: heartbeat off, aborting mission")
+        self.heartbeat_timer.cancel()
         self.manager.request_abort()
+        # wall time on purpose: with use_sim_time the node clock may no longer advance
+        end = time.monotonic() + STOP_TIMEOUT_S
+        while self.mission_thread is not None and self.mission_thread.is_alive():
+            if time.monotonic() > end:
+                self.get_logger().warning("Mission did not stop in time")
+                return
+            rclpy.spin_once(self, timeout_sec=0.05)
 
 
 def can_select_mission() -> bool:
@@ -115,36 +130,18 @@ def can_select_mission() -> bool:
 
 
 def main() -> None:
-    """Run the node until the mission ends or Ctrl+C / SIGINT arrives."""
-    # No rclpy signal handler: by default it shuts ROS down on Ctrl+C before the mission can
-    # cancel its running goals (e.g. a Nav2 goal, which would keep driving). Ctrl+C now raises
-    # KeyboardInterrupt below, the mission aborts and cancels, then ROS is shut down.
+    """Spin until the mission ends or SIGINT / SIGTERM arrives, then stop safely."""
+    # Own handler instead of rclpy's (which shuts ROS down at once, so goals cannot be
+    # cancelled) and instead of KeyboardInterrupt (raised inside rclpy's C++ calls it becomes
+    # a RuntimeError and kills the node without cancelling, seen in the P3 gate).
     rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
-
     node = TaskManagerNode()
-
-    try:
-        rclpy.spin(node)
-
-    except KeyboardInterrupt:
-        print("\n[CTRL+C] Abort requested - waiting for mission to stop...")
-
-        node.request_abort()
-
-        if node.mission_thread is not None:
-            try:
-                node.mission_thread.join(timeout=5.0)
-            except KeyboardInterrupt:
-                print(
-                    "\n[CTRL+C] Second interrupt received - forcing shutdown "
-                    "without waiting further."
-                )
-
-            if node.mission_thread.is_alive():
-                print("[WARNING] Mission thread did not stop in time - forcing shutdown anyway")
-
-    finally:
-        if rclpy.ok():
-            node.destroy_node()
-
-            rclpy.shutdown()
+    stop = threading.Event()
+    for signum in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(signum, lambda *_: stop.set())
+    while rclpy.ok() and not stop.is_set():
+        rclpy.spin_once(node, timeout_sec=0.1)
+    if stop.is_set() and rclpy.ok():
+        node.stop()
+        node.destroy_node()
+        rclpy.shutdown()
