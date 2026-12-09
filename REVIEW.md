@@ -1,12 +1,44 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 · P5 fertig (Tag `rai-p5`)
-> P5 komplett: Missionen per Service, Bridge-Sprache, Missionen auf Standard, Aufräumen, Kopier-Hook, Gate `check_missions` (`results/2026-12-09/p5_missions_7` ok).
-> Nächster Schritt: P6 „RAI als Gehirn (`agent`-Modus)“ laut PLAN.md; zuerst den P6-Plan als Abschnitt hier anlegen.
-> Offen für Lenny: N14, N15, N18, N19 (siehe Offene Punkte).
+> **Übergabe** · claude-code · 09.12.2026 · P6 Schritt 1/6
+> P5 fertig (Tag `rai-p5`, annotiert). P6-Plan steht im Abschnitt P6; RAI 2.14.1 und Ollama `qwen3:8b` geprüft.
+> Nächster Schritt: P6.1 Interfaces (`SetMode`, `Instruct`, `georg_safety_msgs`), dann Base-Image neu.
+> Offen für Lenny: N14, N15, N18, N19.
 > Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen (nav2 ~60 min).
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
+
+## P6 RAI als Gehirn (`agent`-Modus) (in Arbeit, claude-code)
+
+**Vorab geprüft**
+- Branches: `pkg_task_manager_burr` hat einen Burr-Planer und `pkg_llm` (llama.cpp). PLAN verlangt RAI und Ollama, also übernommen: nur die Services `SetMode`/`Instruct` (ohne `burr_app_id`).
+- RAI: `rai-core` 2.14.1 ist die neueste Version auf PyPI → gepinnt. `ReActAgent` importiert ohne `rai_interfaces`, apt-Paket nicht nötig.
+- Ollama 0.40.21 auf dem Host, aus Containern über `host.docker.internal:11434`; `qwen3:8b` gezogen, erstes Laden 44 s.
+
+**Plan**
+1. Interfaces:
+   - `SetMode`, `Instruct` in `georg_task_manager_msgs`;
+   - neu `georg_safety_msgs`: `ConfirmMotion.srv`, `MotionDecision.msg`;
+   - danach Base-Image neu bauen.
+2. `pkg_safety` (L4, neu): Node `motion_gate`.
+   - Service `safety/confirm_motion`; `auto_approve` nur im Sim-Profil;
+   - jede Entscheidung geloggt und auf `safety/motion_decisions`.
+3. Taskmanager-Tasks:
+   - `NavigatePlace` (Ort aus der Kartendatei, Blick in Fahrtrichtung, vorher L4-Bestätigung);
+   - `Detect`, `LocateObject` (Wahrnehmungs-Actions).
+4. Agent-Kern (ohne ROS, getestet mit Fake-LLM):
+   - Orte aus der Karte, `whoami`-Systemtext (Fähigkeiten, Orte, Grenzen);
+   - Tools als dünne Hüllen um die Tasks;
+   - `writable`-/`forbidden`-Prüfung (`cmd_vel`, `sim/*` verboten);
+   - LLM `ChatOllama` aus Node-Parametern, RAI `create_react_runnable`.
+5. Node: Modi `missions`/`agent` (`set_mode`), `instruct` startet einen Agent-Lauf als Mission `agent`.
+   - Status pro Tool-Aufruf, `cancel_mission` bricht ab;
+   - Parameter in `config/params.yaml`; Image mit `rai-core==2.14.1`.
+6. Gate `check_agent` in der Sim:
+   - „Fahr zum Tisch und sag, was du siehst“;
+   - „Begrüß den Gast an der Tür“;
+   - „Fahr ins Bad“ (kein Ort → keine Fahrt, Meldung).
+   - Geprüft werden Tool-Aufrufe und Nav2-Ziele, nicht der Wortlaut.
 
 ## P5 Feste Missionen auf der neuen Struktur (fertig, Tag `rai-p5`, claude-code)
 
