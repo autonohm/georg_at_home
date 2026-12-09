@@ -1,12 +1,35 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 · P6 fertig (Tag `rai-p6`)
-> P6 komplett: `pkg_safety` (L4), Agent-Modus mit RAI 2.14.1 + Ollama `qwen3:8b`, Gate `check_agent` (`results/2026-12-09/p6_agent_3` ok).
-> Nächster Schritt: P7 „Wahrnehmung fürs Gehirn“ laut PLAN.md; zuerst Branches prüfen, dann den P7-Plan als Abschnitt hier anlegen. N20 gehört dazu.
+> **Übergabe** · claude-code · 09.12.2026 · P7 Schritt 1/5
+> P6 fertig (Tag `rai-p6`). P7-Plan steht im Abschnitt P7 (Objektgedächtnis, `look_around`, Gate „Finde die Flasche“).
+> Nächster Schritt: P7.1 `ListObjects.srv`, dann Base-Image und nav2-Image neu bauen.
 > Offen für Lenny: N14, N15, N18, N19, N21.
 > Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen (nav2 ~90 min). Ollama läuft auf dem Host (`host.docker.internal:11434`).
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
+
+## P7 Wahrnehmung fürs Gehirn (in Arbeit, claude-code)
+
+**Vorab geprüft**
+- `pkg_object_detection` (Branch und Repo): eigenes YOLO-Modell für die OAK über pib-backend, liefert 2D-Boxen (`datatypes/DetectionArray`), keine Tiefe und keine `map`-Position. Wird nicht umgebaut (gehört dem Object-Detection-Team).
+- Sim: `pkg_sim`/`sim_perception` beantwortet `Detect`/`LocateObject` aus der Welt; Nav2 hat das Verhalten `spin`.
+
+**Plan**
+1. Interface `georg_perception_msgs/ListObjects.srv`: gemerkte Objekte (Klasse, `map`-Position, zuletzt gesehen).
+2. `pkg_sim`: `sim_perception` publiziert, was im Blick ist, laufend auf `perception/detections` (`vision_msgs/Detection3DArray`, `map`). Das ist dasselbe Topic, das am Roboter ein Adapter liefern muss.
+3. `pkg_perception` (neu): Node `object_memory` hört `perception/detections`, führt Beobachtungen in ≤ 0,3 m zusammen und beantwortet `perception/list_objects`. Logik in `core.py`, getestet.
+4. Taskmanager:
+   - Task `LookAround`: L4-Bestätigung, dann Nav2 `spin` 360°, löst N20;
+   - Task `ListObjects`;
+   - Agent-Tools `look_around`, `find_object`; whoami ergänzen.
+5. Gate `check_find`: „Finde die Flasche“ vom Start, ohne Objektort in der Ortsliste. Geprüft:
+   - der Agent meldet Erfolg;
+   - das Gedächtnis hat eine Flasche ≤ 0,3 m an einer echten Flaschenposition;
+   - der Ort in der Meldung ist der Ort dieser Flasche.
+
+**Nicht in P7**
+- GroundingDINO (`rai_perception`): „nur auf Anfrage“, und kein Auftrag braucht es. 11 GB GPU teilen sich sonst Ollama und GroundingDINO.
+- Roboter-Adapter OAK-YOLO → `perception/detections`: braucht Tiefe oder eine Projektion auf den Boden, am Roboter zu klären (N23).
 
 ## P6 RAI als Gehirn (`agent`-Modus) (fertig, Tag `rai-p6`, claude-code)
 
@@ -285,6 +308,7 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | N20 | `NavigatePlace` schaut am Ziel in Fahrtrichtung; am Esstisch (vom Eingang) liegt der Tisch außerhalb des Kamerabilds → „nichts gesehen“. Blickrichtung pro Ort oder zum Objekt drehen (vgl. N12) | offen – P7 |
 | N21 | Am Roboter fährt der Agent nie: `auto_approve` ist dort aus und eine Bedienerbestätigung (Planfreigabe, z. B. `ApprovePlan` aus Burr) fehlt noch. Feste Missionen gehen nicht durch L4 | Lenny entscheidet |
 | N22 | RAI warnt bei jedem LLM-Aufruf „Failed to load config for tracing: config.toml“; Tracing ist aus, sonst ohne Folgen | info |
+| N23 | Am Roboter fehlt der Adapter OAK-YOLO (2D-Boxen, `datatypes/DetectionArray`) → `perception/detections` in `map`; Tiefe der OAK oder Bodenprojektion klären | offen – am Roboter |
 
 ## Inventar (Stand `f94bc5d`, gekürzt)
 
