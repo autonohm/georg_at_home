@@ -20,6 +20,12 @@
 #        topic   : stop_closing_loop
 #        timeout : 0.0
 #        priority: 200
+      # heartbeat of the task manager: silent for 0.5 s (crash, docker stop/pause) -> Nav2 blocked,
+      # the joystick (priority 100) still works
+      task_manager:
+        topic   : vel_locks/task_manager
+        timeout : 0.5
+        priority: 50
       joystick :
         topic   : vel_locks/joy_priority
         timeout : 0.0
