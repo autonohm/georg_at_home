@@ -1,12 +1,12 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 09:25 · P2
-> E6 freigegeben (Lenny): WSL 24 GB RAM + 16 GB Swap. Build `after_e6` brach um 09:17 mit der Vorgängersitzung ab (kein Prozess mehr).
-> Läuft: `COMPOSE_PARALLEL_LIMIT=1 ./projectctl.bash build sim` → `results/2026-12-09/p2_build_sim_after_e6_retry.log`.
+> **Übergabe** · claude-code · 09.12.2026 09:45 · P2
+> E7: Docker Desktop um 09:34 hart beendet (Build `after_e6_retry`, exit 1, `EOF` von BuildKit). Mit `docker.exe desktop start` aus WSL neu gestartet.
+> Läuft: einzelner Build der fehlenden Images `slam` und `nav2` (`COMPOSE_BAKE=false docker compose … --profile sim build slam`, dann `nav2`). Die übrigen Images sind aktuell, Paketcode seit 01:20 unverändert.
 > Nächster Schritt: `packages/pkg_sim/check_tour.bash results/2026-12-09/p2_arena_tour`, bei Erfolg Tag `rai-p2`.
-> Hinweis P2-Lauf: Nav2 liest `odom/lidar` nur in `bt_navigator` und `velocity_smoother` (OPEN_LOOP) – Sim liefert `/odom`. Bei Fehlern zuerst prüfen.
-> P3: `origin/pkg_nav2_snaens` (`1eea9ca`, 03.12.) ist neuer als `origin/pkg_nav2` (`0dd8e26`) – als Quelle prüfen.
+> Hinweis P2-Lauf: Nav2 liest `odom/lidar` nur in `bt_navigator` und `velocity_smoother` (OPEN_LOOP), die Sim liefert `/odom`. Bei Fehlern zuerst hier prüfen.
+> P3: `origin/pkg_nav2_snaens` (`1eea9ca`, 03.12.) ist neuer als `origin/pkg_nav2` (`0dd8e26`), als Quelle prüfen.
 
 ## P2 Simulation reinholen (in Arbeit, codex und claude-code)
 
@@ -70,7 +70,8 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | S1 | Base-Image klont `georg_interfaces` und pib-backend `datatypes` ungepinnt | offen – P4 |
 | E4 | Burr-Reste `pkg_sim/{assets,config,test,tools}` ungetrackt: `test/`-Ordner, Dateien über 200 Zeilen, Mac-Launch mit `mock_packages`. Nur für `Arena_AtHome` nötig (Weltkonverter). Lokal in `.git/info/exclude`, damit der Stop-Hook sie nicht prüft; dessen ruff-Autoformat hatte sie am 09.12. bereits umformatiert (nur Formatierung) | offen – P8 |
 | E5 | Docker Desktop: Lese-I/O-Fehler auf `sdg`/`loop0`, `docker` segfaultet (09.12.). Lenny: Docker Desktop neu starten bzw. `wsl --shutdown`, ggf. Datenträger prüfen | erledigt 09.12. – Docker läuft wieder, Images neu gebaut |
-| E6 | Build Profil `sim` am 09.12. wegen Speichermangel gestoppt (Claude Code beendet Hintergrundprozesse bei wenig RAM). Lenny: Speicher freimachen bzw. `.wslconfig`-Limit prüfen, Build neu starten | offen – P2, blockiert Gate |
+| E6 | Build Profil `sim` am 09.12. wegen Speichermangel gestoppt. Lenny hat WSL auf 24 GB RAM + 16 GB Swap erhöht | erledigt 09.12. |
+| E7 | Docker Desktop (Windows-Backend) wurde am 09.12. zweimal beim Bauen hart beendet (09:17, 09:34), ohne OOM oder Fehler in `log/host` und `log/vm/init.log`. Neustart per `docker.exe desktop start` aus WSL hat geholfen. Danach nur fehlende Images einzeln gebaut (`COMPOSE_BAKE=false`). Lenny: Windows-Ereignisanzeige prüfen, falls es wieder passiert | beobachten – P2 |
 | S2 | `pib-audio/src/datatypes` = zweites Paket `datatypes` (Konflikt mit pib-backend) | offen – P5 (entfällt) |
 
 ## Inventar (Stand `f94bc5d`, gekürzt)
