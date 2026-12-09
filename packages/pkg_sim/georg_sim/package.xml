@@ -18,6 +18,9 @@
   <depend>rosgraph_msgs</depend>
   <depend>tf2_ros</depend>
   <depend>georg_sim_msgs</depend>
+  <depend>georg_perception_msgs</depend>
+  <depend>vision_msgs</depend>
+  <depend>datatypes</depend>
   <depend>slam_toolbox</depend>
   <depend>python3-yaml</depend>
   <depend>python3-pil</depend>

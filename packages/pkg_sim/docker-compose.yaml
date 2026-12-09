@@ -18,6 +18,7 @@ services:
       ros2 launch georg_sim georg_sim.launch.py
       map_file:=/root/georg_maps/${GEORG_MAP:-Arena.yaml}
       simulator:=${GEORG_SIMULATOR:-sim2d}
+      pib_backend_domain_id:=${PIB_BACKEND_DOMAIN_ID:?set PIB_BACKEND_DOMAIN_ID}
 
 networks:
   pib-network:

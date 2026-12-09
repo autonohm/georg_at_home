@@ -11,6 +11,9 @@ flowchart LR
     base -->|sim/ground_truth| camera[sim_camera]
     model[robot_state_publisher] -->|tf| camera
     camera -->|compressed image| vision[Perception]
+    base -->|sim/ground_truth| perception[sim_perception]
+    perception -->|perception/detect, locate_object| stack
+    bridge[pib_bridge] -->|domain +1: speech| fake[fake_pib_backend]
 ```
 
 ## Classes
@@ -26,6 +29,16 @@ classDiagram
     at(now: float) Velocity
     clear() None
     push(now: float, command: Velocity) None
+  }
+  class FakePibBackend {
+    heard_pub
+    next_reply : int
+    record_server
+    replies : list
+    say_service
+    spoken_pub
+    on_record(goal_handle: ServerGoalHandle) RecordAudio.Result
+    on_speak(request: PlayAudioFromSpeech.Request, response: PlayAudioFromSpeech.Response) PlayAudioFromSpeech.Response
   }
   class LidarPublisher {
     center_angles
@@ -74,6 +87,14 @@ classDiagram
     yaw : float
     advance(velocity: Velocity, dt: float) 'Pose'
   }
+  class SceneObject {
+    category : str
+    name : str
+    size : tuple[float, float, float]
+    x : float
+    y : float
+    z : float
+  }
   class Sim2D {
     base
     commands
@@ -111,6 +132,24 @@ classDiagram
   }
   class SimMuJoCo {
   }
+  class SimPerception {
+    detect_service
+    locate_server
+    objects : list
+    path : Path
+    pose : Pose | None
+    view
+    world
+    on_detect(request: Detect.Request, response: Detect.Response) Detect.Response
+    on_locate(goal_handle: ServerGoalHandle) LocateObject.Result
+    on_truth(msg: Odometry) None
+    on_world(msg: String) None
+  }
+  class View {
+    hfov_rad : float
+    occlusion_margin_m : float
+    range_m : float
+  }
   class World {
     boundary : list[Point]
     objects : dict
@@ -124,10 +163,12 @@ classDiagram
     scan(x: float, y: float, yaw: float, n: int, max_range: float) list[float]
   }
   SimMuJoCo --|> Sim2D
+  SimPerception --> World : world
   CommandBuffer --* Sim2D : commands
   PlanarBase --* Sim2D : base
   LidarPublisher --* Sim2D : lidar
   OdometryPublisher --* Sim2D : odom
+  View --* SimPerception : view
   World --* Sim2D : world
   World --o PlanarBase : world
 ```
@@ -144,6 +185,9 @@ classDiagram
 | `sim/reset` | georg_sim_msgs/action/ResetSim | action |
 | `sim/set_world`, `sim/world`, `sim/worlds` | std_msgs/String | in, out, out |
 | `oak/rgb/image_raw/compressed` | sensor_msgs/CompressedImage | out |
+| `perception/detect` | georg_perception_msgs/srv/Detect | service: scene objects in view |
+| `perception/locate_object` | georg_perception_msgs/action/LocateObject | action |
+| `/play_audio_from_speech`, `/record_audio` | pib-backend `datatypes` | fake pib-backend, domain +1 |
 
 ## Parameters
 
@@ -154,6 +198,8 @@ classDiagram
 | `cmd_timeout_s`, `cmd_latency_s` | 0.5, 0 | Simulated controller timing |
 | `odom_noise`, `lidar_noise_m`, `random_seed` | 0, 0.02, 7 | Repeatable sensor noise |
 | `width`, `height`, `hfov_deg`, `rate_hz` | 640, 360, 69, 10 | Head camera settings |
+| `range_m`, `occlusion_margin_m` | 4.0, 0.8 | What sim_perception detects |
+| `listen_replies` | see params.yaml | Scripted answers of the fake pib-backend |
 
 ## Run
 

@@ -28,6 +28,8 @@ setup(
             "sim2d = georg_sim.sim2d_node:main",
             "simmj = georg_sim.simmj_node:main",
             "sim_camera = georg_sim.camera_node:main",
+            "sim_perception = georg_sim.perception_node:main",
+            "fake_pib_backend = georg_sim.fake_pib_backend_node:main",
         ],
     },
 )

@@ -34,3 +34,14 @@ sim_camera:
     base_frame: base_footprint
     jpeg_quality: 80
     visuals_file: ""
+sim_perception:
+  ros__parameters:
+    use_sim_time: true
+    map_file: /root/georg_maps/Arena.yaml
+    hfov_deg: 69.0              # like sim_camera
+    range_m: 4.0                # farther objects are not detected
+    occlusion_margin_m: 0.8     # objects stand inside their table polygon
+fake_pib_backend:
+  ros__parameters:
+    use_sim_time: false         # own domain, no /clock
+    listen_replies: ["Bring mir bitte die Flasche vom Esstisch", ""]   # cycled; "" = nothing heard
