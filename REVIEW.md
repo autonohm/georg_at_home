@@ -1,10 +1,10 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 13:20 · P3 Schritt 4/8
-> Fertig: P3.1 `30dbf18` (georg_nav_msgs im Image), P3.2 `0301165` (Leerlauf), P3.3 `f9e9eea` + `5b6578f` (Lebenszeichen + twist_mux-Lock). Image `task_manager` neu gebaut, `drive` noch nicht (Config gemountet).
-> Nächster Schritt: P3.4 `twist_limiter` Parameter `input_timeout_s` (C++), dann Image `drive` neu bauen.
-> Beobachtung: twist_mux mit `use_sim_time` ohne `/clock` lässt nichts durch – im Gate mit Sim-Uhr prüfen.
+> **Übergabe** · claude-code · 09.12.2026 14:00 · P3 Schritt 6/8
+> Fertig: P3.1–P3.5 (`30dbf18`, `0301165`, `f9e9eea`, `5b6578f`, `cb3bbd7`, `2d336cd`). Images `task_manager` (Stand P3.1) und `drive` (P3.4) gebaut, `task_manager` vor dem Gate neu bauen.
+> Limiter gemessen: Lebenszeichen weg → Bremsbeginn 0,66–0,68 s, Stillstand 2,1 s bei 0,3 m/s (Wanduhr, Image `drive`).
+> Nächster Schritt: P3.6 Task `WaitForPose` statt `Wait(3.0)` in `Nav2_Test`, dann P3.7 Nav2 ohne AMCL, P3.8 Gate.
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
 
 ## P3 Sicherheit und Nav2 (in Arbeit, claude-code)
