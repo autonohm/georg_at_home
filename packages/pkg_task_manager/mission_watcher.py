@@ -1,0 +1,93 @@
+"""Watches the task manager for the P5 gate: mission_status, true speed and what Georg says.
+
+- Watcher: one node in the stack domain, one in the pib-backend domain (fake backend speech)
+"""
+
+import os
+import threading
+import time
+
+import rclpy
+from georg_task_manager_msgs.msg import MissionStatus
+from motion_samples import Recorder
+from rclpy.executors import SingleThreadedExecutor
+from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, QoSProfile
+from std_msgs.msg import String
+
+SERVICE_WAIT_S = 60.0
+TERMINAL = {
+    MissionStatus.SUCCEEDED: "succeeded",
+    MissionStatus.FAILED: "failed",
+    MissionStatus.ABORTED: "aborted",
+}
+
+
+class Watcher:
+    """Follows mission_status in the stack domain and the fake backend's speech in its own."""
+
+    def __init__(self) -> None:
+        """Creates one node per domain and spins both in the background."""
+        self.statuses: list[MissionStatus] = []
+        self.spoken: list[str] = []
+        self.node = self._spun_node(int(os.environ["ROS_DOMAIN_ID"]))
+        backend = self._spun_node(int(os.environ["PIB_BACKEND_DOMAIN_ID"]))
+        latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.node.create_subscription(
+            MissionStatus, "mission_status", self.statuses.append, latched
+        )
+        backend.create_subscription(
+            String, "/fake_pib_backend/spoken", lambda msg: self.spoken.append(msg.data), 10
+        )
+        self.recorder = Recorder(self.node)
+        end = time.time() + SERVICE_WAIT_S
+        while backend.count_publishers("/fake_pib_backend/spoken") == 0:
+            assert time.time() < end, "fake pib-backend not found"
+            time.sleep(0.1)
+
+    def call(self, srv_type: type, name: str, request: object) -> object:
+        """Calls a service of the task manager and waits for the answer.
+
+        Args:
+            srv_type: Service type.
+            name: Service name.
+            request: Request to send.
+
+        Returns:
+            The response.
+        """
+        client = self.node.create_client(srv_type, name)
+        assert client.wait_for_service(timeout_sec=SERVICE_WAIT_S), f"{name} missing"
+        future = client.call_async(request)
+        while not future.done():
+            time.sleep(0.05)
+        return future.result()
+
+    def outcome(self, mission_id: str, since: int, timeout_s: float) -> str | None:
+        """Waits for the end of a mission.
+
+        Args:
+            mission_id: Mission to wait for.
+            since: Index in statuses from which messages count.
+            timeout_s: Longest wait.
+
+        Returns:
+            "succeeded", "failed", "aborted" or None on timeout.
+        """
+        end = time.time() + timeout_s
+        while time.time() < end:
+            for status in self.statuses[since:]:
+                if status.mission_id == mission_id and status.state in TERMINAL:
+                    return TERMINAL[status.state]
+            time.sleep(0.2)
+        return None
+
+    @staticmethod
+    def _spun_node(domain: int) -> Node:
+        context = rclpy.Context()
+        rclpy.init(args=[], context=context, domain_id=domain)
+        node = Node(f"mission_probe_{domain}", context=context)
+        executor = SingleThreadedExecutor(context=context)
+        executor.add_node(node)
+        threading.Thread(target=executor.spin, daemon=True).start()
+        return node
