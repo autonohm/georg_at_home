@@ -20,7 +20,7 @@ services:
       - ./config:/config:ro
 #    restart: always
     init: true
-    command: "ros2 launch nav2_bringup ${GEORG_NAV_LAUNCH:-bringup_launch.py} params_file:=/config/parameters/nav2_params.yaml use_sim_time:=${GEORG_SIM_MODE:-false}"
+    command: "ros2 launch nav2_bringup navigation_launch.py params_file:=/config/parameters/nav2_params.yaml use_sim_time:=${GEORG_SIM_MODE:-false}"
    # command: sleep 1d
 
 networks:
