@@ -1,9 +1,9 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 · P6 Schritt 1/6
+> **Übergabe** · claude-code · 09.12.2026 · P6 Schritt 2/6
 > P5 fertig (Tag `rai-p5`, annotiert). P6-Plan steht im Abschnitt P6; RAI 2.14.1 und Ollama `qwen3:8b` geprüft.
-> Nächster Schritt: P6.1 Interfaces (`SetMode`, `Instruct`, `georg_safety_msgs`), dann Base-Image neu.
+> P6.1 fertig (`0c32454`), Base-Image neu gebaut; nav2-Image baut (Probe braucht die neuen Typen). Nächster Schritt: P6.2 `pkg_safety`.
 > Offen für Lenny: N14, N15, N18, N19.
 > Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen (nav2 ~60 min).
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
