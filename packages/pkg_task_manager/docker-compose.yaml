@@ -18,11 +18,8 @@ services:
       - pib-network
     volumes:
       - ./config:/config:ro
-      - ../pkg_slam/maps:/maps:ro
     environment:
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
-      - GEORG_MAP_DIR=/maps
-      - GEORG_DEFAULT_MAP=${GEORG_MAP:-Nav_Test.yaml}
 
     init: true
     working_dir: /config

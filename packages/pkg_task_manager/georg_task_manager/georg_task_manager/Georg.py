@@ -7,7 +7,6 @@ import math
 
 from datatypes.srv import StartModel, StopModel
 from georg_gesture_msgs.action import PibFaceFollowInterface, PibGesturesInterface
-from georg_nav_msgs.action import DriveRoute, Navigate
 from georg_speech_msgs.action import Listen, Speak
 from nav2_msgs.action import NavigateToPose
 from nav_msgs.msg import Odometry
@@ -43,10 +42,6 @@ class Georg:
             node, PibFaceFollowInterface, "face_follow_interface"
         )
         self.nav2_action_client = ActionClient(node, NavigateToPose, "navigate_to_pose")
-        # old pkg_navigation servers, removed with it in P5
-        self.navigate_room_action_client = ActionClient(node, Navigate, "nav/navigate_room_x")
-        self.navigate_object_action_client = ActionClient(node, Navigate, "nav/navigate_object_x")
-        self.drive_route_action_client = ActionClient(node, DriveRoute, "nav/drive_route")
         # pib-backend's object detection models (absolute: pib-backend's names)
         self.start_model_client = node.create_client(StartModel, "/start_model")
         self.stop_model_client = node.create_client(StopModel, "/stop_model")

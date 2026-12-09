@@ -8,14 +8,10 @@
   <license>TODO: License declaration</license>
 
   <depend>rclpy</depend>
-  <depend>georg_msgs</depend>
   <depend>datatypes</depend>
   <depend>georg_gesture_msgs</depend>
+  <depend>georg_speech_msgs</depend>
   <depend>georg_task_manager_msgs</depend>
-  <depend>georg_nav_action</depend>
-  <!--depend>pib-audio</depend -->
-  <depend>georg_nav_msgs</depend>
-  <depend>navigate_server</depend>
   <depend>nav_msgs</depend>
   <depend>nav2_msgs</depend>
   <depend>action_msgs</depend>
