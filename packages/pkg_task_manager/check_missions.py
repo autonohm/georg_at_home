@@ -101,8 +101,9 @@ def watch_restart(watcher: Watcher) -> dict:
         "states_after_restart": states,
         "ok": stop_s is not None
         and max(quiet, default=1.0) < STILL_MPS
-        and MissionStatus.RUNNING not in states
-        and MissionStatus.IDLE in states,
+        # the stopped mission must say aborted, the new task manager idle, nothing else
+        and states[:1] == [MissionStatus.ABORTED]
+        and set(states[1:]) == {MissionStatus.IDLE},
     }
 
 
