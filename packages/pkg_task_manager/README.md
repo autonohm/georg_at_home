@@ -1,322 +1,285 @@
 # pkg_task_manager
 
-This is the Task Manager for the Pib Robot "Georg". It allows the creation of different
-tasks, which can be fullfilled in costumized, modular missions by the usage of actions. 
-Each task will be fulfilled in sequence and a priority can be assigned.
+Runs Georg's fixed missions: task lists with priorities, started and cancelled per service.
 
+Owner: giu (maintainer in package.xml) · Status: sim (Nav2, speech via fake pib-backend), robot untested
 
-The priority determines, how the discard of the task is handled by the task manager:
+## Flow
 
-### LOW: 
-The task will be discarded after the initial try.
+```mermaid
+flowchart LR
+    S[/start_mission, cancel_mission, list_missions/] --> N(task_manager)
+    N --> M[/mission_status/]
+    N --> H[/vel_locks/task_manager heartbeat/]
+    N --> A[/speech/speak, audio/listen: pkg_pib_bridge/]
+    N --> G[/pib_gestures_interface, face_follow_interface: pkg_gestures/]
+    N --> V[/navigate_to_pose: pkg_nav2/]
+```
 
-### MID: 
-The task will be retried after after a specified amount of time. Another failure will discard the task.
+## Classes
 
-### HIGH: 
-The Task will be retried three more times (can be adjusted to the own desire). If the retries are used up, the task will be discarded.
-      
-### Critical: 
-Works the same as the HIGH priority, but instead of just discarding the task, the mission will be stopped after the retries are used up.
+<!-- diagram:start -->
+```mermaid
+classDiagram
+  class BaseTask {
+    attempts : int
+    name : str
+    priority
+    run(robot: Any, state: Any)* bool
+  }
+  class DescribeScene {
+    topic : str
+    run(robot: Any, state: Any) bool
+  }
+  class FaceFollow {
+    run(robot, state)
+  }
+  class FakeClient {
+    answers : list
+    sent : int
+    send_goal_async(goal, feedback_callback)
+    wait_for_server(timeout_sec)
+  }
+  class FakeClock {
+    ns : int
+    now()
+  }
+  class FakeFuture {
+    add_done_callback(callback)
+    done()
+    exception()
+    result()
+    set_exception(exception)
+    set_result(result)
+  }
+  class FakeHandle {
+    accepted : bool
+    cancel_answers : bool
+    cancel_calls : int
+    result_future
+    cancel_goal_async()
+    get_result_async()
+  }
+  class Georg {
+    face_follow_client
+    greet_action_client
+    listen_client
+    nav2_action_client
+    node
+    speak_client
+    start_model_client
+    state
+    stop_model_client
+    tf_buffer
+    tf_listener
+    on_map_pose_timer() None
+    on_odom(msg: Odometry) None
+  }
+  class Gesture {
+    spec
+    run(robot: Any, state: Any) bool
+  }
+  class GestureLocateObject {
+    mode : str
+    vx : Optional[float]
+    vy : Optional[float]
+    vz : Optional[float]
+    run(robot, state)
+  }
+  class GestureSpec {
+    gesture : str
+    hand : str
+    mode : str
+    side : str
+    target_mm : tuple[float, float, float] | None
+  }
+  class If {
+    branch : list
+    cond : Callable[[Any], Any]
+    otherwise : list
+    then : list
+    run(robot: Any, state: Any) bool
+  }
+  class Listen {
+    text : str | None
+    wait_s : float
+    run(robot: Any, state: Any) bool
+  }
+  class NavigatePose {
+    pose : Pose | Callable[[Any], Pose]
+    timeout_s : float
+    run(robot: Any, state: Any) bool
+  }
+  class Outcome {
+    name
+  }
+  class Progress {
+    message : str
+    outcome : Outcome | None
+    step : int
+    task : str
+    total : int
+  }
+  class Remember {
+    func : Callable[[Any], None]
+    run(robot: Any, state: Any) bool
+  }
+  class Response {
+    result
+  }
+  class RobotState {
+    bell_recognized : bool
+    current_orientation : NoneType
+    current_position : NoneType
+    current_task : str
+    emergency_stop : bool
+    found_guest : bool
+    found_seat : bool
+    greeted_guest_arm : bool
+    greeted_guest_voice : bool
+    identified_guest : bool
+    identified_seat : bool
+    is_greeting_guest : bool
+    is_identifying_guest : bool
+    is_identifying_seat : bool
+    is_listening_bell : bool
+    is_presenting_seat_arm : bool
+    is_presenting_seat_voice : bool
+    is_searching_seat : bool
+    map_pose : NoneType, tuple
+    mission_finished : bool
+    mission_running : bool
+    moving_to_door : bool
+    moving_to_seat : bool
+    position_door
+    position_seat
+    presented_seat_arm : bool
+    presented_seat_voice : bool
+    reached_door : bool
+    reached_seat : bool
+    searching_door : bool
+    vector_guest
+    vector_seat
+  }
+  class Speak {
+    language : str
+    text
+    run(robot: Any, state: Any) bool
+  }
+  class StartDetection {
+    request
+    run(robot: Any, state: Any) bool
+  }
+  class Step {
+    failures : int
+    log
+    on_run : NoneType
+    run(robot, state)
+  }
+  class StopDetection {
+    request
+    run(robot: Any, state: Any) bool
+  }
+  class TaskManager {
+    log : Callable[[str], None]
+    report : Callable[[Progress], None]
+    robot : Any
+    state : Any
+    request_abort() None
+    run(tasks: list[BaseTask]) Outcome
+  }
+  class TaskManagerNode {
+    heartbeat_pub
+    heartbeat_timer
+    manager
+    mission_id : str
+    mission_thread : threading.Thread | None
+    robot
+    status_pub
+    is_running() bool
+    on_cancel_mission(request: CancelMission.Request, response: CancelMission.Response) CancelMission.Response
+    on_heartbeat_timer() None
+    on_list_missions(_request: ListMissions.Request, response: ListMissions.Response) ListMissions.Response
+    on_progress(progress: Progress) None
+    on_start_mission(request: StartMission.Request, response: StartMission.Response) StartMission.Response
+    publish_status(state: int, progress: Progress) None
+    stop() None
+  }
+  class TaskPriority {
+    name
+  }
+  class Vector2D {
+    x : float
+    y : float
+  }
+  class Vector3D {
+    x : float
+    y : float
+    z : float
+  }
+  class Wait {
+    poll_s : float
+    seconds : float
+    run(robot: Any, state: Any) bool
+  }
+  class WaitForPose {
+    poll_s : float
+    timeout_s : float
+    run(robot: Any, state: Any) bool
+  }
+  DescribeScene --|> BaseTask
+  FaceFollow --|> BaseTask
+  Gesture --|> BaseTask
+  If --|> BaseTask
+  Listen --|> BaseTask
+  GestureLocateObject --|> BaseTask
+  NavigatePose --|> BaseTask
+  Remember --|> BaseTask
+  Speak --|> BaseTask
+  Wait --|> BaseTask
+  StartDetection --|> BaseTask
+  StopDetection --|> BaseTask
+  WaitForPose --|> BaseTask
+  Step --|> BaseTask
+  RobotState --> Vector2D : position_door
+  RobotState --> Vector2D : position_seat
+  RobotState --> Vector3D : vector_guest
+  RobotState --> Vector3D : vector_seat
+  Georg --* TaskManagerNode : robot
+  RobotState --* Georg : state
+  TaskManager --* TaskManagerNode : manager
+  FakeFuture --* FakeHandle : result_future
+  GestureSpec --o Gesture : spec
+  TaskPriority --o BaseTask : priority
+```
+<!-- diagram:end -->
 
-# 
+## Interfaces
 
+| Name | Type | Direction | Content |
+|---|---|---|---|
+| `start_mission` | `georg_task_manager_msgs/StartMission` | service | starts a mission by id; refused while one runs |
+| `cancel_mission` | `georg_task_manager_msgs/CancelMission` | service | aborts the running mission, cancels its goals |
+| `list_missions` | `georg_task_manager_msgs/ListMissions` | service | ids and display names |
+| `mission_status` | `georg_task_manager_msgs/MissionStatus` | out, latched | state, current task, step |
+| `vel_locks/task_manager` | `std_msgs/Bool` | out, 5 Hz | heartbeat; silent → twist_mux blocks Nav2 |
+| `speech/speak`, `audio/listen` | `georg_speech_msgs` actions | client | Speak, Listen tasks |
+| `navigate_to_pose` | `nav2_msgs/NavigateToPose` | client | NavigatePose task (map frame, origin = start spot) |
+| `pib_gestures_interface` | `georg_gesture_msgs/PibGesturesInterface` | client | gestures (`tasks/gestures.py`) |
+| `/start_model`, `/stop_model` | `datatypes` services | client | camera detection models |
 
-# Setup for currently implemented tasks/modules:
+Priorities: LOW dropped on failure, MID retried after the next task, HIGH retried at once
+(3×), CRITICAL like HIGH but fails the mission. Missions: `mission_selector.py`.
+Conditions that depend on earlier answers: `If(lambda state: ..., then=[...], otherwise=[...])`.
 
+## Parameters
 
-## Terminal 1 (for Navigation):
+None. The node starts idle; nothing moves until `start_mission`.
 
-source install/setup.bash
-
-ros2 run navigate_server navigate_action_server --node-name nav_server --action-name nav/navigate
-
-## Terminal 2 (for Drive Tasks):  
-source install/setup.bash
-
-ros2 run drive_route_server drive_route_action_server
-
-## Terminal 3 (for Gesture): 
-source install/setup.bash
-
-ros2 run pib_gestures_action pib_gestures_server.py 
-
-## If no executable is found:
-
-Execute these terminal commands:
-###
-
-cd ~/Task_Manager_Pib/src/pib_gestures_action/modules
-
-chmod +x pib_gestures_client.py
-
-chmod +x pib_gestures_server.py
-
-####
-
-cd ~/Task_Manager_Pib/src/pib_gestures_action/modules/pib_gestures/src/pib_gestures
-
-chmod +x greet_person.py
-
-chmod +x look_at.py
-
-chmod +x point_to.py
-
-
-
-
-
-## Terminal 4 (for Listen): 
-source install/setup.bash
-
-ros2 run voice_assistant listen_action_server
-
-## Terminal 5 (for Task Manager Node):  
-source install/setup.bash
-
-ros2 run georg_task_manager task_manager
-
-or
-
-source install/setup.bash
-
-ros2 run georg_task_manager task_manager_bt
-
-
-## Rendering the BT Mission
-
-source install/setup.bash 
-
-ros2 run georg_task_manager render_mission_bt x
-
-Set x to Mission ID
-
-# Using a pib-backend service as a task
-
-A service from the pib-backend is called in the Task Manager as a ROS 2 service client. The service server stays in the backend container. In the Task Manager container, only the client is created and the request is sent.
-
-### 1. Check the service interface and reachability
-
-Find out the ROS 2 service type, its name, and the request/response fields. For the Speak service, for example:
+## Run
 
 ```bash
-ros2 interface show datatypes/srv/PlayAudioFromSpeech
-ros2 service list -t
+./projectctl.bash up sim
+docker exec task_manager bash -c "source /ws/install/setup.bash && ros2 service call /start_mission georg_task_manager_msgs/srv/StartMission '{mission_id: nav2_test}'"
+docker run --rm --entrypoint bash task_manager -c "source /ws/install/setup.bash && cd /ws/georg_task_manager && python3 -m pytest -q georg_task_manager"
 ```
-
-The type must be available in the Task Manager container. The base image already includes the pib_backend `datatypes` package.
-
-The container running the service must be up and in the same network as the Task Manager. This is ensured in `docker-compose.yaml`:
-
-```yaml
-networks:
-  pib-network:
-    external: true
-    name: pib-network
-```
-
-If it does not work automatically, check:
-
-```bash
-docker network ls
-docker network inspect pib-network --format '{{range .Containers}}{{.Name}} {{end}}'
-```
-
-### 2. Add the service type as a package dependency
-
-The package providing the service type must be listed as a dependency in `georg_task_manager/package.xml`:
-
-```xml
-<depend>datatypes</depend>
-```
-
-This ensures that the Python import is available in the Task Manager. 
-
-### 3. Register the client in the robot interface
-
-Import the generated service type and create the client once when initializing the robot interface in `georg_task_manager/Georg.py`:
-
-```python
-from datatypes.srv import PlayAudioFromSpeech
-
-self.speak_service_client = node.create_client(
-    PlayAudioFromSpeech,
-    "/play_audio_from_speech",
-)
-```
-
-Use the name under which the server is actually registered. An absolute name such as `/play_audio_from_speech` makes sense if the server lives outside the robot namespace; relative names are completed with the client's namespace.
-
-### 4. Implement the task as a `BaseTask`
-
-Create a file under `georg_task_manager/tasks/`. The task receives the robot interface and the state in `run`, sets the request fields according to the service interface, and waits for the response using `wait_for_service_result`:
-
-```python
-from .base import BaseTask
-from .timeout_watcher import wait_for_service_result
-from .priority import TaskPriority
-from datatypes.srv import PlayAudioFromSpeech
-
-
-class Speak(BaseTask):
-    def __init__(self, text: str, priority=TaskPriority.LOW):
-        super().__init__("Speak", priority)
-        self.text = text
-
-    async def run(self, robot, state):
-        request = PlayAudioFromSpeech.Request()
-        request.speech = self.text
-        request.gender = "M1"
-        request.language = "de"
-        request.join = True
-
-        response = await wait_for_service_result(
-            robot.speak_service_client,
-            request,
-            timeout=60.0,
-            abort_check=lambda: getattr(state, "abort_requested", False),
-        )
-        return response is not None
-```
-
-Adapt the client attribute, request fields, and timeout to the respective service.
-
-`wait_for_service_result` waits for a limited time for the service to become available and for the result. It returns `None` if the service is missing, on timeout, on abort, or on a service error.
-
-Return `True` on success and `False` on failure, so that the Task Manager can apply the configured task priority and retry logic. If the response contains a success field, evaluate it as well.
-
-### 5. Add the task to a mission
-
-Import the task in a mission and insert it into the task list at the desired position. A mission that only speaks returns a list with exactly one task:
-
-```python
-from georg_task_manager.tasks.Speak import Speak
-
-
-def get_mission():
-    return [Speak("Hallo, ich bin Georg.")]
-```
-
-Also register the mission in the mission selector and select its ID via `MISSION_ID`. For the existing Speak-only mission, the ID is `3`.
-
-### 6. Test the service and the task separately
-
-First check that the backend container is running and that the service is visible in the ROS network:
-
-```bash
-ros2 service list -t | grep play_audio_from_speech
-```
-
-Test the service independently of the Task Manager with a direct call:
-
-```bash
-ros2 service call /play_audio_from_speech \
-  datatypes/srv/PlayAudioFromSpeech \
-  "{speech: 'Hallo, ich bin Georg.', gender: 'M1', language: 'de', join: true}"
-```
-
-If this call works, start the Task Manager with the appropriate mission ID.
-
-If the service is not visible, check in this order:
-
-1. ROS network (`pib-network`)
-2. `ROS_DOMAIN_ID`
-3. Service name
-4. Availability of the generated service interface in the Task Manager container
-
-# Conditional branching with `If`
-
-A mission is a list that is built once, before it starts. A plain Python `if` inside `get_mission()` is therefore evaluated too early: values that are only known during the mission (e.g. a recognized name) are not available yet.
-
-The `If` task (`georg_task_manager/tasks/If.py`) solves this. Its condition is evaluated when the task is reached, and the chosen branch is inserted at the front of the task queue, so the tasks of the branch run next. Priorities, retries and abort work as usual for tasks inside a branch.
-
-```python
-If(cond, then=[...], otherwise=[...])
-```
-
-- `cond`: function (or lambda) that receives `state` and returns `True` or `False`. It may also be `async`.
-- `then`: list of tasks that run if the condition is true.
-- `otherwise`: optional list of tasks that run if the condition is false.
-- Branches may contain further `If` tasks.
-
-Always pass the condition as a lambda or function. A ready-made value like `name is not None` is evaluated when the mission is built, not when it runs; `If` rejects it with a `TypeError` when the mission is built.
-
-If the condition raises an exception, the `If` task fails: no branch runs and the mission continues with the next task.
-
-### Example
-
-```python
-from georg_task_manager.tasks.If import If
-from georg_task_manager.tasks.Speak import Speak
-from georg_task_manager.tasks.Listen import Listen, extract_name
-from georg_task_manager.tasks.Remember import Remember
-
-
-def get_mission():
-    ask_name = Listen()
-    name = None
-
-    def store_name(state):
-        nonlocal name
-        name = extract_name(ask_name.text)
-
-    return [
-        Speak("What's your name?"),
-        ask_name,
-        Remember(store_name),
-
-        # evaluated after Remember has run, so name is already set
-        If(lambda state: name is not None,
-           then=[Speak(lambda state: f"Nice to meet you {name}!")],
-           otherwise=[Speak("Sorry, I did not understand your name.")]),
-
-        Speak("Please follow me to the living room."),
-    ]
-```
-
-The `If` task is only supported by the default Task Manager (`task_manager`), not by the behavior tree variant (`task_manager_bt`).
-
-# Navigation with Nav2: `NavigatePose`
-
-`NavigatePose(x, y, yaw_deg)` sends a goal to Nav2 (`navigate_to_pose`) and returns `True` only
-when Nav2 reports the goal as **reached**. Nav2 plans, drives and avoids obstacles by itself.
-
-> [!IMPORTANT]
-> Nav2 has not run on the real robot yet; the robot-ready Nav2 is on branch `pkg_nav2`
-> (`packages/pkg_nav2/ROBOT_TEST.md`). First drives: joystick in hand, it overrides Nav2.
-> Stopping or killing the task manager does **not** stop Nav2 (`Ctrl+C` cancels the goal,
-> `docker stop` does not). Stop all Nav2 goals:
-> `ros2 service call /navigate_to_pose/_action/cancel_goal action_msgs/srv/CancelGoal "{}"`
-
-```python
-from georg_task_manager.tasks.NavigatePose import NavigatePose
-from georg_task_manager.tasks.priority import CRITICAL
-
-NavigatePose(1.5, 0.0, priority=CRITICAL),   # 1.5 m forward, stop the mission if not reached
-NavigatePose(1.5, 1.0, yaw_deg=90.0),        # 1 m left of that, turned 90 degrees left
-NavigatePose(0.0, 0.0, timeout_s=120.0),     # back to the start spot
-```
-
-**Coordinates** (`map` frame of SLAM):
-- `(0, 0)` = where Georg / SLAM was started; x forward, y left, `yaw_deg` counter-clockwise.
-- Goals are measured from that start spot, **not** from the previous goal. Restarting SLAM moves `(0, 0)`.
-- Current position: `state.map_pose` = `(x, y, yaw_deg)`, `None` without SLAM.
-- Places from the map YAML (`NavigateObject` / `NavigateRoom`) are not in this frame; don't mix them with `NavigatePose`.
-
-**Not reached** (no path, blocked, timeout, `Ctrl+C`): with `LOW` the next task starts where
-Georg is now. Use `CRITICAL` if the rest of the mission depends on the goal.
-
-**Run:** start the stack first (`./projectctl.bash up`), the task manager joins its network
-`georg_pib-network`. Rebuild after every mission change:
-
-```bash
-cd packages/pkg_task_manager
-docker compose build
-docker compose run --rm -e MISSION_ID=9 task_manager
-```
-
-**Test mission 9** ([missions/Nav2_Test.py](georg_task_manager/georg_task_manager/missions/Nav2_Test.py)):
-Georg says its x and y and, only after someone says "yes go", turns 90 degrees on the spot.
-Otherwise it does not move.
-
-`navigate_to_pose not available` in the log: Nav2 not running or not in the same network.
