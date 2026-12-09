@@ -1,9 +1,9 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 · P6 Schritt 5/6
-> P6.1–P6.4 fertig: Interfaces, `pkg_safety`, Tasks NavigatePlace/Detect/Locate (`bc89499`), Agent-Kern (54 Unit-Tests, Fake-LLM).
-> Nächster Schritt: P6.5 Node-Modi `set_mode`/`instruct`, params.yaml (Ollama-URL, Modell, Weltdatei), Compose (maps-Volume, host.docker.internal).
+> **Übergabe** · claude-code · 09.12.2026 · P6 Schritt 6/6
+> P6.1–P6.5 fertig (Node-Modi `6241963`, Fix „unbekannter Ort“ `27b125b`), Gate-Skript `check_agent` committet (`48c8eb6`). Rauchtest in der Sim lief (LLM → L4 → Nav2).
+> Nächster Schritt: nav2-Image fertig bauen lassen (Recorder braucht `georg_safety_msgs`), dann `packages/pkg_task_manager/check_agent.bash results/2026-12-09/p6_agent`.
 > Annahme: `qwen3:8b` ohne Thinking (mit Thinking > 10 min pro Auftrag auf der 1080 Ti).
 > Offen für Lenny: N14, N15, N18, N19.
 > Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen (nav2 ~60 min).
