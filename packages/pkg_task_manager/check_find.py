@@ -53,7 +53,9 @@ def run_find(watcher: Watcher) -> dict:
     watcher.call(SetMode, "set_mode", SetMode.Request(mode="agent"))
     since = len(watcher.statuses)
     response = watcher.call(Instruct, "instruct", Instruct.Request(text=INSTRUCTION))
-    outcome = watcher.outcome("agent", since, RUN_TIMEOUT_S) if response.accepted else None
+    # a repeated call after a lost answer finds the run already active
+    started = response.accepted or "active" in response.reason
+    outcome = watcher.outcome("agent", since, RUN_TIMEOUT_S) if started else None
     statuses = [s for s in watcher.statuses[since:] if s.mission_id == "agent"]
     memory = watcher.call(
         ListObjects, "perception/list_objects", ListObjects.Request(class_ids=["bottle"])

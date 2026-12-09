@@ -61,7 +61,8 @@ def instruct(watcher: Watcher, text: str) -> tuple[bool, int, float]:
     """
     since, start = len(watcher.statuses), time.time()
     response = watcher.call(Instruct, "instruct", Instruct.Request(text=text))
-    return response.accepted, since, start
+    # a repeated call after a lost answer finds the run already active
+    return response.accepted or "active" in response.reason, since, start
 
 
 def run_case(watcher: Watcher, name: str) -> dict:

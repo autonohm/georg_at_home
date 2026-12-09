@@ -16,6 +16,8 @@ from rclpy.qos import DurabilityPolicy, QoSProfile
 from std_msgs.msg import String
 
 SERVICE_WAIT_S = 60.0
+CALL_TIMEOUT_S = 10.0  # task manager services answer at once
+CALL_ATTEMPTS = 3
 TERMINAL = {
     MissionStatus.SUCCEEDED: "succeeded",
     MissionStatus.FAILED: "failed",
@@ -47,7 +49,10 @@ class Watcher:
             time.sleep(0.1)
 
     def call(self, srv_type: type, name: str, request: object) -> object:
-        """Calls a service of the task manager and waits for the answer.
+        """Calls a service of the task manager and waits for the answer, asking again if lost.
+
+        A new client's response channel may not be matched yet when the server answers
+        ("failed to send response (timeout)", seen in results/2026-12-10/p7_find).
 
         Args:
             srv_type: Service type.
@@ -56,13 +61,21 @@ class Watcher:
 
         Returns:
             The response.
+
+        Raises:
+            AssertionError: If the service is missing or never answers.
         """
         client = self.node.create_client(srv_type, name)
         assert client.wait_for_service(timeout_sec=SERVICE_WAIT_S), f"{name} missing"
-        future = client.call_async(request)
-        while not future.done():
-            time.sleep(0.05)
-        return future.result()
+        for _ in range(CALL_ATTEMPTS):
+            future = client.call_async(request)
+            end = time.time() + CALL_TIMEOUT_S
+            while not future.done() and time.time() < end:
+                time.sleep(0.05)
+            if future.done():
+                return future.result()
+            client.remove_pending_request(future)
+        raise AssertionError(f"{name}: no answer after {CALL_ATTEMPTS} attempts")
 
     def outcome(self, mission_id: str, since: int, timeout_s: float) -> str | None:
         """Waits for the end of a mission.
