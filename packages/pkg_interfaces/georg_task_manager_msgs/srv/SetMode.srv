@@ -1,4 +1,5 @@
-# Operating mode (plan P6): mission (default after start), llm, llm_approval
+# Operating mode of the task manager: "missions" (default after start) or "agent" (RAI).
+# Refused while a mission or an agent run is active.
 string mode
 ---
 bool accepted

@@ -1,7 +1,7 @@
-# Instruction or feedback of the operator for the LLM planner (LLM modes only).
-# Idle: starts an LLM run with this text as goal. Running: passed to the next decision.
+# Task in natural language for the RAI agent (mode "agent" only), e.g. "Drive to the table".
+# Starts an agent run; follow it on mission_status (mission_id "agent"), stop it with
+# cancel_mission.
 string text
 ---
 bool accepted
 string reason
-string burr_app_id

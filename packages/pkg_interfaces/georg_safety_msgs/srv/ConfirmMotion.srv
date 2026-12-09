@@ -1,0 +1,7 @@
+# Ask L4 (pkg_safety) before Georg moves. The brain sends one request per motion.
+string requester                # e.g. "agent", "missions"
+string description              # what will move, e.g. "drive to Esstisch"
+geometry_msgs/PoseStamped goal  # target pose; empty frame_id if there is none
+---
+bool approved
+string reason
