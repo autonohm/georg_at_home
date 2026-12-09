@@ -16,7 +16,7 @@ from pathlib import Path
 import rclpy
 from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import PoseStamped
-from georg_gesture_msgs.action import PibPose
+from georg_gesture_msgs.action import PibFaceFollowInterface, PibPose
 from georg_perception_msgs.action import LocateObject
 from georg_perception_msgs.srv import Detect
 from georg_speech_msgs.action import Listen, Speak
@@ -43,6 +43,7 @@ class Probe(BasicNavigator):
         self.speak = ActionClient(self, Speak, "speech/speak")
         self.listen = ActionClient(self, Listen, "audio/listen")
         self.pose = ActionClient(self, PibPose, "pib/pose")
+        self.face_follow = ActionClient(self, PibFaceFollowInterface, "face_follow_interface")
         self.locate = ActionClient(self, LocateObject, "perception/locate_object")
         self.detect = self.create_client(Detect, "perception/detect")
 
@@ -122,6 +123,12 @@ def _check_pose_cancel(node: Probe) -> tuple[bool, str]:
     return status == "CANCELED", status
 
 
+def _check_face_follow_cancel(node: Probe) -> tuple[bool, str]:
+    goal = PibFaceFollowInterface.Goal(use_yunet=False)
+    status, _ = run_goal(node, node.face_follow, goal, cancel_after_s=CANCEL_AFTER_S)
+    return status == "CANCELED", status
+
+
 def _check_drive_to_view(node: Probe) -> tuple[bool, str]:
     target = PoseStamped()
     target.header.frame_id = "map"
@@ -167,6 +174,7 @@ def _check_locate_cancel(node: Probe) -> tuple[bool, str]:
 
 CHECKS = (
     _check_speak, _check_listen, _check_listen_cancel, _check_pose, _check_pose_cancel,
+    _check_face_follow_cancel,
     _check_drive_to_view, _check_detect, _check_locate, _check_locate_missing, _check_locate_cancel,
 )  # fmt: skip
 

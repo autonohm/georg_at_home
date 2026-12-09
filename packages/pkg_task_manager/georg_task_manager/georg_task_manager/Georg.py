@@ -127,7 +127,7 @@ class Georg:
         self.face_follow_client = ActionClient(
             node,
             PibFaceFollowInterface,
-            "pib_facefollow_interface"
+            "face_follow_interface"  # name of pib_facefollow_server (G1)
         )
 
 

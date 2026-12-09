@@ -1,11 +1,11 @@
-"""Starts the gesture server, moved 1:1 from pkg_task_manager/config/task_manager.launch.py."""
+"""Starts the gesture and face follow action servers (both idle until a goal arrives)."""
 
 from launch.launch_description import LaunchDescription
 from launch_ros.actions import Node
 
 
 def generate_launch_description() -> LaunchDescription:
-    """Creates the gesture action server.
+    """Creates the gesture and face follow action servers.
 
     Returns:
         The launch description.
@@ -16,6 +16,11 @@ def generate_launch_description() -> LaunchDescription:
                 package="pib_gestures_action",
                 executable="pib_gestures_server.py",
                 name="pib_gestures_server",
+                output="screen",
+            ),
+            Node(
+                package="pib_facefollow_action",
+                executable="pib_facefollow_server.py",
                 output="screen",
             ),
         ]
