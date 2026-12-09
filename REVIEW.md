@@ -1,32 +1,39 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 09:45 · P2
-> E7: Docker Desktop um 09:34 hart beendet (Build `after_e6_retry`, exit 1, `EOF` von BuildKit). Mit `docker.exe desktop start` aus WSL neu gestartet.
-> Läuft: einzelner Build der fehlenden Images `slam` und `nav2` (`COMPOSE_BAKE=false docker compose … --profile sim build slam`, dann `nav2`). Die übrigen Images sind aktuell, Paketcode seit 01:20 unverändert.
-> Nächster Schritt: `packages/pkg_sim/check_tour.bash results/2026-12-09/p2_arena_tour`, bei Erfolg Tag `rai-p2`.
-> Hinweis P2-Lauf: Nav2 liest `odom/lidar` nur in `bt_navigator` und `velocity_smoother` (OPEN_LOOP), die Sim liefert `/odom`. Bei Fehlern zuerst hier prüfen.
-> P3: `origin/pkg_nav2_snaens` (`1eea9ca`, 03.12.) ist neuer als `origin/pkg_nav2` (`0dd8e26`), als Quelle prüfen.
+> **Übergabe** · claude-code · 09.12.2026 12:20 · P2 fertig → P3
+> P2-Gate grün: `results/2026-12-09/p2_arena_tour_2` (5/5 Orte, JSON + MCAP). Fix `e1bee2e` (slam `transform_timeout` 0.5). Tag `rai-p2` gesetzt (nur lokal, wie `rai-p1`).
+> Nächster Schritt: P3 – Branches sichten (`origin/pkg_nav2_snaens` `1eea9ca` ist neuer als `origin/pkg_nav2` `0dd8e26`), dann writing-plans für P3.
+> Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
 
-## P2 Simulation reinholen (in Arbeit, codex und claude-code)
+## P2 Simulation reinholen (fertig, Tag `rai-p2`, codex und claude-code)
 
-**Review der codex-Commits `326ba22..7eb6cac` (claude-code, 09.12.)**
-- pre-commit über alle seit `rai-p1` geänderten Python-Dateien und READMEs grün. `georg_sim`-Unit-Tests im Image `sim`: 16 grün.
-- Befund: Image `sim` war älter als `7eb6cac` (Launch-Datei fehlte). Nach Neubau startet `georg_sim.launch.py`: `/clock`, `/odom` (50 Hz), `/scan`, `lidar1/2`, `/sim/*`. Kamera wartet auf TF aus `urdf`, wie vorgesehen.
-- Befund behoben (`1af1df9`): `sim2d_node` und `camera_node` lasen `GEORG_MAP_DIR` aus der Umgebung (`AGENTS.md` §3). Jetzt nur noch Parameter `map_file`.
-- Befund: uncommittete Compose-/projectctl-Arbeit geprüft (`projectctl config sim|mock|real`). Sim-Domäne 30, `real` auf dem PC verweigert. Als `27c7d74` committet.
-- Schritt (claude-code): `pkg_slam/config/slam.launch.py` startet rf2o nur ohne `sim_mode` – der Simulator liefert `odom → base_footprint` selbst (wie Burrs `slam_sim.launch.py`). Datei dabei auf Standard gebracht, zwei schon auskommentierte statische TF-Nodes entfernt.
-- Gate-Skript `packages/pkg_sim/check_tour.bash`: Profil `sim`, Tour Eingang → Esstisch → Sofa → Schreibtisch → Bett, Endfehler aus `sim/ground_truth` < 0,3 m, MCAP aus Container `recorder`. Noch nicht gelaufen (E5).
-- Abweichung: „29 Tests grün" zählte das ungetrackte `pkg_sim/test/test_arena.py` mit (E4).
+**Was**
+- Aus `origin/pkg_task_manager_burr` (`0198812`): `georg_sim_msgs` (`326ba22`), `pkg_sim`, `pkg_pib_model`, Welten Arena/Arena_AtHome/Nav_Test/Wohnung (`1b3b78c`). Beide Pakete auf Standard gebracht (codex).
+- `projectctl` mit Profilen `mock|sim|real` (`27c7d74`): Sim-Domäne 30, `real` auf dem PC verweigert, `use_sim_time` über `GEORG_SIM_MODE`.
+- `pkg_slam/config/slam.launch.py`: rf2o nur ohne `sim_mode`, die Sim liefert `odom → base_footprint` selbst (`a2b9d3a`).
+- `sim2d_node`/`camera_node` lesen die Karte nur noch über Parameter `map_file`, nicht mehr aus `GEORG_MAP_DIR` (`1af1df9`).
+- `slam_toolbox.yaml`: `transform_timeout` 0.2 → 0.5 (`e1bee2e`).
+- Gate-Skript `packages/pkg_sim/check_tour.bash` + `check_tour.py`.
 
+**Warum**
+- Sim-Zeit: Sim publiziert `/clock`, alle Stack-Nodes `use_sim_time` → gleiche Zeitquelle wie später Isaac Sim.
+- `transform_timeout`: 0.2 lassen / Tour-Skript wiederholen lassen / 0.5 → 0.5. Lauf 1 brach Ziel 1 ab: slam_toolbox stockte 0,34 s, `map→odom` war nur 0,2 s vordatiert, der Controller fragte dahinter („extrapolation into the future"). Folge: Kartenkorrekturen wirken bis zu 0,5 s später im TF, AMCL nutzt 1,0. Betrifft auch den Roboter.
 
-- Übernahme aus `origin/pkg_task_manager_burr` (`0198812`): `georg_sim_msgs` (`326ba22`), Arena, Arena_AtHome, Nav_Test und Wohnung mit Visuals und Meshes (`1b3b78c`).
-- Beweis: `docker build --build-context interfaces=packages/pkg_interfaces -t georg-ros:jazzy packages/docker_base_image` grün. `docker run --rm --network none -e ROS_DOMAIN_ID=42 georg-ros:jazzy ros2 interface show georg_sim_msgs/action/ResetSim` zeigt die installierte Action. YAML und XML geparst, Meshes vorhanden.
-- Tests im Prüfcheckout mit Python 3.12 und MuJoCo 3.16.0: 29 grün, 1 übersprungen (konvertiertes Robotermodell für `PIB_MODEL_DIR` fehlt). Unit-Tests, keine Stack-Simulation.
-- Modell: `docker build -t pib_model packages/pkg_pib_model`; `docker run --rm --network none -e ROS_DOMAIN_ID=42 -e PIB_MODEL_DIR=/ws/install/pib_model/share/pib_model/model pib_model python3 -m pytest -q /ws/pib_model/pib_model/test_core.py` (7 grün, codex).
-- E3 beim ursprünglichen Import: Im Prüfcheckout ist Ruff nach Autoformatierung grün. Pylint meldet für Produktionscode 7,53–9,11 und für Tests 8,91–9,45. Es fehlen insbesondere Docstrings und Parametertypen. Sieben Dateien überschreiten das Zeilenlimit. Beide READMEs brauchen Pflichtabschnitte, Owner und Klassendiagramm. Details in `results/2026-12-08/p2_source_check_round2.log`.
-- Nach der Übernahme: bestehende Drive-Kette mit `sim_mode` und ROS-Sim-Zeit anbinden. Burr-Compose-Profile auf den Stack zuschneiden, gemeinsame Bridge und explizite ROS-Domänen verwenden.
-- Offen: Headless-Tour in WSL2 mit fünf Orten in Arena, Ergebnis-JSON und MCAP. P2 ist erst nach diesem Lauf abschließbar.
+**Beweis**
+- Gate: `packages/pkg_sim/check_tour.bash results/2026-12-09/p2_arena_tour_2` → `p2_arena_tour.json` `ok: true`, 5/5 Orte, End-Fehler 0,04–0,25 m (Grenze 0,3). MCAP `results/2026-12-09/p2_arena_tour_2/p2_arena_tour.mcap`, Container-Logs daneben.
+- Fehlerlauf (vor Fix): `results/2026-12-09/p2_arena_tour/` (Eingang FAILED). TF-Abstand `map→odom` Stempel − Empfang: vorher min −0,13 s, nachher min 0,27 s, keine Lücke > 0,1 s.
+- Unit-Tests: `georg_sim` 16 grün (Image `sim`, Repo gemountet), `pib_model` 7 grün. pre-commit über alle seit `rai-p1` geänderten Dateien grün.
+- Abweichung DoD: READMEs `pkg_drive`, `pkg_slam`, `pkg_nav2` noch nicht nach Vorlage (N1). Dort nur Config/Compose/Launch geändert.
+
+**Lenny prüft**
+- `git log --oneline rai-p1..rai-p2`
+- `cat results/2026-12-09/p2_arena_tour_2/p2_arena_tour.json`
+- MCAP in Lichtblick: `/tf`, `/plan`, `/map`, `/sim/ground_truth`
+- `./projectctl.bash up sim` und `./projectctl.bash down sim`
+
+**Am Roboter testen:** `transform_timeout: 0.5` mit `slam_toolbox` am Georg: Navigation nach Stillstand ohne „extrapolation into the future" im `nav2`-Log.
+**Rückgängig:** `git revert --no-commit rai-p1..rai-p2`.
 
 ## P1 Standards einziehen (fertig, Tag `rai-p1`, claude-code und codex)
 
@@ -58,7 +65,7 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | ID | Punkt | Status |
 |---|---|---|
 | E1 | Docker Desktop auf dem Entwicklungs-Mac antwortete nicht (nicht neu gestartet) | info – Lenny bei Bedarf |
-| E2 | Container auf dem Windows-PC noch nie gebaut/gestartet | offen – P2 |
+| E2 | Container auf dem Windows-PC noch nie gebaut/gestartet | erledigt 09.12. – Profil `sim` gebaut und gelaufen |
 | T1 | `Gesture` setzt Goal-Felder `gesture`, `camera_vector`, die `PibGesturesInterface` nicht hat → AttributeError | offen – P4 |
 | T2 | `Listening` nutzt auskommentierten `Listen`-Import → NameError | offen – P5 (entfällt) |
 | T3 | `FaceTracking`: `If(... find("yes") is not None)` immer wahr | offen – P5 |
@@ -73,6 +80,9 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | E6 | Build Profil `sim` am 09.12. wegen Speichermangel gestoppt. Lenny hat WSL auf 24 GB RAM + 16 GB Swap erhöht | erledigt 09.12. |
 | E7 | Docker Desktop (Windows-Backend) wurde am 09.12. zweimal beim Bauen hart beendet (09:17, 09:34), ohne OOM oder Fehler in `log/host` und `log/vm/init.log`. Neustart per `docker.exe desktop start` aus WSL hat geholfen. Danach nur fehlende Images einzeln gebaut (`COMPOSE_BAKE=false`). Lenny: Windows-Ereignisanzeige prüfen, falls es wieder passiert | beobachten – P2 |
 | S2 | `pib-audio/src/datatypes` = zweites Paket `datatypes` (Konflikt mit pib-backend) | offen – P5 (entfällt) |
+| N1 | READMEs `pkg_drive`, `pkg_slam`, `pkg_nav2` nicht nach Vorlage. Owner fehlt (nur `pkg_drive/package.xml` nennt Sam). Lenny: Owner festlegen, dann umstellen; `pkg_nav2` erst nach Übernahme in P3 | offen – P3 |
+| N2 | Arena-Tour: Georg bleibt vor dem Esstisch hängen, Recovery löst es (`Failed to make progress`, Fahrt 56 s bzw. 103 s) | offen – P9 Tuning |
+| N3 | `nav2_params.yaml` nutzt `odom/lidar` (`bt_navigator`, `velocity_smoother` OPEN_LOOP), in der Sim gibt es nur `/odom`. Ungefährlich, aber falsch | offen – P3 |
 
 ## Inventar (Stand `f94bc5d`, gekürzt)
 
