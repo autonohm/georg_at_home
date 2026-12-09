@@ -1,0 +1,15 @@
+pib_bridge:
+  ros__parameters:
+    backend_domain_id: 0          # ROS domain of pib-backend; launch argument (required) overrides it
+    doorbell_topic: ""            # std_msgs/Bool in the pib-backend domain; "" = no doorbell
+    default_gender: "M1"          # voice of pib-backend
+    default_language: "de"
+    say_join: true                # wait until spoken; false only without a loudspeaker (audio_player blocks)
+    say_timeout_s: 60.0
+    listen_silent_after_s: 1.0    # pause after speech that ends the recording [s]
+    stt_engine: "local_whisper"   # speech-to-text engine of pib-backend
+    # robot only (stack and pib-backend share a domain): action pib/pose
+    poses_file: "/config/pib_poses.yaml"    # mounted from pkg_pib_model/pib_model/config
+    limits_file: "/config/pib_limits.yaml"
+    pose_enable: false            # false = dry run, nothing goes to the servos
+    pose_speed_rad_s: 1.0         # assumed joint speed for the wait between pose steps

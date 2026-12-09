@@ -1,40 +1,36 @@
-# Bridge to pib-backend. Optional: GEORG_WITH_PIB_BACKEND=1 ./projectctl.bash up sim|real
+# Bridge to pib-backend (speech; poses on the robot). Optional: needs pib-backend running,
+# started with the profile pib, e.g. ./projectctl.bash run sim --profile pib ...
+name: georg
+
 services:
   pib_bridge:
-    image: pib_bridge
-    environment:
-      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
-      # domain of pib-backend (its containers use the default 0)
-      - PIB_BACKEND_DOMAIN_ID=${PIB_BACKEND_DOMAIN_ID:-0}
-      # optional std_msgs/Bool topic for the doorbell (pib-backend has none)
-      - PIB_DOORBELL_TOPIC=${PIB_DOORBELL_TOPIC:-}
-      # false: do not wait until spoken (machine without loudspeaker, see docs Q37)
-      - PIB_SAY_JOIN=${PIB_SAY_JOIN:-true}
-      # pib/pose on the robot: dry run unless 1 (then poses go to the real servos)
-      - PIB_POSE_ENABLE=${PIB_POSE_ENABLE:-0}
     profiles: [pib]
+    image: pib_bridge
+    container_name: pib_bridge
     build:
       context: .
       dockerfile: ./Dockerfile
     networks:
       - pib-network
+    environment:
+      # explicit on purpose: 0 = real robot only (AGENTS.md section 9)
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
     volumes:
       # named poses and joint limits (shared with the fake motors of pkg_pib_model)
-      - ../pkg_pib_model/config:/config:ro
-    restart: unless-stopped
+      - ../pkg_pib_model/pib_model/config:/config:ro
     init: true
-    healthcheck:
-      test: ["CMD-SHELL", ". /opt/ros/jazzy/setup.sh && . /ws/install/setup.sh && ros2 node list | grep -qx /pib_bridge"]
-      interval: 30s
-      timeout: 20s
-      retries: 3
-      start_period: 60s
-    command: ros2 run pib_bridge pib_bridge
+    stop_signal: SIGINT
+    stop_grace_period: 5s
+    # from .env: PIB_BACKEND_DOMAIN_ID explicit like ROS_DOMAIN_ID (0 = pib-backend on the
+    # robot only); PIB_SAY_JOIN=false only without loudspeaker; PIB_POSE_ENABLE=true sends
+    # poses to the real servos (robot only)
+    command: >
+      ros2 launch pib_bridge pib_bridge.launch.py
+      backend_domain_id:=${PIB_BACKEND_DOMAIN_ID:?set PIB_BACKEND_DOMAIN_ID}
+      say_join:=${PIB_SAY_JOIN:-true} pose_enable:=${PIB_POSE_ENABLE:-false}
 
 networks:
-  # Shared with pib-backend and Cerebra (same fixed name): ROS 2 nodes can always reach each
-  # other on the network, the ROS domain alone separates them (real = 0 like pib-backend,
-  # mock/sim/mcap = 30). See docs/DECISIONS.md "One network, domains separate".
+  # shared with pib-backend: the ROS domain alone separates sim (30) from the robot (0)
   pib-network:
     name: pib-network
     driver: bridge

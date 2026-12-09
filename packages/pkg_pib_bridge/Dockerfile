@@ -8,10 +8,10 @@ WORKDIR /ws
 ENV REBUILD=1
 
 # georg_speech_msgs and pib-backend's datatypes come from the base image
-COPY ./pib_bridge_pkg /ws/pib_bridge_pkg
+COPY ./pib_bridge /ws/pib_bridge
 
-RUN apt-get update && \
-    rosdep install --from-paths . --ignore-src -r -y && \
+RUN source /ws/install/setup.bash && apt-get update && \
+    rosdep install --from-paths pib_bridge --ignore-src -r -y && \
     rm -rf /var/lib/apt/lists/*
 
 RUN source /ws/install/setup.bash && colcon build --packages-select pib_bridge
