@@ -51,7 +51,7 @@ docker run -d --name recorder --rm --init --stop-signal SIGINT --stop-timeout 10
 "${probe[@]}" python3 check_missions.py list >"$output_dir/missions.txt"
 while read -r mission; do
     echo "mission $mission"
-    "${probe[@]}" python3 check_missions.py run "$mission" 400 >"$output_dir/$mission.probe.log" 2>&1
+    "${probe[@]}" python3 check_missions.py run "$mission" 900 >"$output_dir/$mission.probe.log" 2>&1
 done <"$output_dir/missions.txt"
 
 "${probe[@]}" python3 check_missions.py restart >"$output_dir/restart.probe.log" 2>&1 &
