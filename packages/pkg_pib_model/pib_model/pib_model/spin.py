@@ -11,11 +11,13 @@ def spin_node(node_type: type[Node]) -> None:
     Args:
         node_type: Node class to instantiate without arguments.
     """
-    with rclpy.init():
-        node = node_type()
-        try:
-            rclpy.spin(node)
-        except (KeyboardInterrupt, ExternalShutdownException):
-            pass
-        finally:
-            node.destroy_node()
+    # rclpy.init() is no context manager in Jazzy (returns None)
+    rclpy.init()
+    node = node_type()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
