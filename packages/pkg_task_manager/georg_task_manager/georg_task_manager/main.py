@@ -18,7 +18,7 @@ from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.signals import SignalHandlerOptions
 from std_msgs.msg import Bool
 
-from .georg import Georg
+from .georg import connect
 from .mission_selector import MISSIONS, build_mission
 from .task_manager import Outcome, Progress, TaskManager
 
@@ -38,7 +38,7 @@ class TaskManagerNode(Node):
     def __init__(self) -> None:
         """Creates Georg's interfaces, the mission loop, services, status and heartbeat."""
         super().__init__("task_manager")
-        self.robot = Georg(self)
+        self.robot = connect(self)
         self.manager = TaskManager(
             self.robot, self.robot.state, self.on_progress, self.get_logger().info
         )
@@ -111,7 +111,6 @@ class TaskManagerNode(Node):
         """Lists the missions that can be started.
 
         Args:
-            _request: Empty request.
             response: Response to fill.
 
         Returns:

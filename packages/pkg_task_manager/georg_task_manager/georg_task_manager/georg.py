@@ -1,9 +1,13 @@
 """Georg's ROS interfaces for the mission tasks: speech, gestures, navigation, vision, pose.
 
 - Georg: action and service clients the tasks use, plus the shared mission state
+- connect: creates them on the task manager node
+- PoseTracker: keeps map pose (TF) and odometry in the mission state
 """
 
 import math
+from dataclasses import dataclass
+from typing import Any
 
 from datatypes.srv import StartModel, StopModel
 from georg_gesture_msgs.action import PibFaceFollowInterface, PibGesturesInterface
@@ -21,29 +25,33 @@ MAP_POSE_PERIOD_S = 0.2
 QUEUE_SIZE = 10
 
 
+@dataclass(frozen=True)
 class Georg:
     """Clients for Georg's capabilities; tasks reach them as robot.<name>."""
 
-    def __init__(self, node: Node) -> None:
-        """Creates the clients on the task manager node.
+    node: Node
+    state: RobotState
+    speak_client: ActionClient  # pkg_pib_bridge
+    listen_client: ActionClient  # pkg_pib_bridge
+    greet_action_client: ActionClient  # pkg_gestures
+    face_follow_client: ActionClient  # pkg_gestures
+    nav2_action_client: ActionClient  # pkg_nav2
+    start_model_client: Any  # pib-backend camera models
+    stop_model_client: Any
+    pose_tracker: "PoseTracker"
+
+
+class PoseTracker:
+    """Writes state.map_pose (TF map -> base_footprint) and the odometry pose."""
+
+    def __init__(self, node: Node, state: RobotState) -> None:
+        """Subscribes to TF and odom.
 
         Args:
-            node: Task manager node that owns the clients.
+            node: Node that owns the subscriptions.
+            state: Mission state to write.
         """
-        self.node = node
-        self.state = RobotState()
-        self.speak_client = ActionClient(node, Speak, "speech/speak")
-        self.listen_client = ActionClient(node, Listen, "audio/listen")
-        self.greet_action_client = ActionClient(
-            node, PibGesturesInterface, "pib_gestures_interface"
-        )
-        self.face_follow_client = ActionClient(
-            node, PibFaceFollowInterface, "face_follow_interface"
-        )
-        self.nav2_action_client = ActionClient(node, NavigateToPose, "navigate_to_pose")
-        # pib-backend's object detection models (absolute: pib-backend's names)
-        self.start_model_client = node.create_client(StartModel, "/start_model")
-        self.stop_model_client = node.create_client(StopModel, "/stop_model")
+        self.state = state
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, node)
         node.create_timer(MAP_POSE_PERIOD_S, self.on_map_pose_timer)
@@ -69,3 +77,28 @@ class Georg:
         """
         self.state.current_position = (msg.pose.pose.position.x, msg.pose.pose.position.y)
         self.state.current_orientation = msg.pose.pose.orientation
+
+
+def connect(node: Node) -> Georg:
+    """Creates Georg's clients on the task manager node.
+
+    Args:
+        node: Task manager node that owns the clients.
+
+    Returns:
+        The interfaces with a fresh mission state.
+    """
+    state = RobotState()
+    return Georg(
+        node=node,
+        state=state,
+        speak_client=ActionClient(node, Speak, "speech/speak"),
+        listen_client=ActionClient(node, Listen, "audio/listen"),
+        greet_action_client=ActionClient(node, PibGesturesInterface, "pib_gestures_interface"),
+        face_follow_client=ActionClient(node, PibFaceFollowInterface, "face_follow_interface"),
+        nav2_action_client=ActionClient(node, NavigateToPose, "navigate_to_pose"),
+        # absolute: pib-backend's names
+        start_model_client=node.create_client(StartModel, "/start_model"),
+        stop_model_client=node.create_client(StopModel, "/stop_model"),
+        pose_tracker=PoseTracker(node, state),
+    )
