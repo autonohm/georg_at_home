@@ -156,7 +156,7 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | N1 | READMEs `pkg_drive`, `pkg_slam`, `pkg_nav2`, `pkg_task_manager` nicht nach Vorlage. Owner fehlt (nur `pkg_drive/package.xml` nennt Sam). Lenny: Owner festlegen, dann umstellen; `pkg_nav2` erst nach Übernahme in P3 | offen – P3 |
 | N2 | Arena-Tour: Georg bleibt vor dem Esstisch hängen, Recovery löst es (`Failed to make progress`, Fahrt 56 s bzw. 103 s) | offen – P9 Tuning |
 | N3 | `nav2_params.yaml` nutzt `odom/lidar` (`bt_navigator`, `velocity_smoother` OPEN_LOOP), in der Sim gibt es nur `/odom`. Ungefährlich, aber falsch | offen – P3 |
-| N4 | Nav2-Bringup bricht selten ab: `lifecycle_manager` bekommt kein `planner_server/get_state` (1 von ~7 Starts, unter Last). `navigation_launch.py` reicht keine Parameter an den Manager | beobachten – P9 |
+| N4 | Nav2-Bringup bricht selten ab: `lifecycle_manager` bekommt kein `planner_server/get_state` (1 von ~7 Starts, unter Last). `navigation_launch.py` reicht keine Parameter an den Manager. 2. Fall P5 (`results/2026-12-09/p5_missions_4`): `local_costmap` bekommt `base_link→odom` nicht rechtzeitig, Bringup abgebrochen; Gates warten jetzt höchstens 300 s | beobachten – P9 |
 | N5 | `/cmd_vel` (best effort, twist_limiter) fehlte in einer MCAP komplett (`p3_safety_4`), in anderen nicht. Gate nutzt deshalb `sim/ground_truth` | offen – P8 |
 | N6 | Tote Datei `pkg_nav2/config/navigation.launch.py` (startet nichts) | info – Owner entscheidet |
 | N7 | Alt-Dateien in `pkg_task_manager` (Gesten-/FaceFollow-Server, `tasks/*`, `Georg.py`) Pylint 0–8. Bei P4.1 nur die Importzeile geändert, Commit `c674fcb` ohne Hook | offen – P5 portiert |

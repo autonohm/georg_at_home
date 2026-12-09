@@ -65,7 +65,8 @@ docker run -d --name recorder --rm --init --stop-signal SIGINT --stop-timeout 10
     ros2 bag record -s mcap -o /proof/bag --topics /tf /tf_static /odom /sim/ground_truth \
     /cmd_vel /cmd_vel/limiter /cmd_vel/nav /vel_locks/task_manager /plan \
     /navigate_to_pose/_action/status >/dev/null
-"${probe[@]}" wait-nav2 >"$output_dir/wait_nav2.log" 2>&1
+# Nav2 bringup sometimes aborts when TF comes late (REVIEW N4); do not wait forever
+timeout 300 "${probe[@]}" wait-nav2 >"$output_dir/wait_nav2.log" 2>&1
 
 scenario docker_stop stop
 scenario docker_pause pause

@@ -46,7 +46,8 @@ docker run -d --name recorder --rm --init --stop-signal SIGINT --stop-timeout 10
     /cmd_vel /cmd_vel/nav /vel_locks/task_manager /plan /mission_status \
     /navigate_to_pose/_action/status /speech/speak/_action/status \
     /audio/listen/_action/status >/dev/null
-"${probe[@]}" python3 check_safety.py wait-nav2 >"$output_dir/wait_nav2.log" 2>&1
+# Nav2 bringup sometimes aborts when TF comes late (REVIEW N4); do not wait forever
+timeout 300 "${probe[@]}" python3 check_safety.py wait-nav2 >"$output_dir/wait_nav2.log" 2>&1
 
 # first, while Georg is still at the start: safety_test has a long way to the desk
 "${probe[@]}" python3 check_missions.py restart >"$output_dir/restart.probe.log" 2>&1 &
