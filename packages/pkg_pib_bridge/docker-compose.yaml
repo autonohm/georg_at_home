@@ -1,10 +1,10 @@
-# Bridge to pib-backend (speech; poses on the robot). Optional: needs pib-backend running,
-# started with the profile pib, e.g. ./projectctl.bash run sim --profile pib ...
+# Bridge to pib-backend (speech; poses on the robot). In sim pkg_sim's fake_pib_backend
+# answers in domain PIB_BACKEND_DOMAIN_ID (set by projectctl: sim domain + 1, real 0).
 name: georg
 
 services:
   pib_bridge:
-    profiles: [pib]
+    profiles: [sim, real]
     image: pib_bridge
     container_name: pib_bridge
     build:
@@ -21,9 +21,8 @@ services:
     init: true
     stop_signal: SIGINT
     stop_grace_period: 5s
-    # from .env: PIB_BACKEND_DOMAIN_ID explicit like ROS_DOMAIN_ID (0 = pib-backend on the
-    # robot only); PIB_SAY_JOIN=false only without loudspeaker; PIB_POSE_ENABLE=true sends
-    # poses to the real servos (robot only)
+    # PIB_BACKEND_DOMAIN_ID from projectctl like ROS_DOMAIN_ID; from .env: PIB_SAY_JOIN=false
+    # only without loudspeaker, PIB_POSE_ENABLE=true sends poses to the real servos (robot)
     command: >
       ros2 launch pib_bridge pib_bridge.launch.py
       backend_domain_id:=${PIB_BACKEND_DOMAIN_ID:?set PIB_BACKEND_DOMAIN_ID}

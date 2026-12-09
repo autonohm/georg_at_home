@@ -2,7 +2,7 @@
 
 Bridge between Georg's stack and [pib-backend](https://github.com/pib-rocks/pib-backend): speech, listening and – on the robot – named poses, with a fixed allowlist.
 
-Owner: Lenny Kossyk · Status: in progress (container tested, sim with fake pib-backend: P4)
+Owner: Lenny Kossyk · Status: sim (fake pib-backend of `pkg_sim`), robot untested
 
 ## Flow
 
@@ -83,7 +83,7 @@ One process, two ROS domains (stack `ROS_DOMAIN_ID`, pib-backend `backend_domain
 
 | Name | Type | Default | Meaning |
 |---|---|---|---|
-| `backend_domain_id` | int | 0 | ROS domain of pib-backend (`.env` `PIB_BACKEND_DOMAIN_ID`, required) |
+| `backend_domain_id` | int | 0 | ROS domain of pib-backend (set by `projectctl`: sim domain + 1, real 0) |
 | `doorbell_topic` | str | "" | `std_msgs/Bool` doorbell; empty = none |
 | `default_gender` / `default_language` | str | `M1` / `de` | voice of pib-backend |
 | `say_join` | bool | true | wait until spoken (`.env` `PIB_SAY_JOIN`) |
@@ -97,6 +97,6 @@ One process, two ROS domains (stack `ROS_DOMAIN_ID`, pib-backend `backend_domain
 ## Run
 
 ```bash
-./projectctl.bash run sim --profile pib -d pib_bridge
+./projectctl.bash up sim   # starts pib_bridge and the fake pib-backend
 cd pib_bridge && pytest pib_bridge
 ```

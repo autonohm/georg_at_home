@@ -131,23 +131,26 @@ sim_domain() {
     value=$(docker compose -f - config --environment <<< 'services: {}' |
         sed -n 's/^GEORG_SIM_DOMAIN_ID=//p')
     value=${value:-30}
-    [[ "$value" =~ ^[1-9][0-9]{0,2}$ ]] && (( value <= 232 )) ||
-        log_fatal "GEORG_SIM_DOMAIN_ID must be an integer from 1 to 232"
+    # the next domain is pib-backend's in the simulation (fake_pib_backend)
+    [[ "$value" =~ ^[1-9][0-9]{0,2}$ ]] && (( value <= 231 )) ||
+        log_fatal "GEORG_SIM_DOMAIN_ID must be an integer from 1 to 231"
     printf '%s\n' "$value"
 }
 
 docker_cmd() {
     local mode=$1
     shift
-    local domain sim_mode=false local_audio=false
+    local domain pib_domain sim_mode=false local_audio=false
     local -a files=(-f "$COMPOSE_FILE")
     domain=$(sim_domain)
+    pib_domain=$((domain + 1))
     if [[ -n "$mode" ]]; then
         check_mode "$mode"
     fi
     case "$mode" in
         real)
             domain=0
+            pib_domain=0
             local_audio=true
             files+=(-f compose.real.yaml)
             ;;
@@ -156,7 +159,7 @@ docker_cmd() {
             ;;
     esac
     GEORG_PROFILE="$mode" GEORG_SIM_MODE="$sim_mode" ROS_DOMAIN_ID="$domain" \
-        GEORG_LOCAL_AUDIO="$local_audio" \
+        PIB_BACKEND_DOMAIN_ID="$pib_domain" GEORG_LOCAL_AUDIO="$local_audio" \
         docker compose -p "$PROJECT_NAME" "${files[@]}" --profile "${mode:-*}" "$@"
 }
 
