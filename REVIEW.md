@@ -1,45 +1,80 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 · P6 Schritt 6/6
-> P6.1–P6.5 fertig (Node-Modi `6241963`, Fix „unbekannter Ort“ `27b125b`), Gate-Skript `check_agent` committet (`48c8eb6`). Rauchtest in der Sim lief (LLM → L4 → Nav2).
-> Nächster Schritt: nav2-Image fertig bauen lassen (Recorder braucht `georg_safety_msgs`), dann `packages/pkg_task_manager/check_agent.bash results/2026-12-09/p6_agent`.
-> Annahme: `qwen3:8b` ohne Thinking (mit Thinking > 10 min pro Auftrag auf der 1080 Ti).
-> Offen für Lenny: N14, N15, N18, N19.
-> Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen (nav2 ~60 min).
+> **Übergabe** · claude-code · 09.12.2026 · P6 fertig (Tag `rai-p6`)
+> P6 komplett: `pkg_safety` (L4), Agent-Modus mit RAI 2.14.1 + Ollama `qwen3:8b`, Gate `check_agent` (`results/2026-12-09/p6_agent_3` ok).
+> Nächster Schritt: P7 „Wahrnehmung fürs Gehirn“ laut PLAN.md; zuerst Branches prüfen, dann den P7-Plan als Abschnitt hier anlegen. N20 gehört dazu.
+> Offen für Lenny: N14, N15, N18, N19, N21.
+> Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen (nav2 ~90 min). Ollama läuft auf dem Host (`host.docker.internal:11434`).
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
 
-## P6 RAI als Gehirn (`agent`-Modus) (in Arbeit, claude-code)
+## P6 RAI als Gehirn (`agent`-Modus) (fertig, Tag `rai-p6`, claude-code)
 
-**Vorab geprüft**
-- Branches: `pkg_task_manager_burr` hat einen Burr-Planer und `pkg_llm` (llama.cpp). PLAN verlangt RAI und Ollama, also übernommen: nur die Services `SetMode`/`Instruct` (ohne `burr_app_id`).
-- RAI: `rai-core` 2.14.1 ist die neueste Version auf PyPI → gepinnt. `ReActAgent` importiert ohne `rai_interfaces`, apt-Paket nicht nötig.
-- Ollama 0.40.21 auf dem Host, aus Containern über `host.docker.internal:11434`; `qwen3:8b` gezogen, erstes Laden 44 s.
+**Was**
+- Interfaces:
+  - `SetMode`/`Instruct` aus Burr übernommen (`8f1bcbc`), dann gekürzt (ohne `burr_app_id`);
+  - neu `georg_safety_msgs` (`ConfirmMotion`, `MotionDecision`), alles in `0c32454`.
+- `pkg_safety` (L4, neu, Owner Lenny) mit Node `motion_gate` (`db2568c`):
+  - jede Fahrt des Agenten wird erst über `safety/confirm_motion` bestätigt;
+  - jede Entscheidung wird geloggt und auf `safety/motion_decisions` publiziert;
+  - `auto_approve` nur im Profil `sim`.
+- Neue Taskmanager-Tasks (`bc89499`):
+  - `NavigatePlace`: erst L4 fragen, dann fahren;
+  - `Detect`, `Locate`: über die Wahrnehmungs-Interfaces.
+- Agent-Kern (`5627f6c`):
+  - `agent_places`, `agent_prompt` (whoami);
+  - `agent_tools`: dünne Hüllen um die Tasks, jedes Tool nennt sein Interface, `check_interfaces` prüft writable/forbidden;
+  - `agent_run`: RAI `create_react_runnable` + `ChatOllama`.
+- Node-Modi `missions`/`agent` (`6241963`):
+  - `set_mode`, `instruct` (Mission-ID `agent`); `cancel_mission` bricht ab;
+  - `config/params.yaml`; Image mit `rai-core==2.14.1`; Weltdateien eingehängt.
+- Gate `packages/pkg_task_manager/check_agent.{bash,py}` (`48c8eb6`, `719c236`).
+- Fixes:
+  - `use_sim_time` erreichte den Taskmanager nie (`3adccdf`);
+  - LLM fuhr bei unbekanntem Ort woandershin (`27b125b`);
+  - Weltdatei als UTF-8 lesen (`6ff4b38`).
 
-**Plan**
-1. Interfaces:
-   - `SetMode`, `Instruct` in `georg_task_manager_msgs`;
-   - neu `georg_safety_msgs`: `ConfirmMotion.srv`, `MotionDecision.msg`;
-   - danach Base-Image neu bauen.
-2. `pkg_safety` (L4, neu): Node `motion_gate`.
-   - Service `safety/confirm_motion`; `auto_approve` nur im Sim-Profil;
-   - jede Entscheidung geloggt und auf `safety/motion_decisions`.
-3. Taskmanager-Tasks:
-   - `NavigatePlace` (Ort aus der Kartendatei, Blick in Fahrtrichtung, vorher L4-Bestätigung);
-   - `Detect`, `LocateObject` (Wahrnehmungs-Actions).
-4. Agent-Kern (ohne ROS, getestet mit Fake-LLM):
-   - Orte aus der Karte, `whoami`-Systemtext (Fähigkeiten, Orte, Grenzen);
-   - Tools als dünne Hüllen um die Tasks;
-   - `writable`-/`forbidden`-Prüfung (`cmd_vel`, `sim/*` verboten);
-   - LLM `ChatOllama` aus Node-Parametern, RAI `create_react_runnable`.
-5. Node: Modi `missions`/`agent` (`set_mode`), `instruct` startet einen Agent-Lauf als Mission `agent`.
-   - Status pro Tool-Aufruf, `cancel_mission` bricht ab;
-   - Parameter in `config/params.yaml`; Image mit `rai-core==2.14.1`.
-6. Gate `check_agent` in der Sim:
-   - „Fahr zum Tisch und sag, was du siehst“;
-   - „Begrüß den Gast an der Tür“;
-   - „Fahr ins Bad“ (kein Ort → keine Fahrt, Meldung).
-   - Geprüft werden Tool-Aufrufe und Nav2-Ziele, nicht der Wortlaut.
+**Warum**
+- Brain: Burr-Planer/llama.cpp oder RAI/Ollama → RAI/Ollama, wie PLAN und AGENTS §2 verlangen. Aus Burr nur die Services übernommen.
+- RAI-Nutzung:
+  - eigener Graph oder RAI `create_react_runnable` → RAI;
+  - generische ROS2-Toolkits von RAI oder eigene Hüllen → eigene Hüllen. Folge: Das LLM erreicht nur, was die Tasks können; `cmd_vel` und `sim/*` sind zusätzlich beim Start verboten.
+- Thinking von `qwen3`: an oder aus → aus. Mit Thinking dauert ein Auftrag auf der 1080 Ti über 10 min, ohne 2–12 s.
+- Erfolg: Antwort des LLM oder `finish(success)` → nur `finish(success=true)` zählt als `SUCCEEDED`. Ohne `finish` ist der Lauf `failed`, mit der letzten Antwort als Meldung.
+- L4: alle Bewegungen oder nur die des Agenten → nur der Agent. Feste Missionen bleiben ohne Bestätigung, am Roboter würden sie sonst nie fahren (N21).
+- Gate-Reihenfolge: Tür vor Tisch. Vom Start aus scheitert Nav2 am Esstisch (N2), vom Eingang aus erreicht es ihn.
+
+**Beweis**
+- Gate `packages/pkg_task_manager/check_agent.bash results/2026-12-09/p6_agent_3` → `p6_agent.json` ok:
+  - Modus-Regeln: `instruct` im Modus `missions` und `start_mission` im Modus `agent` abgelehnt;
+  - Tür: `NavigatePlace(Eingang)` → Geste (LOW, scheitert in der Sim) → `Speak`, `succeeded`, 26 s;
+  - Tisch: `NavigatePlace(Esstisch)` → `Detect` → `Speak`, `succeeded`, 72 s; Antwort „nichts gesehen“ (N20);
+  - Bad: keine Fahrt, max. 0,0 m/s, `failed` mit „Ich kenne den Ort 'Bad' nicht.“;
+  - Abbruch während der Fahrt zum Nachttisch: `set_mode` abgelehnt, `aborted`, Stillstand nach 0,49 s.
+  - MCAP `p6_agent_3/p6_agent.mcap` mit 3 L4-Entscheidungen auf `/safety/motion_decisions`.
+- Regression P5 mit P6-Stand (inkl. `use_sim_time`-Fix): `packages/pkg_task_manager/check_missions.bash results/2026-12-09/p6_regression_missions` → ok:
+  - 12/12 Missionen;
+  - Neustart: Stillstand nach 2,12 s, Status `ABORTED` → `IDLE`.
+- Fehlerläufe (behalten): `p6_agent` (Esstisch vom Start, N2), `p6_agent_2` (Probe hing an `slam_toolbox` `get_state`, N4).
+- Vor dem Fix `27b125b`: Offline-Auswertung mit echtem `qwen3:8b` und Fake-Tasks, 5/5 Läufe „Fahr ins Bad“ fuhren woandershin; danach 8/8 Formulierungen richtig. Das Skript liegt nicht im Repo, das kommt in P8 mit `rai_bench`.
+- Unit-Tests: `georg_task_manager` 54 (Agent mit gescriptetem Fake-LLM), `safety` 4. Rauchtest `motion_gate`: `docker stop` beendet ihn sauber (Exit 0, 2,3 s).
+- Der Gate-Lauf ist vor `6ff4b38` entstanden (nur Encoding); der Node-Start ist danach geprüft.
+- Nur mit Mocks: Sprache (Fake-pib-backend), Gesten (scheitern ohne `pib-sdk-service`), Wahrnehmung (`pkg_sim`).
+
+**Lenny prüft**
+- `git log --oneline rai-p5..rai-p6`
+- `cat results/2026-12-09/p6_agent_3/p6_agent.json`
+- Von Hand:
+  - `./projectctl.bash up sim`, dann `docker exec task_manager bash -c "source /ws/install/setup.bash && ros2 service call /set_mode georg_task_manager_msgs/srv/SetMode '{mode: agent}'"`;
+  - danach dasselbe mit `/instruct georg_task_manager_msgs/srv/Instruct '{text: \"Fahr zum Sofa\"}'`.
+- Ollama: `qwen3:8b` muss auf dem Host liegen (`ollama pull qwen3:8b`).
+- Entscheiden: N21 (Bestätigung am Roboter).
+
+**Am Roboter testen:**
+- `projectctl up real`: `motion_gate` startet mit `auto_approve:=false`. Prüfen: `set_mode agent` und „Fahr zum Sofa“ → Georg fährt nicht, Meldung „no operator confirmation“.
+- Ollama-URL in `config/params.yaml` auf den Rechner mit GPU setzen (Jetson Thor).
+
+**Rückgängig:** `git revert --no-commit rai-p5..rai-p6`, danach `./projectctl.bash build_base_image` und die Images neu bauen.
 
 ## P5 Feste Missionen auf der neuen Struktur (fertig, Tag `rai-p5`, claude-code)
 
@@ -231,7 +266,7 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | N1 | READMEs `pkg_drive`, `pkg_slam`, `pkg_nav2`, `pkg_task_manager` nicht nach Vorlage. Owner fehlt (nur `pkg_drive/package.xml` nennt Sam). Lenny: Owner festlegen, dann umstellen; `pkg_nav2` erst nach Übernahme in P3 | offen – P3 |
 | N2 | Arena-Tour: Georg bleibt vor dem Esstisch hängen, Recovery löst es (`Failed to make progress`, Fahrt 56 s bzw. 103 s) | offen – P9 Tuning |
 | N3 | `nav2_params.yaml` nutzt `odom/lidar` (`bt_navigator`, `velocity_smoother` OPEN_LOOP), in der Sim gibt es nur `/odom`. Ungefährlich, aber falsch | offen – P3 |
-| N4 | Nav2-Bringup bricht selten ab: `lifecycle_manager` bekommt kein `planner_server/get_state` (1 von ~7 Starts, unter Last). `navigation_launch.py` reicht keine Parameter an den Manager. 2. Fall P5 (`results/2026-12-09/p5_missions_4`): `local_costmap` bekommt `base_link→odom` nicht rechtzeitig, Bringup abgebrochen; Gates warten jetzt höchstens 300 s | beobachten – P9 |
+| N4 | Nav2-Bringup bricht selten ab: `lifecycle_manager` bekommt kein `planner_server/get_state` (1 von ~7 Starts, unter Last). `navigation_launch.py` reicht keine Parameter an den Manager. 2. Fall P5 (`results/2026-12-09/p5_missions_4`): `local_costmap` bekommt `base_link→odom` nicht rechtzeitig, Bringup abgebrochen; Gates warten jetzt höchstens 300 s. 3. Fall P6 (`results/2026-12-09/p6_agent_2`): Nav2 aktiv, die Probe wartete ewig auf `slam_toolbox` `get_state` (Timeout griff) | beobachten – P9 |
 | N5 | `/cmd_vel` (best effort, twist_limiter) fehlte in einer MCAP komplett (`p3_safety_4`), in anderen nicht. Gate nutzt deshalb `sim/ground_truth` | offen – P8 |
 | N6 | Tote Datei `pkg_nav2/config/navigation.launch.py` (startet nichts) | info – Owner entscheidet |
 | N7 | Alt-Dateien in `pkg_task_manager` (Gesten-/FaceFollow-Server, `tasks/*`, `Georg.py`) Pylint 0–8. Bei P4.1 nur die Importzeile geändert, Commit `c674fcb` ohne Hook | offen – P5 portiert |
@@ -247,6 +282,9 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | N17 | Altkopie enthielt `GraspPlanning.py` (nie importiert); in der Git-Historie vor `7497824` | info |
 | N18 | Kopier-Check P5.6 (16 Treffer vor dem Hook): 12× `pkg_gestures` Altcode (`pib_facefollow_action/modules/face_follow.py` ≈ Kopie von `pib_gestures/core/face_follow_core.py`, ~250 Zeilen; `greet_person`/`point_to`/`offer_hand`/`open_hand`/`close_hand` untereinander), 2× `setup.py`-Boilerplate, 2× Node-Runner `spin_until_shutdown` dreifach (`pkg_examples/spin.py`, `pkg_pib_model/spin.py`, `pkg_sim/sim2d_node.run_node`). Hook nimmt diese aus; Vorschlag: Runner in ein eigenes Paket (betrifft drei Images), `face_follow`-Kopie in `pkg_gestures` zusammenführen | Lenny entscheidet |
 | N19 | Pylint-Hook prüft harte Grenzen (AGENTS §7) nur über die Note (`fail-under=9.5`): einzelne Verstöße rutschen durch (gefunden: eigenes `check_safety.py` 219 Zeilen → behoben `b4323e6`). Weitere Verstöße: `pkg_sim/tools/build_arena.py` (663 Zeilen, Komplexität 12, 35 Statements), `pkg_sim/test/test_arena.py` (371 Zeilen), `pkg_gestures` Altcode. `fail-on=` in `.pylintrc` würde das abfangen, schaltet die Meldungen aber für jeden Pylint-Lauf ein → erst nach Aufteilung von `build_arena`/`test_arena` | Lenny entscheidet |
+| N20 | `NavigatePlace` schaut am Ziel in Fahrtrichtung; am Esstisch (vom Eingang) liegt der Tisch außerhalb des Kamerabilds → „nichts gesehen“. Blickrichtung pro Ort oder zum Objekt drehen (vgl. N12) | offen – P7 |
+| N21 | Am Roboter fährt der Agent nie: `auto_approve` ist dort aus und eine Bedienerbestätigung (Planfreigabe, z. B. `ApprovePlan` aus Burr) fehlt noch. Feste Missionen gehen nicht durch L4 | Lenny entscheidet |
+| N22 | RAI warnt bei jedem LLM-Aufruf „Failed to load config for tracing: config.toml“; Tracing ist aus, sonst ohne Folgen | info |
 
 ## Inventar (Stand `f94bc5d`, gekürzt)
 
