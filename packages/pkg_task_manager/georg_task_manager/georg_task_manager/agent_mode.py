@@ -55,7 +55,8 @@ class AgentMode:
             param("agent_writable", [""]).value,
             param("agent_forbidden", [""]).value,
         )
-        world = yaml.safe_load(Path(param("world_file", "/maps/Arena.yaml").value).read_text())
+        world_file = Path(param("world_file", "/maps/Arena.yaml").value)
+        world = yaml.safe_load(world_file.read_text(encoding="utf-8"))
         llm = ChatOllama(
             model=param("llm_model", "qwen3:8b").value,
             base_url=param("ollama_url", "http://host.docker.internal:11434").value,
