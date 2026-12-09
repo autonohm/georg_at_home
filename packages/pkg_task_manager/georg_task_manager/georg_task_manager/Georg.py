@@ -32,7 +32,6 @@ class Georg:
         """
         self.node = node
         self.state = RobotState()
-        self.state.map_pose = None  # (x, y, yaw_deg) in map, None while unknown
         self.speak_client = ActionClient(node, Speak, "speech/speak")
         self.listen_client = ActionClient(node, Listen, "audio/listen")
         self.greet_action_client = ActionClient(

@@ -1,100 +1,19 @@
+"""Shared state of a running mission.
+
+- RobotState: what the tasks read and write while a mission runs
+"""
+
 from dataclasses import dataclass, field
-
-
-@dataclass
-class Vector2D:
-    x: float = 0.0
-    y: float = 0.0
-
-
-@dataclass
-class Vector3D:
-    x: float = 0.0
-    y: float = 0.0
-    z: float = 0.0
+from typing import Any
 
 
 @dataclass
 class RobotState:
+    """State shared by Georg's interfaces and the tasks; tasks may add their own fields."""
 
-    
-    # System
-    
-
-    current_task: str = "Idle"
-
-    mission_running: bool = False
-    mission_finished: bool = False
-
-    emergency_stop: bool = False
-
-    
-    # Voice Status
-    
-
-    bell_recognized: bool = False
-
-    is_listening_bell: bool = False
-
-    is_greeting_guest: bool = False
-    greeted_guest_voice: bool = False
-
-    is_presenting_seat_voice: bool = False
-    presented_seat_voice: bool = False
-
-    
-    # Navigation Status
-    
-
-    searching_door: bool = False
-    reached_door: bool = False
-
-    is_searching_seat: bool = False
-    reached_seat: bool = False
-
-    moving_to_door: bool = False
-    moving_to_seat: bool = False
-
-    position_door: Vector2D = field(
-        default_factory=Vector2D
-    )
-
-    position_seat: Vector2D = field(
-        default_factory=Vector2D
-    )
-    current_position = None
-    current_orientation = None
-    
-    # Vision Status
-    
-
-    found_guest: bool = False
-
-    vector_guest: Vector3D = field(
-        default_factory=Vector3D
-    )
-
-    found_seat: bool = False
-
-    vector_seat: Vector3D = field(
-        default_factory=Vector3D
-    )
-
-    
-    # Object Identification
-    
-
-    is_identifying_guest: bool = False
-    identified_guest: bool = False
-
-    is_identifying_seat: bool = False
-    identified_seat: bool = False
-
-    
-    # Arm Status
-    
-
-    greeted_guest_arm: bool = False
-
-    is_presenting_seat_arm: bool = False
-    presented_seat_arm: bool = False
+    abort_requested: bool = False  # set by cancel_mission and on shutdown
+    map_pose: tuple[float, float, float] | None = None  # x, y [m], yaw [deg] in map; None = no SLAM
+    current_position: tuple[float, float] | None = None  # x, y [m] in odom
+    current_orientation: Any = None  # geometry_msgs/Quaternion in odom
+    scene_description: str = ""  # DescribeScene
+    scene_sentences: list[str] = field(default_factory=list)  # DescribeScene
