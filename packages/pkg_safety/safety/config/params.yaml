@@ -1,0 +1,4 @@
+motion_gate:
+  ros__parameters:
+    auto_approve: false        # true only in profile sim (launch argument); real needs a confirmation
+    allowed_frames: ["map"]    # frames a goal pose may use (REP 105)

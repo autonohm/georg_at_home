@@ -7,6 +7,7 @@ include:
   - packages/pkg_urdf/docker-compose.yaml
   - packages/pkg_pib_model/docker-compose.yaml
   - packages/pkg_pib_bridge/docker-compose.yaml
+  - packages/pkg_safety/docker-compose.yaml
   - packages/pkg_task_manager/docker-compose.yaml
   - packages/pkg_gestures/docker-compose.yaml
   - packages/pkg_face_ui/docker-compose.yaml

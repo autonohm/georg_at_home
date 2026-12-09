@@ -1,0 +1,27 @@
+# L4 safety: motion gate. Auto approval only in profile sim (GEORG_SIM_MODE from projectctl).
+name: georg
+
+services:
+  safety:
+    profiles: [sim, real]
+    image: safety
+    container_name: safety
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    networks:
+      - pib-network
+    environment:
+      # explicit on purpose: 0 = real robot only (AGENTS.md section 9)
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
+    init: true
+    stop_signal: SIGINT
+    stop_grace_period: 5s
+    command: >
+      ros2 launch safety safety.launch.py auto_approve:=${GEORG_SIM_MODE:?set GEORG_SIM_MODE}
+
+networks:
+  # shared with pib-backend: the ROS domain alone separates sim (30) from the robot (0)
+  pib-network:
+    name: pib-network
+    driver: bridge
