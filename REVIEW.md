@@ -6,7 +6,7 @@
 > Läuft: `./projectctl.bash build sim` → `results/2026-12-09/p2_build_sim_after_e6.log`.
 > Nächster Schritt: `packages/pkg_sim/check_tour.bash results/2026-12-09/p2_arena_tour`, bei Erfolg Tag `rai-p2`.
 > Bei Speichermangel: mit `COMPOSE_PARALLEL_LIMIT=1` neu bauen, nicht anhalten.
-> Hinweis für P2-Lauf: `nav2_params.yaml` liest `odom/lidar`, rf2o ist in sim aus – bei Fehlern zuerst prüfen. P3 vorbereitet: `origin/pkg_nav2` (`0dd8e26`) gelesen.
+> Hinweis für P2-Lauf: `nav2_params.yaml` liest `odom/lidar`, rf2o ist in sim aus – bei Fehlern zuerst prüfen. P3: `origin/pkg_nav2_snaens` (`1eea9ca`, 03.12.) ist neuer als `origin/pkg_nav2` (`0dd8e26`) – neue nav2_params, `twist_zero_unautorepeater`; als Quelle prüfen.
 
 ## P2 Simulation reinholen (in Arbeit, codex und claude-code)
 
