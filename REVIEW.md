@@ -1,15 +1,19 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 13:50 · P4 Schritt 3/7
-> P4.1 Interfaces und P4.2 (S1, Base-Image gepinnt: `georg_interfaces` ff54913, pib-backend ba7ea99) fertig.
-> Nächster Schritt: P4.3 `pkg_pib_bridge` aus Burr unverändert übernehmen (eigener Commit), dann auf Standard bringen (`core.py`, Parameter statt Env, < 200 Zeilen).
-> Hinweis: Nach Interface-Änderung erst `./projectctl.bash build_base_image`, dann Images bauen. Nav2-Bringup kann unter Last abbrechen (N4).
+> **Übergabe** · claude-code · 09.12.2026 14:20 · P4 Schritt 4/7
+> P4.1–P4.3 fertig (Interfaces, Pins, `pkg_pib_bridge` auf Standard, Profil `pib`).
+> Nächster Schritt: P4.4 Fake-pib-backend für die Sim (Domain 31: `/play_audio_from_speech` loggt Text, `/record_audio` liefert Skript-Antwort), `Detect`/`LocateObject` aus der Sim-Welt.
+> Hinweis: compose braucht `GEORG_PROFILE GEORG_SIM_MODE ROS_DOMAIN_ID GEORG_LOCAL_AUDIO PIB_BACKEND_DOMAIN_ID`. Nach Interface-Änderung erst `./projectctl.bash build_base_image`.
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
 
 ## P4 Schnittstellen und Fähigkeiten (in Arbeit, claude-code)
 
 **Bestand (09.12.)**: `origin/pkg_task_manager_burr` (`0198812`) hat `georg_speech_msgs` (Say, Listen), `pkg_pib_bridge` (Say/Listen → pib-backend, 320 Zeilen, liest Env), `pkg_gestures`, `georg_nav_msgs`, `georg_task_manager_msgs`, Mock-Server `mocks/mock_packages.py`. `pkg_pib_model` (schon da) bedient `PibPose` mit Fake-Motoren.
+
+**Stand**
+- P4.1 Interfaces (`df9c291`, `c674fcb`). P4.2 Base-Image gepinnt (`5dad4a0`).
+- P4.3 `pkg_pib_bridge`: Übernahme `5b42628`, Umbau `3cec3f4`. Entscheidungen: Backend-Domain Pflicht aus `.env` (`PIB_BACKEND_DOMAIN_ID`, Sim 31), damit die Sim nie Domain 0 berührt. Warten über Futures statt `sleep` (MultiThreadedExecutor, weil Execute-Callbacks auf den anderen Domain warten). Rauchtest im Container: Speak ohne Backend → ABORTED nach 3 s, `docker stop` sauber in 2,5 s.
 
 **Plan** (Verschieben und Ändern getrennt)
 1. Interfaces: `georg_speech_msgs` aus Burr (Say → `Speak`), `PibGesturesInterface` + `PibFaceFollowInterface` → `georg_gesture_msgs`, `georg_nav_msgs` → `pkg_interfaces` (bis P5), neu `georg_perception_msgs` (`Detect.srv`, `LocateObject.action`, `vision_msgs`). Taskmanager-Importe nachziehen.
