@@ -1,9 +1,9 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 13:40 · P4 Schritt 2/7
-> P4.1 fertig: `georg_speech_msgs` (Speak, Listen), `georg_perception_msgs` (Detect, LocateObject), Gesten-/FaceFollow-Actions und `georg_nav_msgs` in `pkg_interfaces`. Image `task_manager` baut, Sim-Start: Gesten-Server bietet neuen Typ an.
-> Nächster Schritt: P4.2 (S1) Base-Image pinnt `georg_interfaces` und pib-backend auf feste Commits.
+> **Übergabe** · claude-code · 09.12.2026 13:50 · P4 Schritt 3/7
+> P4.1 Interfaces und P4.2 (S1, Base-Image gepinnt: `georg_interfaces` ff54913, pib-backend ba7ea99) fertig.
+> Nächster Schritt: P4.3 `pkg_pib_bridge` aus Burr unverändert übernehmen (eigener Commit), dann auf Standard bringen (`core.py`, Parameter statt Env, < 200 Zeilen).
 > Hinweis: Nach Interface-Änderung erst `./projectctl.bash build_base_image`, dann Images bauen. Nav2-Bringup kann unter Last abbrechen (N4).
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
 
@@ -129,6 +129,7 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | N5 | `/cmd_vel` (best effort, twist_limiter) fehlte in einer MCAP komplett (`p3_safety_4`), in anderen nicht. Gate nutzt deshalb `sim/ground_truth` | offen – P8 |
 | N6 | Tote Datei `pkg_nav2/config/navigation.launch.py` (startet nichts) | info – Owner entscheidet |
 | N7 | Alt-Dateien in `pkg_task_manager` (Gesten-/FaceFollow-Server, `tasks/*`, `Georg.py`) Pylint 0–8. Bei P4.1 nur die Importzeile geändert, Commit `c674fcb` ohne Hook | offen – P5 portiert |
+| N8 | Ungepinnte `git clone` in `pkg_viz`, `pkg_urdf` (georg_description), `pkg_slam` (rf2o, laser_scan_merger), `pkg_drive` (Branch statt Commit) | offen – Owner |
 
 ## Inventar (Stand `f94bc5d`, gekürzt)
 
