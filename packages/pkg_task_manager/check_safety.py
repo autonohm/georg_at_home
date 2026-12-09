@@ -3,105 +3,26 @@
 
 - wait-nav2: block until Nav2 is active
 - measure: wait until Georg drives, record the true speed around the trigger, write <name>.json
-- brake_start_s / standstill_s: when braking began and when Georg stood still
 - report: combine the scenario files into p3_safety.json, exit code 1 if one failed
 """
 
 import argparse
 import json
-import math
 import time
 from pathlib import Path
 from typing import Callable
 
 import rclpy
+from motion_samples import Recorder, brake_start_s, speed_at, standstill_s
 from nav2_simple_commander.robot_navigator import BasicNavigator
-from nav_msgs.msg import Odometry
 
 MAX_BRAKE_START_S = 1.0
 DECELERATION_MPS2 = 0.2  # twist_limiter acceleration_limit_linear
-STANDSTILL_MPS = 0.02
-STANDSTILL_HOLD_S = 1.0
 MARGIN_S = 0.5
-SPEED_TOLERANCE_MPS = 0.005
 MIN_TRIGGER_SPEED_MPS = 0.2
 READY_SPEED_MPS = 0.25
 MOVING_TIMEOUT_S = 90.0
 RECORD_AFTER_TRIGGER_S = 8.0
-
-
-class Recorder:
-    """Collects (wall time, speed) of the true motion from the simulator."""
-
-    def __init__(self, node: rclpy.node.Node) -> None:
-        """Subscribe to the simulator's true odometry.
-
-        Args:
-            node: Node that owns the subscriptions.
-        """
-        self.truth: list[tuple[float, float]] = []
-        node.create_subscription(Odometry, "sim/ground_truth", self.on_truth, 10)
-
-    def on_truth(self, message: Odometry) -> None:
-        """Store the true planar speed.
-
-        Args:
-            message: Simulated true odometry.
-        """
-        twist = message.twist.twist
-        self.truth.append((time.time(), math.hypot(twist.linear.x, twist.linear.y)))
-
-
-def standstill_s(truth: list[tuple[float, float]], t0: float) -> float | None:
-    """Time after t0 from which the true speed stays below STANDSTILL_MPS for STANDSTILL_HOLD_S.
-
-    Args:
-        truth: (wall time in s, speed in m/s) samples.
-        t0: Trigger time in s.
-
-    Returns:
-        Seconds after t0, None if Georg never stood still long enough.
-    """
-    since = None
-    for stamp, speed in truth:
-        if stamp < t0 or speed >= STANDSTILL_MPS:
-            since = None
-            continue
-        since = stamp if since is None else since
-        if stamp - since >= STANDSTILL_HOLD_S:
-            return since - t0
-    return None
-
-
-def brake_start_s(truth: list[tuple[float, float]], t0: float, stop_s: float) -> float:
-    """Time after t0 at which the true speed last was at least its value at the trigger.
-
-    Holding the speed (e.g. twist_limiter repeating its input) counts as not braking.
-
-    Args:
-        truth: (wall time in s, true speed in m/s) samples.
-        t0: Trigger time in s.
-        stop_s: Standstill time after t0 in s.
-
-    Returns:
-        Seconds after t0 (0 if the speed fell right after the trigger).
-    """
-    at_trigger = speed_at(truth, t0)
-    held = [t for t, v in truth if t0 <= t <= t0 + stop_s and v >= at_trigger - SPEED_TOLERANCE_MPS]
-    return max(held, default=t0) - t0
-
-
-def speed_at(samples: list[tuple[float, float]], t: float) -> float:
-    """Last sampled speed at or before t.
-
-    Args:
-        samples: (wall time in s, speed in m/s) samples.
-        t: Time in s.
-
-    Returns:
-        Speed in m/s, 0 without samples.
-    """
-    return next((v for s, v in reversed(samples) if s <= t), 0.0)
 
 
 def evaluate(name: str, recorder: Recorder, t0: float) -> dict:
@@ -199,7 +120,11 @@ def _spin_until(node: rclpy.node.Node, condition: Callable[[], bool], timeout_s:
 
 
 def main() -> None:
-    """Dispatch the sub-command; report exits with code 1 if a scenario failed."""
+    """Dispatch the sub-command.
+
+    Raises:
+        SystemExit: report exits with code 1 if a scenario failed.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["wait-nav2", "measure", "report"])
     parser.add_argument("names", nargs="*")
