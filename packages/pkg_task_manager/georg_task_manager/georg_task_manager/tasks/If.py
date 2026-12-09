@@ -13,7 +13,7 @@ class If(BaseTask):
 
     Example:
         If(lambda s: s.listening_for == "DOORBELL",
-           then=[Gesture("greet_person", -1000.0, 0.0, 100.0)],
+           then=[greet_person("right")],
            otherwise=[ReturnToIdle()])
     """
 
