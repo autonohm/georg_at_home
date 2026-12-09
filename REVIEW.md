@@ -1,9 +1,10 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 · P6 Schritt 3/6
-> P5 fertig (Tag `rai-p5`). P6.1 Interfaces (`0c32454`), P6.2 `pkg_safety` Motion-Gate (`db2568c`, Unit + Rauchtest) fertig; nav2-Image baut im Hintergrund.
-> Nächster Schritt: P6.3 Taskmanager-Tasks `NavigatePlace` (mit L4-Bestätigung), `Detect`, `LocateObject`.
+> **Übergabe** · claude-code · 09.12.2026 · P6 Schritt 5/6
+> P6.1–P6.4 fertig: Interfaces, `pkg_safety`, Tasks NavigatePlace/Detect/Locate (`bc89499`), Agent-Kern (54 Unit-Tests, Fake-LLM).
+> Nächster Schritt: P6.5 Node-Modi `set_mode`/`instruct`, params.yaml (Ollama-URL, Modell, Weltdatei), Compose (maps-Volume, host.docker.internal).
+> Annahme: `qwen3:8b` ohne Thinking (mit Thinking > 10 min pro Auftrag auf der 1080 Ti).
 > Offen für Lenny: N14, N15, N18, N19.
 > Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen (nav2 ~60 min).
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
