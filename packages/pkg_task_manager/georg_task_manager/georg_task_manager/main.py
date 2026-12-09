@@ -1,6 +1,7 @@
 """Task manager node: runs one mission from the mission selector in a worker thread.
 
 - TaskManagerNode: starts the mission once, or stays idle without MISSION_ID and terminal
+- Heartbeat: publishes vel_locks/task_manager; twist_mux blocks Nav2 when it stops
 - main: entry point; Ctrl+C / SIGINT aborts the mission so running goals are cancelled
 """
 
@@ -12,10 +13,13 @@ import threading
 import rclpy
 from rclpy.node import Node
 from rclpy.signals import SignalHandlerOptions
+from std_msgs.msg import Bool
 
 from .Georg import Georg
 from .mission_selector import select_mission
 from .task_manager import TaskManager
+
+HEARTBEAT_PERIOD_S = 0.2  # twist_mux lock timeout is 0.5 s (pkg_drive)
 
 
 class TaskManagerNode(Node):
@@ -35,7 +39,13 @@ class TaskManagerNode(Node):
             self.robot, self.robot.state, self.robot.taskmanager_current_task_pub
         )
 
+        self.heartbeat_pub = self.create_publisher(Bool, "vel_locks/task_manager", 10)
+        self.create_timer(HEARTBEAT_PERIOD_S, self.on_heartbeat_timer)
         self.create_timer(0.5, self.start_once)
+
+    def on_heartbeat_timer(self) -> None:
+        """Publish an open lock; silence means the task manager is gone or hangs."""
+        self.heartbeat_pub.publish(Bool(data=False))
 
     def start_once(self) -> None:
         """Start the selected mission once; stay idle if nobody can select one."""
