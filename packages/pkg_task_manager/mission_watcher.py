@@ -30,6 +30,7 @@ class Watcher:
         """Creates one node per domain and spins both in the background."""
         self.statuses: list[MissionStatus] = []
         self.spoken: list[str] = []
+        self.spinners: list[tuple[rclpy.Context, SingleThreadedExecutor, threading.Thread]] = []
         self.node = self._spun_node(int(os.environ["ROS_DOMAIN_ID"]))
         backend = self._spun_node(int(os.environ["PIB_BACKEND_DOMAIN_ID"]))
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -82,12 +83,23 @@ class Watcher:
             time.sleep(0.2)
         return None
 
-    @staticmethod
-    def _spun_node(domain: int) -> Node:
+    def close(self) -> None:
+        """Shuts both contexts down and joins the spin threads.
+
+        Without this the threads still spin while Python exits and rclpy aborts (exit 134).
+        """
+        for context, executor, thread in self.spinners:
+            executor.shutdown()
+            thread.join(timeout=5.0)
+            context.try_shutdown()
+
+    def _spun_node(self, domain: int) -> Node:
         context = rclpy.Context()
         rclpy.init(args=[], context=context, domain_id=domain)
         node = Node(f"mission_probe_{domain}", context=context)
         executor = SingleThreadedExecutor(context=context)
         executor.add_node(node)
-        threading.Thread(target=executor.spin, daemon=True).start()
+        thread = threading.Thread(target=executor.spin, daemon=True)
+        thread.start()
+        self.spinners.append((context, executor, thread))
         return node

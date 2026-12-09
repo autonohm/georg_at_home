@@ -138,17 +138,21 @@ def main() -> None:
         (PROOF / "p5_missions.json").write_text(json.dumps(report, indent=2))
         raise SystemExit(0 if ok else 1)
     watcher = Watcher()
-    if args.command == "list":
-        print(
-            "\n".join(
-                watcher.call(ListMissions, "list_missions", ListMissions.Request()).mission_ids
+    try:
+        if args.command == "list":
+            print(
+                "\n".join(
+                    watcher.call(ListMissions, "list_missions", ListMissions.Request()).mission_ids
+                )
             )
-        )
-    elif args.command == "run":
-        result = run_mission(watcher, args.args[0], float(args.args[1]))
-        (PROOF / f"{args.args[0]}.json").write_text(json.dumps(result, indent=2))
-    else:
-        (PROOF / "restart.json").write_text(json.dumps(watch_restart(watcher), indent=2))
+        elif args.command == "run":
+            result = run_mission(watcher, args.args[0], float(args.args[1]))
+            (PROOF / f"{args.args[0]}.json").write_text(json.dumps(result, indent=2))
+        else:
+            (PROOF / "restart.json").write_text(json.dumps(watch_restart(watcher), indent=2))
+
+    finally:
+        watcher.close()
 
 
 if __name__ == "__main__":
