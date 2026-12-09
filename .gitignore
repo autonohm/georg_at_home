@@ -13,4 +13,5 @@ results/
 
 # runtime logs from task manager / gestures
 packages/pkg_task_manager/logs/
+packages/pkg_gestures/logs/
 packages/pkg_task_manager/gesture_logs/

@@ -1,0 +1,45 @@
+# Gestures and face follow, moved out of pkg_task_manager (P4). pib-sdk-service drives the real
+# pib through pib-backend's rosbridge (robot only); in sim the gestures have no motors to move.
+name: georg
+
+services:
+  pib-sdk-service:
+    container_name: pib-sdk-service
+    profiles: [real]
+    stop_signal: SIGINT
+    stop_grace_period: 5s
+    image: pib-sdk-service
+    build:
+      context: ./pib_sdk_service
+    networks:
+      - pib-network
+    environment:
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
+      - PIB_HOST=pib-backend-rosbridge-ws-1
+      - PIB_PORT=9090
+    restart: unless-stopped
+
+  gestures:
+    profiles: [sim, real]
+    container_name: gestures
+    image: gestures
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    networks:
+      - pib-network
+    volumes:
+      - ./config:/config:ro
+      - ./logs/pib_gestures:/home/pib/.local/share/pib_gestures/logs
+    environment:
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
+      - PIB_SDK_URL=http://pib-sdk-service:8000
+    init: true
+    stop_signal: SIGINT
+    stop_grace_period: 5s
+    command: ros2 launch /config/gestures.launch.py
+
+networks:
+  pib-network:
+    name: pib-network
+    driver: bridge
