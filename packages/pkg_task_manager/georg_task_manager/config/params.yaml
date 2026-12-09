@@ -1,0 +1,13 @@
+task_manager:
+  ros__parameters:
+    mode: "missions"                  # mode after start: missions (fixed missions) or agent (RAI)
+    world_file: "/maps/Arena.yaml"    # places of the agent; launch argument world_file overrides
+    ollama_url: "http://host.docker.internal:11434"   # Ollama on the host (Docker Desktop)
+    llm_model: "qwen3:8b"
+    llm_reasoning: false              # qwen3 thinking: > 10 min per instruction on a GTX 1080 Ti
+    llm_timeout_s: 120.0              # longest wait for one LLM answer [s], first load ~45 s
+    agent_max_steps: 30               # LangGraph steps per instruction (LLM calls + tool rounds)
+    # the only interfaces the agent's tools may use; checked at start
+    agent_writable: ["safety/confirm_motion", "navigate_to_pose", "speech/speak", "audio/listen",
+                     "pib_gestures_interface", "perception/detect", "perception/locate_object"]
+    agent_forbidden: ["cmd_vel", "*cmd_vel*", "sim/*", "/sim/*"]

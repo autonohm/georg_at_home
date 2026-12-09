@@ -1,6 +1,6 @@
-"""Task manager node: starts missions on request and runs them in a worker thread.
+"""Task manager node: runs fixed missions or RAI agent instructions in a worker thread.
 
-- TaskManagerNode: services start_mission, cancel_mission, list_missions; topic mission_status
+- TaskManagerNode: start/cancel/list_missions, set_mode, instruct (AgentMode); mission_status
 - Heartbeat: publishes vel_locks/task_manager; twist_mux blocks Nav2 when it stops
 - main: entry point; starts idle, SIGINT / SIGTERM stop the heartbeat and cancel running goals
 """
@@ -9,6 +9,7 @@ import asyncio
 import signal
 import threading
 import time
+from typing import Any, Callable
 
 import rclpy
 from georg_task_manager_msgs.msg import MissionStatus
@@ -18,6 +19,8 @@ from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.signals import SignalHandlerOptions
 from std_msgs.msg import Bool
 
+from .agent_mode import AgentMode
+from .agent_run import AgentRunner
 from .georg import connect
 from .mission_selector import MISSIONS, build_mission
 from .task_manager import Outcome, Progress, TaskManager
@@ -36,12 +39,13 @@ class TaskManagerNode(Node):
     """Owns Georg's interfaces and runs one mission at a time, only when asked."""
 
     def __init__(self) -> None:
-        """Creates Georg's interfaces, the mission loop, services, status and heartbeat."""
+        """Creates Georg's interfaces, mission loop, agent mode, services, status, heartbeat."""
         super().__init__("task_manager")
         self.robot = connect(self)
-        self.manager = TaskManager(
-            self.robot, self.robot.state, self.on_progress, self.get_logger().info
-        )
+        log = self.get_logger().info
+        self.manager = TaskManager(self.robot, self.robot.state, self.on_progress, log)
+        runner = AgentRunner(self.robot, self.robot.state, self.on_progress, log)
+        self.agent_mode = AgentMode(self, runner, self.is_running, self.start_run)
         self.mission_id = ""
         self.mission_thread: threading.Thread | None = None
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -68,6 +72,9 @@ class TaskManagerNode(Node):
         Returns:
             accepted, or the reason why not.
         """
+        if self.agent_mode.mode != "missions":
+            response.reason = f"mode is {self.agent_mode.mode}; call set_mode missions first"
+            return response
         if self.is_running():
             response.reason = f"mission {self.mission_id} is running"
             return response
@@ -75,12 +82,7 @@ class TaskManagerNode(Node):
         if tasks is None:
             response.reason = f"unknown mission {request.mission_id!r}"
             return response
-        self.mission_id = request.mission_id
-        self.get_logger().info(f"Starting mission {self.mission_id}")
-        self.mission_thread = threading.Thread(
-            target=asyncio.run, args=(self.manager.run(tasks),), daemon=True
-        )
-        self.mission_thread.start()
+        self.start_run(request.mission_id, asyncio.run, self.manager.run(tasks))
         response.accepted = True
         return response
 
@@ -140,6 +142,19 @@ class TaskManagerNode(Node):
         msg.stamp = self.get_clock().now().to_msg()
         self.status_pub.publish(msg)
 
+    def start_run(self, mission_id: str, target: Callable[..., Any], *args: Any) -> None:
+        """Runs a mission or an agent run in the worker thread.
+
+        Args:
+            mission_id: Id reported on mission_status.
+            target: Function the thread runs.
+            *args: Its arguments.
+        """
+        self.mission_id = mission_id
+        self.get_logger().info(f"Starting {mission_id}")
+        self.mission_thread = threading.Thread(target=target, args=args, daemon=True)
+        self.mission_thread.start()
+
     def is_running(self) -> bool:
         """Tells whether a mission thread is alive.
 
@@ -173,7 +188,7 @@ def main() -> None:
     rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     node = TaskManagerNode()
     node.publish_status(MissionStatus.IDLE, Progress("Idle", 0, 0, message="waiting for start"))
-    node.get_logger().info("Idle: waiting for start_mission")
+    node.get_logger().info(f"Idle in mode {node.agent_mode.mode}: waiting for start")
     stop = threading.Event()
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, lambda *_: stop.set())

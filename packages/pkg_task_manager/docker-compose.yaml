@@ -16,12 +16,19 @@ services:
       - pib-network
     volumes:
       - ./config:/config:ro
+      # places of the agent (world files of the sim; on the robot its own map)
+      - ../pkg_slam/maps:/maps:ro
+    # Ollama on the host for the agent mode (Docker Desktop resolves it, Linux needs this)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
 
     init: true
     working_dir: /config
-    command: ros2 launch task_manager.launch.py use_sim_time:=${GEORG_SIM_MODE:?set GEORG_SIM_MODE}
+    command: >
+      ros2 launch task_manager.launch.py use_sim_time:=${GEORG_SIM_MODE:?set GEORG_SIM_MODE}
+      world_file:=/maps/${GEORG_MAP:-Arena.yaml}
 #    command: ros2 launch task_manager.launch.py use_sim_time:=${GEORG_SIM_MODE:?set GEORG_SIM_MODE} robot_namespace:=georg
 #    command: sleep 1d
 

@@ -1,5 +1,7 @@
 """Install rules of the ROS package georg_task_manager."""
 
+from glob import glob
+
 from setuptools import find_packages, setup
 
 PACKAGE = "georg_task_manager"
@@ -11,6 +13,7 @@ setup(
     data_files=[
         ("share/ament_index/resource_index/packages", ["resource/" + PACKAGE]),
         ("share/" + PACKAGE, ["package.xml"]),
+        ("share/" + PACKAGE + "/config", glob("config/*.yaml")),
     ],
     install_requires=["setuptools"],
     zip_safe=True,
