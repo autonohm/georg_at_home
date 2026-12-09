@@ -1,31 +1,43 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 16:10 · P4 Schritt 5/7
-> P4.1–P4.4 fertig, Gate `results/2026-12-09/p4_capabilities_4` 10/10 (`packages/pkg_task_manager/check_capabilities.bash <dir>`).
-> Nächster Schritt: P4.5 Gesten/FaceFollow nach `pkg_gestures` (Burr), T1 (Goal-Felder) und G1 (FaceFollow-Name, Server startet nie). Danach P4.6 Namespaces, Gate erneut, Tag `rai-p4`.
-> Hinweis: Images auf neuem Base bauen dauert (rosdep-Ebene neu, nav2 ~45 min). Sim-Tests aus dem Repo-Mount starten (Karten repo-relativ).
+> **Übergabe** · claude-code · 09.12.2026 17:30 · P4 fertig → P5
+> P4-Gate 11/11 `results/2026-12-09/p4_capabilities_5`, P3-Regression grün. Tag `rai-p4` (lokal).
+> Nächster Schritt: P5 – Plan im Abschnitt P5 anlegen (Missionsmodus, String-IDs, Start/Abbruch per Service, Portierungen, Aufräumen T7/S2/`pkg_navigation`), dabei N9, N10 mitnehmen.
+> Hinweis: Neue Images brauchen das aktuelle Base-Image (`./projectctl.bash build_base_image`); rosdep-Ebenen bauen lange (nav2 ~45 min).
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
 
-## P4 Schnittstellen und Fähigkeiten (in Arbeit, claude-code)
+## P4 Schnittstellen und Fähigkeiten (fertig, Tag `rai-p4`, claude-code)
 
-**Bestand (09.12.)**: `origin/pkg_task_manager_burr` (`0198812`) hat `georg_speech_msgs` (Say, Listen), `pkg_pib_bridge` (Say/Listen → pib-backend, 320 Zeilen, liest Env), `pkg_gestures`, `georg_nav_msgs`, `georg_task_manager_msgs`, Mock-Server `mocks/mock_packages.py`. `pkg_pib_model` (schon da) bedient `PibPose` mit Fake-Motoren.
+**Was**
+- `pkg_interfaces`: `georg_speech_msgs` (`Speak`, `Listen`; aus Burr, `Say` umbenannt), `georg_perception_msgs` neu (`Detect.srv`, `LocateObject.action` mit `vision_msgs`), Gesten-/FaceFollow-Actions und `georg_nav_msgs` hierher (`bfd28c0`, `df9c291`, `c674fcb`).
+- Base-Image pinnt `georg_interfaces` ff54913 und pib-backend ba7ea99 (S1, `5dad4a0`).
+- `pkg_pib_bridge` aus Burr (`5b42628`), auf Standard gebracht (`3cec3f4`): `speech/speak`, `audio/listen`, am Roboter `pib/pose`. Profile `sim`, `real` (`bba9606`).
+- `pkg_sim`: `sim_perception` (Detect/LocateObject aus `scene_objects` im Blickfeld) und `fake_pib_backend` im Domain Sim+1 (`58429c6`).
+- `pkg_gestures` neu: Gesten, FaceFollow, pib_sdk-Shim und `pib-sdk-service` aus `pkg_task_manager` verschoben (`c54e423`). G1 (`b948f98`), T1 (`b7e953e`).
+- `pkg_pib_model` startete in Jazzy nie (`with rclpy.init()` → `None`), behoben (`6544575`).
+- Gate `packages/pkg_task_manager/check_capabilities.{bash,py}` (`1ab096b`).
 
-**Stand**
-- P4.1 Interfaces (`df9c291`, `c674fcb`). P4.2 Base-Image gepinnt (`5dad4a0`).
-- P4.3 `pkg_pib_bridge`: Übernahme `5b42628`, Umbau `3cec3f4`. Entscheidungen: Backend-Domain Pflicht aus `.env` (`PIB_BACKEND_DOMAIN_ID`, Sim 31), damit die Sim nie Domain 0 berührt. Warten über Futures statt `sleep` (MultiThreadedExecutor, weil Execute-Callbacks auf den anderen Domain warten). Rauchtest im Container: Speak ohne Backend → ABORTED nach 3 s, `docker stop` sauber in 2,5 s.
-- P4.4 Sim: `sim_perception` (Detect/LocateObject aus `scene_objects` im Blickfeld, Wände verdecken; Objekte stehen im Tisch-Polygon, daher `occlusion_margin_m` 0,8) und `fake_pib_backend` im Domain Sim+1 (`bba9606`, `58429c6`). `projectctl` setzt `PIB_BACKEND_DOMAIN_ID` (Sim+1, real 0).
-- Nebenbei gefunden: `pkg_pib_model` startete in Jazzy nie (`with rclpy.init()`), behoben `6544575`.
-- P4.7 Gate (`1ab096b`) vorgezogen: `results/2026-12-09/p4_capabilities_4` 10/10 (Speak, Listen, Klingel-Abbruch 1,01 s, Pose, Pose-Abbruch, Drehen, Detect, Locate, nicht gefunden, Locate-Abbruch). Lauf `_2`: Pose ohne Server (pib_model-Fehler). Lauf `_3`: Anfahrt Esstisch scheitert (N2), deshalb dreht das Gate nur am Start und sucht die Tasse.
+**Warum**
+- Backend-Domain setzt `projectctl` (Sim+1, real 0) statt `.env`: Compose interpoliert alle Dienste, ein Pflichtwert nur in `.env` hätte jeden Start gebrochen; und die Sim berührt so nie Domain 0.
+- Fake-pib-backend statt Mock-Bridge: Die echte Bridge läuft in der Sim unverändert mit, nur die Gegenseite ist gespielt.
+- Sicht in der Sim: Objekte stehen im Tisch-Polygon, ein Strahl darf deshalb bis `occlusion_margin_m` (0,8 m) vor dem Objekt enden. Kopfdrehung noch nicht berücksichtigt.
+- Gate dreht nur am Start zum Esstisch und sucht die Tasse: Die enge Anfahrt an den Esstisch ist N2 (P9), das Gate prüft Fähigkeiten, nicht Nav2.
+- Namespace `/georg/<paket>`: nicht gesetzt. Neuer Code nutzt relative Namen. Ein Namespace pro Paket trennt alle Verbindungen, solange nicht alle Pakete gleichzeitig umgestellt werden → N13.
 
-**Plan** (Verschieben und Ändern getrennt)
-1. Interfaces: `georg_speech_msgs` aus Burr (Say → `Speak`), `PibGesturesInterface` + `PibFaceFollowInterface` → `georg_gesture_msgs`, `georg_nav_msgs` → `pkg_interfaces` (bis P5), neu `georg_perception_msgs` (`Detect.srv`, `LocateObject.action`, `vision_msgs`). Taskmanager-Importe nachziehen.
-2. S1: Base-Image pinnt `georg_interfaces` und pib-backend `datatypes` auf feste Commits.
-3. `pkg_pib_bridge` aus Burr übernehmen, dann auf Standard: `core.py`, < 200 Zeilen, Parameter statt Env.
-4. Sim/Mock: `Speak` als Text-Echo, `Listen` mit Skript-Antwort, Gesten über Fake-Motoren, `Detect`/`LocateObject` aus der Welt (`pkg_sim`).
-5. Gesten und FaceFollow nach `pkg_gestures` (Burr-Struktur), T1 und G1 beheben.
-6. Topic-Namen relativ, Namespace aus der Launch-Datei.
-7. Gate `check_capabilities`: jede Action in der Sim einmal, inklusive Abbrechen.
+**Beweis**
+- Gate `packages/pkg_task_manager/check_capabilities.bash results/2026-12-09/p4_capabilities_5` → `p4_capabilities.json` 11/11: Speak, Listen (Skript-Antwort), Klingel-Abbruch 1,01 s, Pose, Pose-Abbruch, FaceFollow-Abbruch, Drehen, Detect, Locate (Tasse bei 2,04/2,45), nicht gefunden, Locate-Abbruch. MCAP `p4_capabilities_5/p4_capabilities.mcap`.
+- Fehlerläufe: `_2` Pose ohne Server (pib_model-Fehler), `_3` Anfahrt Esstisch scheitert (N2).
+- Unit-Tests: `pib_bridge` 4, `georg_sim` 20 (aus dem Repo-Mount), `tasks` 13. pre-commit seit `rai-p3` grün (62 Dateien; ohne die verschobenen Altdateien, N7).
+- Regression P3-Sicherheit mit P4-Stand: `packages/pkg_task_manager/check_safety.bash results/2026-12-09/p4_regression_safety` → ok, Bremsbeginn 0,53 s (`docker stop`) / 0,63 s (`docker pause`).
+
+**Lenny prüft**
+- `git log --oneline rai-p3..rai-p4`
+- `cat results/2026-12-09/p4_capabilities_5/p4_capabilities.json`
+- `docker logs sim | grep fake_pib_backend` nach dem Gate: gesprochener Text und Skript-Antwort.
+
+**Am Roboter testen:** `projectctl up real` mit pib-backend: Bridge-Log „pib-backend domain 0“, `speech/speak` spricht, `audio/listen` liefert Text. `pib/pose` erst im Trockenlauf (Log „DRY RUN“), dann `PIB_POSE_ENABLE=true` in `.env`. Gesten-Container mit `pib-sdk-service`.
+**Rückgängig:** `git revert --no-commit rai-p3..rai-p4`, danach `./projectctl.bash build_base_image`.
 
 ## P3 Sicherheit und Nav2 (fertig, Tag `rai-p3`, claude-code)
 
@@ -115,14 +127,14 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 |---|---|---|
 | E1 | Docker Desktop auf dem Entwicklungs-Mac antwortete nicht (nicht neu gestartet) | info – Lenny bei Bedarf |
 | E2 | Container auf dem Windows-PC noch nie gebaut/gestartet | erledigt 09.12. – Profil `sim` gebaut und gelaufen |
-| T1 | `Gesture` setzt Goal-Felder `gesture`, `camera_vector`, die `PibGesturesInterface` nicht hat → AttributeError | offen – P4 |
+| T1 | `Gesture` setzt Goal-Felder `gesture`, `camera_vector`, die `PibGesturesInterface` nicht hat → AttributeError | erledigt P4 (`b7e953e`) |
 | T2 | `Listening` nutzt auskommentierten `Listen`-Import → NameError | offen – P5 (entfällt) |
 | T3 | `FaceTracking`: `If(... find("yes") is not None)` immer wahr | offen – P5 |
 | T4 | Mission 2 `Test_Mapping` liefert `0` statt Task-Liste | erledigt P3 (Id 2 ungültig, `166778b`) |
 | T5 | `wait_for_action_result` wartet ewig auf verlorene Goal-Antwort und Cancel-Bestätigung | erledigt P3 (`2d336cd`) |
 | T6 | SIGTERM (`docker stop`) nicht behandelt: Nav2-Ziel fährt weiter | erledigt P3 (`879452b`) |
 | T7 | Launch-Datei startet zusätzlich `task_manager_bt` (py_trees) | offen – P5 |
-| G1 | FaceFollow: Client `pib_facefollow_interface`, Server `face_follow_interface`; Server wird nie gestartet | offen – P4 |
+| G1 | FaceFollow: Client `pib_facefollow_interface`, Server `face_follow_interface`; Server wird nie gestartet | erledigt P4 (`b948f98`) |
 | S1 | Base-Image klont `georg_interfaces` und pib-backend `datatypes` ungepinnt | offen – P4 |
 | E4 | Burr-Reste `pkg_sim/{assets,config,test,tools}` ungetrackt: `test/`-Ordner, Dateien über 200 Zeilen, Mac-Launch mit `mock_packages`. Nur für `Arena_AtHome` nötig (Weltkonverter). Lokal in `.git/info/exclude`, damit der Stop-Hook sie nicht prüft; dessen ruff-Autoformat hatte sie am 09.12. bereits umformatiert (nur Formatierung) | offen – P8 |
 | E5 | Docker Desktop: Lese-I/O-Fehler auf `sdg`/`loop0`, `docker` segfaultet (09.12.). Lenny: Docker Desktop neu starten bzw. `wsl --shutdown`, ggf. Datenträger prüfen | erledigt 09.12. – Docker läuft wieder, Images neu gebaut |
@@ -137,6 +149,11 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | N6 | Tote Datei `pkg_nav2/config/navigation.launch.py` (startet nichts) | info – Owner entscheidet |
 | N7 | Alt-Dateien in `pkg_task_manager` (Gesten-/FaceFollow-Server, `tasks/*`, `Georg.py`) Pylint 0–8. Bei P4.1 nur die Importzeile geändert, Commit `c674fcb` ohne Hook | offen – P5 portiert |
 | N8 | Ungepinnte `git clone` in `pkg_viz`, `pkg_urdf` (georg_description), `pkg_slam` (rf2o, laser_scan_merger), `pkg_drive` (Branch statt Commit) | offen – Owner |
+| N9 | FaceFollow `stop_callback` setzt `Trigger.success` auf `-1`/`0` statt `bool` → Fehler beim Stop-Service | offen – P5 |
+| N10 | `Georg.py` ruft pib-backend direkt (`/play_audio_from_speech`, `/record_audio`, `/start_model`); in der Sim liegt das im anderen Domain → Tasks auf `speech/speak`, `audio/listen` umstellen | offen – P5 |
+| N11 | `pkg_gestures`: Autoren der Gesten unbekannt (`student`), Owner vorläufig Lenny | Lenny entscheidet |
+| N12 | `sim_perception` kennt keine Kopfdrehung (schaut in Fahrtrichtung) | offen – P7 |
+| N13 | Namespace `/georg/<paket>` (AGENTS §8) für alle Pakete zugleich einführen; Remaps für Nav2, Sim, SLAM nötig | Lenny entscheidet |
 
 ## Inventar (Stand `f94bc5d`, gekürzt)
 
