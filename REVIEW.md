@@ -1,9 +1,9 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 · P7 Schritt 1/5
-> P6 fertig (Tag `rai-p6`). P7-Plan steht im Abschnitt P7 (Objektgedächtnis, `look_around`, Gate „Finde die Flasche“).
-> Nächster Schritt: P7.1 `ListObjects.srv`, dann Base-Image und nav2-Image neu bauen.
+> **Übergabe** · claude-code · 09.12.2026 · P7 Schritt 5/5
+> P7.1–P7.4 fertig: `ListObjects`, Stream in `pkg_sim`, `pkg_perception` (Objektgedächtnis), Agent `look_around`/`find_object`, englische Klassennamen (`7d20788`). Rauchtest „Finde die Flasche“ in der Sim erfolgreich.
+> Läuft: Gate `check_agent.bash results/2026-12-09/p7_find check_find`. Danach Regression `check_agent` (Prompt geändert) und P7-Abschnitt.
 > Offen für Lenny: N14, N15, N18, N19, N21.
 > Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen (nav2 ~90 min). Ollama läuft auf dem Host (`host.docker.internal:11434`).
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
