@@ -2,7 +2,7 @@
 
 - TOOL_INTERFACES: the ROS interface each tool uses (checked against writable/forbidden)
 - check_interfaces: refuses tools that use a forbidden or not writable interface
-- AgentTools: the LangChain tools; each runs one task through run_task
+- AgentTools: the LangChain tools (seeing tools in agent_tools_seeing.py); each runs one task
 """
 
 from collections.abc import Callable, Iterable
@@ -11,12 +11,12 @@ from typing import Any
 
 from langchain_core.tools import BaseTool, StructuredTool
 
-from .agent_places import Places, nearest_place
+from .agent_places import Places
+from .agent_tools_seeing import SeeingTools
 from .tasks.base import BaseTask
 from .tasks.gestures import go_rest, greet_person, offer_hand
 from .tasks.listen import Listen
 from .tasks.navigate_place import NavigatePlace
-from .tasks.perception import Detect, Locate
 from .tasks.speak import Speak
 from .tasks.wait import Wait
 
@@ -34,6 +34,8 @@ TOOL_INTERFACES = {
     "gesture": ("pib_gestures_interface",),
     "detect_objects": ("perception/detect",),
     "locate_object": ("perception/locate_object",),
+    "look_around": ("safety/confirm_motion", "spin", "perception/list_objects"),
+    "find_object": ("perception/list_objects",),
     "wait": (),
     "finish": (),
 }
@@ -62,7 +64,7 @@ def check_interfaces(
             raise ValueError(f"agent tool uses {name}, which is not writable")
 
 
-class AgentTools:
+class AgentTools(SeeingTools):
     """The agent's tools; docstrings are the descriptions the LLM reads."""
 
     def __init__(self, run_task: RunTask, state: Any, places: Places, result: Any) -> None:
@@ -144,34 +146,6 @@ class AgentTools:
         if name not in GESTURES:
             return f"Unknown gesture '{name}'. Gestures: {', '.join(GESTURES)}."
         return "Done." if self.run_task(GESTURES[name]()) else "Gesture failed."
-
-    def detect_objects(self) -> str:
-        """List the objects in view now, each with the nearest place.
-
-        Returns:
-            The objects, or that there are none.
-        """
-        if not self.run_task(Detect()):
-            return "Detection failed."
-        seen = [
-            f"{obj.class_id} near {nearest_place(self.places, obj.x, obj.y)}"
-            for obj in self.state.detections
-        ]
-        return "I see: " + ", ".join(seen) if seen else "I see no objects."
-
-    def locate_object(self, class_id: str) -> str:
-        """Search an object in view.
-
-        Args:
-            class_id: Object class, e.g. "bottle", "mug", "book".
-
-        Returns:
-            Where it is, or that it was not found.
-        """
-        if not self.run_task(Locate(class_id)):
-            return f"No {class_id} found."
-        obj = self.state.located
-        return f"Found {class_id} near {nearest_place(self.places, obj.x, obj.y)}."
 
     def wait(self, seconds: float) -> str:
         """Wait a while.

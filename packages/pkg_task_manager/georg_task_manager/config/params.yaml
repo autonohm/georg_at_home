@@ -8,6 +8,7 @@ task_manager:
     llm_timeout_s: 120.0              # longest wait for one LLM answer [s], first load ~45 s
     agent_max_steps: 30               # LangGraph steps per instruction (LLM calls + tool rounds)
     # the only interfaces the agent's tools may use; checked at start
-    agent_writable: ["safety/confirm_motion", "navigate_to_pose", "speech/speak", "audio/listen",
-                     "pib_gestures_interface", "perception/detect", "perception/locate_object"]
+    agent_writable: ["safety/confirm_motion", "navigate_to_pose", "spin", "speech/speak",
+                     "audio/listen", "pib_gestures_interface", "perception/detect",
+                     "perception/locate_object", "perception/list_objects"]
     agent_forbidden: ["cmd_vel", "*cmd_vel*", "sim/*", "/sim/*"]

@@ -19,4 +19,6 @@ class RobotState:
     scene_sentences: list[str] = field(default_factory=list)  # DescribeScene
     detections: list[Any] = field(default_factory=list)  # Detect: SeenObject list
     located: Any = None  # Locate: SeenObject or None
-    refusal: str = ""  # NavigatePlace: why L4 refused, empty if approved
+    refusal: str = ""  # NavigatePlace, LookAround: why L4 refused, empty if approved
+    remembered: list[Any] = field(default_factory=list)  # ListObjects: SeenObject list
+    turn_started_s: float = 0.0  # LookAround: node clock at the start of the turn [s]

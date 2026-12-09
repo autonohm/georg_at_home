@@ -14,6 +14,7 @@ from georg_task_manager.agent_run import AgentRunner, outcome_of
 from georg_task_manager.agent_tools import TOOL_INTERFACES, AgentTools, check_interfaces
 from georg_task_manager.task_manager import Outcome
 from georg_task_manager.tasks.base import BaseTask
+from georg_task_manager.tasks.perception import SeenObject
 
 PLACES = {"Eingang": (1.6, 0.65), "Esstisch": (0.55, 2.65)}
 WRITABLE = [name for names in TOOL_INTERFACES.values() for name in names]
@@ -124,3 +125,28 @@ def test_outcome_needs_finish_success():
     assert outcome_of(False, None) == Outcome.FAILED
     assert outcome_of(False, True) == Outcome.SUCCEEDED
     assert outcome_of(True, True) == Outcome.ABORTED
+
+
+def _tools_with(remembered, turn_started_s=0.0):
+    state = SimpleNamespace(abort_requested=False, refusal="", remembered=[], turn_started_s=0.0)
+
+    def run_task(task):
+        if task.name == "LookAround":
+            state.turn_started_s = turn_started_s
+        if task.name == "ListObjects":
+            state.remembered = list(remembered)
+        return True
+
+    return AgentTools(run_task, state, PLACES, None)
+
+
+def test_find_object_names_the_place_or_says_how_to_search():
+    bottle = SeenObject("bottle", 0.6, 2.6, 5.0)
+    assert "bottle near Esstisch (0.6, 2.6)" in _tools_with([bottle]).find_object("bottle")
+    assert "look_around" in _tools_with([]).find_object("bottle")
+
+
+def test_look_around_reports_only_what_was_seen_during_the_turn():
+    old, new = SeenObject("mug", 1.6, 0.7, 5.0), SeenObject("bottle", 0.6, 2.6, 12.0)
+    answer = _tools_with([new, old], turn_started_s=10.0).look_around()
+    assert answer == "Turned around. Seen: bottle near Esstisch (0.6, 2.6)."

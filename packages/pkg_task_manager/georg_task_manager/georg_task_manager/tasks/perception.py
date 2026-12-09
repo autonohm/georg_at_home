@@ -5,6 +5,7 @@ Sim: pkg_sim answers from the objects of the world; robot: pkg_perception (plan 
 - SeenObject: class and map position of one detection
 - Detect: objects in view now, written to state.detections
 - Locate: searches one class, written to state.located
+- ListObjects: what pkg_perception remembers, written to state.remembered
 - seen_objects: SeenObject list from a vision_msgs Detection3DArray
 """
 
@@ -13,6 +14,8 @@ from typing import Any
 
 from georg_perception_msgs.action import LocateObject
 from georg_perception_msgs.srv import Detect as DetectService
+from georg_perception_msgs.srv import ListObjects as ListObjectsService
+from rclpy.time import Time
 
 from .base import BaseTask
 from .priority import TaskPriority
@@ -21,6 +24,8 @@ from .timeout_watcher import wait_for_action_result, wait_for_service_result
 DETECT_TIMEOUT_S = 5.0
 LOCATE_TIMEOUT_S = 10.0
 LOCATE_MARGIN_S = 5.0  # the server stops at timeout_s; the client waits a bit longer
+LIST_TIMEOUT_S = 5.0
+NS_PER_S = 1e9
 
 
 @dataclass(frozen=True)
@@ -31,11 +36,13 @@ class SeenObject:
         class_id: Object class, e.g. "bottle".
         x: Position along x of the map frame [m].
         y: Position along y of the map frame [m].
+        stamp_s: When it was seen [s], from the detection header.
     """
 
     class_id: str
     x: float
     y: float
+    stamp_s: float = 0.0
 
 
 class Detect(BaseTask):
@@ -113,6 +120,41 @@ class Locate(BaseTask):
         return found
 
 
+class ListObjects(BaseTask):
+    """Asks pkg_perception what it remembers; True if it answered."""
+
+    def __init__(self, class_ids: tuple[str, ...] = (), priority: TaskPriority = TaskPriority.LOW):
+        """Stores the classes.
+
+        Args:
+            class_ids: Only these classes; empty = all.
+            priority: What a failure means for the mission.
+        """
+        super().__init__("ListObjects", priority)
+        self.class_ids = list(class_ids)
+
+    async def run(self, robot: Any, state: Any) -> bool:
+        """Calls perception/list_objects and writes state.remembered.
+
+        Args:
+            robot: Georg with list_objects_client.
+            state: Mission state; abort_requested stops waiting.
+
+        Returns:
+            True if the memory answered (also when it knows nothing).
+        """
+        response = await wait_for_service_result(
+            robot.list_objects_client,
+            ListObjectsService.Request(class_ids=self.class_ids),
+            timeout=LIST_TIMEOUT_S,
+            abort_check=lambda: state.abort_requested,
+        )
+        if response is None:
+            return False
+        state.remembered = seen_objects(response.objects)
+        return True
+
+
 def seen_objects(detections: Any) -> list[SeenObject]:
     """Converts detections to class and map position.
 
@@ -129,5 +171,6 @@ def seen_objects(detections: Any) -> list[SeenObject]:
             continue
         hypothesis = detection.results[0]
         position = hypothesis.pose.pose.position
-        seen.append(SeenObject(hypothesis.hypothesis.class_id, position.x, position.y))
+        stamp_s = Time.from_msg(detection.header.stamp).nanoseconds / NS_PER_S
+        seen.append(SeenObject(hypothesis.hypothesis.class_id, position.x, position.y, stamp_s))
     return seen
