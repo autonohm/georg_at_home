@@ -1,10 +1,10 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 20:10 · P5 Schritt 5/7
-> P5.1–P5.4 committet; letzter: `6ad11fa` (Missionen und ihre Tasks auf Standard, T3 behoben, `greet_person`-Fehler behoben).
-> Beweis P5.2: `results/2026-12-09/p5_safety_service_2`. P5.3/P5.4 nur unit-getestet (41 Tests); Sim-Beweis mit Gate P5.7.
-> Nächster Schritt: P5.5 Aufräumen. Zusätzlich: `pkg_task_manager/README.md` (322 Zeilen) aufs Template, `tasks/README.md` löschen, Task-Dateien in snake_case (eigener Move-Commit), tote Tasks `Listening`, `ReturnToIdle`, `NavigateRoom`/`NavigateObject`, `FaceFollow`, `LocateObject`, Mission `Test_Mapping`.
+> **Übergabe** · claude-code · 09.12.2026 21:15 · P5 Schritt 6/7
+> P5.1–P5.5 committet; P5.5 = `bt/` (T7), Altkopie, `pkg_navigation`+`georg_nav_msgs`, `pib-audio` (S2), README aufs Template, `RobotState` gekürzt, snake_case-Moves, `georg.py` als Dataclass (`e08916c`).
+> Beweis P5.2: `results/2026-12-09/p5_safety_service_2`. P5.3–P5.5 nur unit-getestet (41 Tests); Sim-Beweis mit Gate P5.7.
+> Nächster Schritt: P5.6 Kopier-Check (pylint duplicate-code über das Repo), Treffer hier listen, dann pre-commit-Hook. Danach P5.7 `check_missions`; vorher Base-Image neu (georg_nav_msgs weg) und task_manager-Image.
 > Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen.
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
 
@@ -140,19 +140,19 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | E1 | Docker Desktop auf dem Entwicklungs-Mac antwortete nicht (nicht neu gestartet) | info – Lenny bei Bedarf |
 | E2 | Container auf dem Windows-PC noch nie gebaut/gestartet | erledigt 09.12. – Profil `sim` gebaut und gelaufen |
 | T1 | `Gesture` setzt Goal-Felder `gesture`, `camera_vector`, die `PibGesturesInterface` nicht hat → AttributeError | erledigt P4 (`b7e953e`) |
-| T2 | `Listening` nutzt auskommentierten `Listen`-Import → NameError | offen – P5 (entfällt) |
+| T2 | `Listening` nutzt auskommentierten `Listen`-Import → NameError | erledigt P5 (`Listening` entfernt) |
 | T3 | `FaceTracking`: `If(... find("yes") is not None)` immer wahr | erledigt P5 (`6ad11fa`, `heard_yes`) |
 | T4 | Mission 2 `Test_Mapping` liefert `0` statt Task-Liste | erledigt P3 (Id 2 ungültig, `166778b`) |
 | T5 | `wait_for_action_result` wartet ewig auf verlorene Goal-Antwort und Cancel-Bestätigung | erledigt P3 (`2d336cd`) |
 | T6 | SIGTERM (`docker stop`) nicht behandelt: Nav2-Ziel fährt weiter | erledigt P3 (`879452b`) |
-| T7 | Launch-Datei startet zusätzlich `task_manager_bt` (py_trees) | offen – P5 |
+| T7 | Launch-Datei startet zusätzlich `task_manager_bt` (py_trees) | erledigt P5 (BT-Manager entfernt) |
 | G1 | FaceFollow: Client `pib_facefollow_interface`, Server `face_follow_interface`; Server wird nie gestartet | erledigt P4 (`b948f98`) |
 | S1 | Base-Image klont `georg_interfaces` und pib-backend `datatypes` ungepinnt | offen – P4 |
 | E4 | Burr-Reste `pkg_sim/{assets,config,test,tools}` ungetrackt: `test/`-Ordner, Dateien über 200 Zeilen, Mac-Launch mit `mock_packages`. Nur für `Arena_AtHome` nötig (Weltkonverter). Lokal in `.git/info/exclude`, damit der Stop-Hook sie nicht prüft; dessen ruff-Autoformat hatte sie am 09.12. bereits umformatiert (nur Formatierung) | offen – P8 |
 | E5 | Docker Desktop: Lese-I/O-Fehler auf `sdg`/`loop0`, `docker` segfaultet (09.12.). Lenny: Docker Desktop neu starten bzw. `wsl --shutdown`, ggf. Datenträger prüfen | erledigt 09.12. – Docker läuft wieder, Images neu gebaut |
 | E6 | Build Profil `sim` am 09.12. wegen Speichermangel gestoppt. Lenny hat WSL auf 24 GB RAM + 16 GB Swap erhöht | erledigt 09.12. |
 | E7 | Docker Desktop (Windows-Backend) wurde am 09.12. zweimal beim Bauen hart beendet (09:17, 09:34), ohne OOM oder Fehler in `log/host` und `log/vm/init.log`. Neustart per `docker.exe desktop start` aus WSL hat geholfen. Danach nur fehlende Images einzeln gebaut (`COMPOSE_BAKE=false`). Lenny: Windows-Ereignisanzeige prüfen, falls es wieder passiert | beobachten – P2 |
-| S2 | `pib-audio/src/datatypes` = zweites Paket `datatypes` (Konflikt mit pib-backend) | offen – P5 (entfällt) |
+| S2 | `pib-audio/src/datatypes` = zweites Paket `datatypes` (Konflikt mit pib-backend) | erledigt P5 (`pib-audio` entfernt) |
 | N1 | READMEs `pkg_drive`, `pkg_slam`, `pkg_nav2`, `pkg_task_manager` nicht nach Vorlage. Owner fehlt (nur `pkg_drive/package.xml` nennt Sam). Lenny: Owner festlegen, dann umstellen; `pkg_nav2` erst nach Übernahme in P3 | offen – P3 |
 | N2 | Arena-Tour: Georg bleibt vor dem Esstisch hängen, Recovery löst es (`Failed to make progress`, Fahrt 56 s bzw. 103 s) | offen – P9 Tuning |
 | N3 | `nav2_params.yaml` nutzt `odom/lidar` (`bt_navigator`, `velocity_smoother` OPEN_LOOP), in der Sim gibt es nur `/odom`. Ungefährlich, aber falsch | offen – P3 |
@@ -166,6 +166,10 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | N11 | `pkg_gestures`: Autoren der Gesten unbekannt (`student`), Owner vorläufig Lenny | Lenny entscheidet |
 | N12 | `sim_perception` kennt keine Kopfdrehung (schaut in Fahrtrichtung) | offen – P7 |
 | N13 | Namespace `/georg/<paket>` (AGENTS §8) für alle Pakete zugleich einführen; Remaps für Nav2, Sim, SLAM nötig | Lenny entscheidet |
+| N14 | Ungenutzte Tasks `face_follow.py`, `locate_object.py` (Pylint 5–6, keine Mission nutzt sie) – nicht gelöscht (AGENTS §1.6) | Lenny entscheidet |
+| N15 | `pkg_task_manager`-Owner fehlte in der README; aus `package.xml` übernommen (`giu`) | Lenny bestätigt |
+| N16 | `projectctl.bash` setzt `GEORG_LOCAL_AUDIO`, das seit P5 kein Paket mehr liest | info |
+| N17 | Altkopie enthielt `GraspPlanning.py` (nie importiert); in der Git-Historie vor `7497824` | info |
 
 ## Inventar (Stand `f94bc5d`, gekürzt)
 
