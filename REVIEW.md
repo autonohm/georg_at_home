@@ -1,10 +1,12 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 17:40 · P5 Schritt 1/7
-> P4 fertig (Tag `rai-p4`). P5-Plan steht im Abschnitt P5.
-> Nächster Schritt: P5.1 `git checkout origin/pkg_task_manager_burr -- packages/pkg_interfaces/georg_task_manager_msgs`, unverändert committen, dann kürzen.
-> Hinweis: Neue Images brauchen das aktuelle Base-Image (`./projectctl.bash build_base_image`); rosdep-Ebenen bauen lange (nav2 ~45 min).
+> **Übergabe** · claude-code · 09.12.2026 18:55 · P5 Schritt 4/7
+> P5.1–P5.3 committet (`08d716d`, `5279ec9`, `687cbc8`). Missionen starten nur per Service `start_mission` (String-IDs, `list_missions`, `mission_status` latched).
+> Beweis P5.2: `results/2026-12-09/p5_safety_service_2` (Start per Service, ok, Bremsbeginn 0,78 s / 0,71 s); `p5_safety_service` = Fehlversuch mit altem Base-Image.
+> P5.3 (Speak/Listen über Bridge) nur unit-getestet; Sim-Beweis kommt mit dem Missions-Gate P5.7.
+> Nächster Schritt: P5.4 Missionen nav2_test, greeting, greet_person, face_tracking, party_reception, describe_scene auf Standard portieren.
+> Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen.
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
 
 ## P5 Feste Missionen auf der neuen Struktur (in Arbeit, claude-code)
@@ -161,7 +163,7 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | N7 | Alt-Dateien in `pkg_task_manager` (Gesten-/FaceFollow-Server, `tasks/*`, `Georg.py`) Pylint 0–8. Bei P4.1 nur die Importzeile geändert, Commit `c674fcb` ohne Hook | offen – P5 portiert |
 | N8 | Ungepinnte `git clone` in `pkg_viz`, `pkg_urdf` (georg_description), `pkg_slam` (rf2o, laser_scan_merger), `pkg_drive` (Branch statt Commit) | offen – Owner |
 | N9 | FaceFollow `stop_callback` setzt `Trigger.success` auf `-1`/`0` statt `bool` → Fehler beim Stop-Service | offen – P5 |
-| N10 | `Georg.py` ruft pib-backend direkt (`/play_audio_from_speech`, `/record_audio`, `/start_model`); in der Sim liegt das im anderen Domain → Tasks auf `speech/speak`, `audio/listen` umstellen | offen – P5 |
+| N10 | `Georg.py` ruft pib-backend direkt (`/play_audio_from_speech`, `/record_audio`, `/start_model`); in der Sim liegt das im anderen Domain → Tasks auf `speech/speak`, `audio/listen` umstellen | Speak/Listen erledigt (`687cbc8`); `/start_model` noch direkt – P5.4 |
 | N11 | `pkg_gestures`: Autoren der Gesten unbekannt (`student`), Owner vorläufig Lenny | Lenny entscheidet |
 | N12 | `sim_perception` kennt keine Kopfdrehung (schaut in Fahrtrichtung) | offen – P7 |
 | N13 | Namespace `/georg/<paket>` (AGENTS §8) für alle Pakete zugleich einführen; Remaps für Nav2, Sim, SLAM nötig | Lenny entscheidet |
