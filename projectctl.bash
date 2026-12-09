@@ -139,7 +139,7 @@ sim_domain() {
 docker_cmd() {
     local mode=$1
     shift
-    local domain sim_mode=false local_audio=false nav_launch=bringup_launch.py
+    local domain sim_mode=false local_audio=false
     local -a files=(-f "$COMPOSE_FILE")
     domain=$(sim_domain)
     if [[ -n "$mode" ]]; then
@@ -153,11 +153,10 @@ docker_cmd() {
             ;;
         sim)
             sim_mode=true
-            nav_launch=navigation_launch.py
             ;;
     esac
     GEORG_PROFILE="$mode" GEORG_SIM_MODE="$sim_mode" ROS_DOMAIN_ID="$domain" \
-        GEORG_LOCAL_AUDIO="$local_audio" GEORG_NAV_LAUNCH="$nav_launch" \
+        GEORG_LOCAL_AUDIO="$local_audio" \
         docker compose -p "$PROJECT_NAME" "${files[@]}" --profile "${mode:-*}" "$@"
 }
 
