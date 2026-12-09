@@ -1,10 +1,10 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 14:20 · P4 Schritt 4/7
-> P4.1–P4.3 fertig (Interfaces, Pins, `pkg_pib_bridge` auf Standard, Profil `pib`).
-> Nächster Schritt: P4.4 Fake-pib-backend für die Sim (Domain 31: `/play_audio_from_speech` loggt Text, `/record_audio` liefert Skript-Antwort), `Detect`/`LocateObject` aus der Sim-Welt.
-> Hinweis: compose braucht `GEORG_PROFILE GEORG_SIM_MODE ROS_DOMAIN_ID GEORG_LOCAL_AUDIO PIB_BACKEND_DOMAIN_ID`. Nach Interface-Änderung erst `./projectctl.bash build_base_image`.
+> **Übergabe** · claude-code · 09.12.2026 16:10 · P4 Schritt 5/7
+> P4.1–P4.4 fertig, Gate `results/2026-12-09/p4_capabilities_4` 10/10 (`packages/pkg_task_manager/check_capabilities.bash <dir>`).
+> Nächster Schritt: P4.5 Gesten/FaceFollow nach `pkg_gestures` (Burr), T1 (Goal-Felder) und G1 (FaceFollow-Name, Server startet nie). Danach P4.6 Namespaces, Gate erneut, Tag `rai-p4`.
+> Hinweis: Images auf neuem Base bauen dauert (rosdep-Ebene neu, nav2 ~45 min). Sim-Tests aus dem Repo-Mount starten (Karten repo-relativ).
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
 
 ## P4 Schnittstellen und Fähigkeiten (in Arbeit, claude-code)
@@ -14,6 +14,9 @@
 **Stand**
 - P4.1 Interfaces (`df9c291`, `c674fcb`). P4.2 Base-Image gepinnt (`5dad4a0`).
 - P4.3 `pkg_pib_bridge`: Übernahme `5b42628`, Umbau `3cec3f4`. Entscheidungen: Backend-Domain Pflicht aus `.env` (`PIB_BACKEND_DOMAIN_ID`, Sim 31), damit die Sim nie Domain 0 berührt. Warten über Futures statt `sleep` (MultiThreadedExecutor, weil Execute-Callbacks auf den anderen Domain warten). Rauchtest im Container: Speak ohne Backend → ABORTED nach 3 s, `docker stop` sauber in 2,5 s.
+- P4.4 Sim: `sim_perception` (Detect/LocateObject aus `scene_objects` im Blickfeld, Wände verdecken; Objekte stehen im Tisch-Polygon, daher `occlusion_margin_m` 0,8) und `fake_pib_backend` im Domain Sim+1 (`bba9606`, `58429c6`). `projectctl` setzt `PIB_BACKEND_DOMAIN_ID` (Sim+1, real 0).
+- Nebenbei gefunden: `pkg_pib_model` startete in Jazzy nie (`with rclpy.init()`), behoben `6544575`.
+- P4.7 Gate (`1ab096b`) vorgezogen: `results/2026-12-09/p4_capabilities_4` 10/10 (Speak, Listen, Klingel-Abbruch 1,01 s, Pose, Pose-Abbruch, Drehen, Detect, Locate, nicht gefunden, Locate-Abbruch). Lauf `_2`: Pose ohne Server (pib_model-Fehler). Lauf `_3`: Anfahrt Esstisch scheitert (N2), deshalb dreht das Gate nur am Start und sucht die Tasse.
 
 **Plan** (Verschieben und Ändern getrennt)
 1. Interfaces: `georg_speech_msgs` aus Burr (Say → `Speak`), `PibGesturesInterface` + `PibFaceFollowInterface` → `georg_gesture_msgs`, `georg_nav_msgs` → `pkg_interfaces` (bis P5), neu `georg_perception_msgs` (`Detect.srv`, `LocateObject.action`, `vision_msgs`). Taskmanager-Importe nachziehen.
