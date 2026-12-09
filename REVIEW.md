@@ -1,11 +1,24 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 14:20 · P3 fertig → P4
-> P3-Gate grün `results/2026-12-09/p3_safety_6` (Bremsbeginn 0,47 s / 0,65 s), Regression P2-Tour grün. Tag `rai-p3` (lokal).
-> Nächster Schritt: P4 – Branches sichten (Gesten/FaceFollow in `pkg_task_manager`, `georg_interfaces`-Repo), dann Plan P4 in REVIEW.md.
+> **Übergabe** · claude-code · 09.12.2026 13:30 · P4 Schritt 1/7
+> P3 fertig (Tag `rai-p3`). P4-Plan steht im Abschnitt P4.
+> Nächster Schritt: P4.1 Interfaces aus Burr übernehmen (`git checkout origin/pkg_task_manager_burr -- packages/pkg_interfaces/georg_speech_msgs`), dann umbenennen.
 > Hinweis: Nav2-Bringup kann unter Last abbrechen (N4) – dann `projectctl down sim` und neu starten.
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
+
+## P4 Schnittstellen und Fähigkeiten (in Arbeit, claude-code)
+
+**Bestand (09.12.)**: `origin/pkg_task_manager_burr` (`0198812`) hat `georg_speech_msgs` (Say, Listen), `pkg_pib_bridge` (Say/Listen → pib-backend, 320 Zeilen, liest Env), `pkg_gestures`, `georg_nav_msgs`, `georg_task_manager_msgs`, Mock-Server `mocks/mock_packages.py`. `pkg_pib_model` (schon da) bedient `PibPose` mit Fake-Motoren.
+
+**Plan** (Verschieben und Ändern getrennt)
+1. Interfaces: `georg_speech_msgs` aus Burr (Say → `Speak`), `PibGesturesInterface` + `PibFaceFollowInterface` → `georg_gesture_msgs`, `georg_nav_msgs` → `pkg_interfaces` (bis P5), neu `georg_perception_msgs` (`Detect.srv`, `LocateObject.action`, `vision_msgs`). Taskmanager-Importe nachziehen.
+2. S1: Base-Image pinnt `georg_interfaces` und pib-backend `datatypes` auf feste Commits.
+3. `pkg_pib_bridge` aus Burr übernehmen, dann auf Standard: `core.py`, < 200 Zeilen, Parameter statt Env.
+4. Sim/Mock: `Speak` als Text-Echo, `Listen` mit Skript-Antwort, Gesten über Fake-Motoren, `Detect`/`LocateObject` aus der Welt (`pkg_sim`).
+5. Gesten und FaceFollow nach `pkg_gestures` (Burr-Struktur), T1 und G1 beheben.
+6. Topic-Namen relativ, Namespace aus der Launch-Datei.
+7. Gate `check_capabilities`: jede Action in der Sim einmal, inklusive Abbrechen.
 
 ## P3 Sicherheit und Nav2 (fertig, Tag `rai-p3`, claude-code)
 
