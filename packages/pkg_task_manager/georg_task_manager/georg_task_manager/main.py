@@ -1,10 +1,17 @@
+"""Task manager node: runs one mission from the mission selector in a worker thread.
+
+- TaskManagerNode: starts the mission once, or stays idle without MISSION_ID and terminal
+- main: entry point; Ctrl+C / SIGINT aborts the mission so running goals are cancelled
+"""
+
 import asyncio
+import os
+import sys
 import threading
 
 import rclpy
 from rclpy.node import Node
 from rclpy.signals import SignalHandlerOptions
-from std_msgs.msg import String
 
 from .Georg import Georg
 from .mission_selector import select_mission
@@ -12,6 +19,8 @@ from .task_manager import TaskManager
 
 
 class TaskManagerNode(Node):
+    """Node that owns Georg's interfaces and runs one mission."""
+
     def __init__(self):
 
         super().__init__("task_manager")
@@ -28,12 +37,17 @@ class TaskManagerNode(Node):
 
         self.create_timer(0.5, self.start_once)
 
-    def start_once(self):
-
+    def start_once(self) -> None:
+        """Start the selected mission once; stay idle if nobody can select one."""
         if self.started:
             return
 
         self.started = True
+
+        if not can_select_mission():
+            # in a container without terminal, input() would fail and end the node
+            self.get_logger().info("No MISSION_ID and no terminal: idle, no mission started")
+            return
 
         mission = select_mission()
 
@@ -47,7 +61,12 @@ class TaskManagerNode(Node):
 
         self.start_mission_thread(mission)
 
-    def start_mission_thread(self, mission):
+    def start_mission_thread(self, mission: list) -> None:
+        """Run the mission tasks in a worker thread with its own asyncio loop.
+
+        Args:
+            mission: Task list from the mission selector.
+        """
 
         def runner():
 
@@ -63,21 +82,30 @@ class TaskManagerNode(Node):
 
         self.create_timer(0.1, self.check_shutdown)
 
-    def check_shutdown(self):
-
+    def check_shutdown(self) -> None:
+        """Shut ROS down after the mission thread has ended."""
         if self.shutdown_requested:
             self.destroy_node()
 
             if rclpy.ok():
                 rclpy.shutdown()
 
-    def request_abort(self):
-
+    def request_abort(self) -> None:
+        """Ask the running mission to stop before its next step."""
         self.manager.request_abort()
 
 
-def main():
+def can_select_mission() -> bool:
+    """Tell whether a mission can be chosen without blocking.
 
+    Returns:
+        True if MISSION_ID is set or a terminal can ask for the mission.
+    """
+    return os.environ.get("MISSION_ID") is not None or sys.stdin.isatty()
+
+
+def main() -> None:
+    """Run the node until the mission ends or Ctrl+C / SIGINT arrives."""
     # No rclpy signal handler: by default it shuts ROS down on Ctrl+C before the mission can
     # cancel its running goals (e.g. a Nav2 goal, which would keep driving). Ctrl+C now raises
     # KeyboardInterrupt below, the mission aborts and cancels, then ROS is shut down.
