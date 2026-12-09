@@ -41,7 +41,11 @@ wait_for_file() {
 scenario() {
     docker logs task_manager >>"$output_dir/task_manager.log" 2>&1 || true
     docker rm -f task_manager >/dev/null
-    "$ctl" run sim -d --no-deps --name task_manager -e MISSION_ID=12 task_manager >/dev/null
+    "$ctl" run sim -d --no-deps --name task_manager task_manager >/dev/null
+    # the task manager starts idle; ros2 service call waits until the service is there
+    docker exec task_manager bash -c "source /ws/install/setup.bash && ros2 service call \
+        /start_mission georg_task_manager_msgs/srv/StartMission '{mission_id: safety_test}'" \
+        >>"$output_dir/$1.start.log"
     docker inspect -f '{{.Name}} stop signal {{.Config.StopSignal}}, timeout {{.Config.StopTimeout}}' \
         task_manager >>"$output_dir/task_manager_container.txt"
     # measure signals ready once Georg drives faster than 0.25 m/s

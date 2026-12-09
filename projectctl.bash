@@ -233,7 +233,7 @@ main() {
             docker_cmd "$mode" build
             ;;
         run)
-            # one-off container of a profile, e.g. run sim -d --name task_manager -e MISSION_ID=12 task_manager
+            # one-off container of a profile, e.g. run sim -d --no-deps --name task_manager task_manager
             [[ -n "$mode" ]] || log_fatal "run needs a mode: ${MODES[*]}"
             check_mode "$mode"
             docker_cmd "$mode" run "${@:3}"

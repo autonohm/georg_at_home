@@ -1,124 +1,110 @@
-from collections import deque
-from std_msgs.msg import String
-import rclpy
+"""The mission loop: runs tasks in order and applies the priority rules. No ROS in here.
 
+- Outcome: how a mission ended
+- Progress: what the loop reports before each task and at the end
+- TaskManager: runs a task list, retries or discards failed tasks, stops on abort
+"""
+
+from collections import deque
+from dataclasses import dataclass
+from enum import Enum
+from typing import Any, Callable
+
+from georg_task_manager.tasks.base import BaseTask
 from georg_task_manager.tasks.If import If
-from georg_task_manager.tasks.priority import TaskPriority, MAX_RETRIES
+from georg_task_manager.tasks.priority import MAX_RETRIES, TaskPriority
+
+
+class Outcome(Enum):
+    """How a mission ended; None while it runs."""
+
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    ABORTED = "aborted"
+
+
+@dataclass(frozen=True)
+class Progress:
+    """State of the running mission."""
+
+    task: str  # name of the current task; "Idle" at the end
+    step: int  # tasks started so far, retries included
+    total: int  # step plus the tasks still queued
+    outcome: Outcome | None = None  # set only in the final report
+    message: str = ""
 
 
 class TaskManager:
+    """Runs a mission: one task after the other, with retries by priority.
 
-    def __init__(self, robot, state, current_task_pub):
+    LOW tasks are dropped on failure, MID tasks retried after the next task, HIGH and CRITICAL
+    retried at once; a CRITICAL task out of retries fails the mission (MAX_RETRIES).
+    """
 
+    def __init__(
+        self,
+        robot: Any,
+        state: Any,
+        report: Callable[[Progress], None],
+        log: Callable[[str], None],
+    ) -> None:
+        """Keeps what the tasks need and where the progress goes.
+
+        Args:
+            robot: Georg's ROS interfaces, passed to every task.
+            state: Shared mission state; abort_requested is set here.
+            report: Called before each task and once at the end.
+            log: Writes one line to the log.
+        """
         self.robot = robot
         self.state = state
-        self.current_task_pub = current_task_pub
+        self.report = report
+        self.log = log
 
-    def request_abort(self):
+    def request_abort(self) -> None:
+        """Asks the running mission to stop; tasks that wait check abort_requested."""
         self.state.abort_requested = True
 
-    async def run(self, tasks):
+    async def run(self, tasks: list[BaseTask]) -> Outcome:
+        """Runs the tasks until the list is done, the mission fails or it is aborted.
 
-        print("\n=== Mission Started ===\n")
+        Args:
+            tasks: The mission's task list.
 
-        self.state.mission_running = True
+        Returns:
+            How the mission ended.
+        """
         self.state.abort_requested = False
-
         queue = deque(tasks)
-
+        step = 0
         while queue:
-
             if self.state.abort_requested:
-                print("\n[MISSION ABORTED] Stopping before next task\n")
-                self.state.mission_running = False
-                self._go_idle()
-                return False
-
+                return self._finish(Outcome.ABORTED, step, "aborted before the next task")
             task = queue.popleft()
-
-            self.state.current_task = task.name
-            self._publish_task_state(task.name)
-
-            print(f"[TASK MANAGER] Running {task.name}")
-
-            result = await task.run(
-                self.robot,
-                self.state
-            )
-
-            print(
-                f"[TASK RESULT] {result}\n"
-            )
-
+            step += 1
+            self.report(Progress(task.name, step, step + len(queue)))
+            ok = await task.run(self.robot, self.state)
+            self.log(f"{task.name}: {'ok' if ok else 'failed'}")
             if isinstance(task, If):
                 queue.extendleft(reversed(task.branch))
+            if not ok and not self._handle_failure(task, queue):
+                return self._finish(Outcome.FAILED, step, f"{task.name} failed, out of retries")
+        return self._finish(Outcome.SUCCEEDED, step, "all tasks done")
 
-            if not result:
-
-                if not self._handle_failure(task, queue):
-
-                    print(
-                        "[MISSION FAILED]"
-                    )
-
-                    self.state.mission_running = False
-                    self._go_idle()
-
-                    return False
-
-        self._go_idle()
-
-        self.state.mission_running = False
-        self.state.mission_finished = True
-
-        print(
-            "=== Mission Complete ==="
-        )
-
-        return True
-
-    def _handle_failure(self, task, queue):
-
+    def _handle_failure(self, task: BaseTask, queue: deque) -> bool:
         task.attempts += 1
-        max_retries = MAX_RETRIES.get(task.priority, 0)
-
-        if task.attempts > max_retries:
-
+        if task.attempts > MAX_RETRIES.get(task.priority, 0):
             if task.priority == TaskPriority.CRITICAL:
-                print(f"[MISSION ABORTED] {task.name} critical, out of retries")
                 return False
-
-            print(f"[TASK DISCARDED] {task.name} ({task.priority.name})")
+            self.log(f"{task.name} discarded ({task.priority.name})")
             return True
-
         if task.priority in (TaskPriority.HIGH, TaskPriority.CRITICAL):
-            print(f"[TASK RETRY] {task.name} retries immediately "
-                  f"(attempt {task.attempts}/{max_retries})")
             queue.appendleft(task)
-            return True
-
-        if task.priority == TaskPriority.MID:
-            print(f"[TASK REQUEUED] {task.name} retries after next task "
-                  f"(attempt {task.attempts}/{max_retries})")
-            queue.insert(1, task)
-            return True
-
+        elif task.priority == TaskPriority.MID:
+            queue.insert(min(1, len(queue)), task)
         return True
 
-    def _go_idle(self):
-
-        self.state.current_task = "Idle"
-        self._publish_task_state("Idle")
-
-    def _publish_task_state(self, name: str) -> None:
-
-        if not rclpy.ok():
-            return
-
-        msg = String()
-        msg.data = name
-
-        try:
-            self.current_task_pub.publish(msg)
-        except rclpy._rclpy_pybind11.RCLError:
-            pass
+    def _finish(self, outcome: Outcome, step: int, message: str) -> Outcome:
+        self.log(f"mission {outcome.value}: {message}")
+        self.report(Progress("Idle", step, step, outcome, message))
+        return outcome

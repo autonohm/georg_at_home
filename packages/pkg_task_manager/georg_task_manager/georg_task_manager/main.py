@@ -1,107 +1,153 @@
-"""Task manager node: runs one mission from the mission selector in a worker thread.
+"""Task manager node: starts missions on request and runs them in a worker thread.
 
-- TaskManagerNode: starts the mission once, or stays idle without MISSION_ID and terminal
+- TaskManagerNode: services start_mission, cancel_mission, list_missions; topic mission_status
 - Heartbeat: publishes vel_locks/task_manager; twist_mux blocks Nav2 when it stops
-- main: entry point; SIGINT / SIGTERM stop the heartbeat and cancel running goals
+- main: entry point; starts idle, SIGINT / SIGTERM stop the heartbeat and cancel running goals
 """
 
 import asyncio
-import os
 import signal
-import sys
 import threading
 import time
 
 import rclpy
+from georg_task_manager_msgs.msg import MissionStatus
+from georg_task_manager_msgs.srv import CancelMission, ListMissions, StartMission
 from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.signals import SignalHandlerOptions
 from std_msgs.msg import Bool
 
 from .Georg import Georg
-from .mission_selector import select_mission
-from .task_manager import TaskManager
+from .mission_selector import MISSIONS, build_mission
+from .task_manager import Outcome, Progress, TaskManager
 
 HEARTBEAT_PERIOD_S = 0.2  # twist_mux lock timeout is 0.5 s (pkg_drive)
 STOP_TIMEOUT_S = 3.0  # below the 5 s stop_grace_period of docker-compose.yaml
+STATES = {
+    None: MissionStatus.RUNNING,
+    Outcome.SUCCEEDED: MissionStatus.SUCCEEDED,
+    Outcome.FAILED: MissionStatus.FAILED,
+    Outcome.ABORTED: MissionStatus.ABORTED,
+}
 
 
 class TaskManagerNode(Node):
-    """Node that owns Georg's interfaces and runs one mission."""
+    """Owns Georg's interfaces and runs one mission at a time, only when asked."""
 
-    def __init__(self):
-
+    def __init__(self) -> None:
+        """Creates Georg's interfaces, the mission loop, services, status and heartbeat."""
         super().__init__("task_manager")
-
-        self.started = False
-        self.shutdown_requested = False
-        self.mission_thread = None
-
         self.robot = Georg(self)
-
         self.manager = TaskManager(
-            self.robot, self.robot.state, self.robot.taskmanager_current_task_pub
+            self.robot, self.robot.state, self.on_progress, self.get_logger().info
         )
-
+        self.mission_id = ""
+        self.mission_thread: threading.Thread | None = None
+        latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.status_pub = self.create_publisher(MissionStatus, "mission_status", latched)
         self.heartbeat_pub = self.create_publisher(Bool, "vel_locks/task_manager", 10)
+        self.create_service(StartMission, "start_mission", self.on_start_mission)
+        self.create_service(CancelMission, "cancel_mission", self.on_cancel_mission)
+        self.create_service(ListMissions, "list_missions", self.on_list_missions)
         self.heartbeat_timer = self.create_timer(HEARTBEAT_PERIOD_S, self.on_heartbeat_timer)
-        self.create_timer(0.5, self.start_once)
 
     def on_heartbeat_timer(self) -> None:
         """Publish an open lock; silence means the task manager is gone or hangs."""
         self.heartbeat_pub.publish(Bool(data=False))
 
-    def start_once(self) -> None:
-        """Start the selected mission once; stay idle if nobody can select one."""
-        if self.started:
-            return
-
-        self.started = True
-
-        if not can_select_mission():
-            # in a container without terminal, input() would fail and end the node
-            self.get_logger().info("No MISSION_ID and no terminal: idle, no mission started")
-            return
-
-        mission = select_mission()
-
-        if mission is None:
-            self.get_logger().info("Exiting...")
-
-            rclpy.shutdown()
-            return
-
-        self.get_logger().info("Starting mission...")
-
-        self.start_mission_thread(mission)
-
-    def start_mission_thread(self, mission: list) -> None:
-        """Run the mission tasks in a worker thread with its own asyncio loop.
+    def on_start_mission(
+        self, request: StartMission.Request, response: StartMission.Response
+    ) -> StartMission.Response:
+        """Starts a mission if none runs and the id is known.
 
         Args:
-            mission: Task list from the mission selector.
+            request: Id of the mission (see list_missions).
+            response: Response to fill.
+
+        Returns:
+            accepted, or the reason why not.
         """
-
-        def runner():
-
-            try:
-                asyncio.run(self.manager.run(mission))
-            except asyncio.CancelledError:
-                pass
-
-            self.shutdown_requested = True
-
-        self.mission_thread = threading.Thread(target=runner, daemon=True)
+        if self.is_running():
+            response.reason = f"mission {self.mission_id} is running"
+            return response
+        tasks = build_mission(request.mission_id)
+        if tasks is None:
+            response.reason = f"unknown mission {request.mission_id!r}"
+            return response
+        self.mission_id = request.mission_id
+        self.get_logger().info(f"Starting mission {self.mission_id}")
+        self.mission_thread = threading.Thread(
+            target=asyncio.run, args=(self.manager.run(tasks),), daemon=True
+        )
         self.mission_thread.start()
+        response.accepted = True
+        return response
 
-        self.create_timer(0.1, self.check_shutdown)
+    def on_cancel_mission(
+        self, request: CancelMission.Request, response: CancelMission.Response
+    ) -> CancelMission.Response:
+        """Asks the running mission to stop; running goals are cancelled by their tasks.
 
-    def check_shutdown(self) -> None:
-        """Shut ROS down after the mission thread has ended."""
-        if self.shutdown_requested:
-            self.destroy_node()
+        Args:
+            request: Id of the mission to cancel; empty = whatever runs.
+            response: Response to fill.
 
-            if rclpy.ok():
-                rclpy.shutdown()
+        Returns:
+            accepted, or the reason why not.
+        """
+        if not self.is_running():
+            response.reason = "no mission running"
+        elif request.mission_id and request.mission_id != self.mission_id:
+            response.reason = f"mission {self.mission_id} is running, not {request.mission_id}"
+        else:
+            self.manager.request_abort()
+            response.accepted = True
+        return response
+
+    def on_list_missions(
+        self, _request: ListMissions.Request, response: ListMissions.Response
+    ) -> ListMissions.Response:
+        """Lists the missions that can be started.
+
+        Args:
+            _request: Empty request.
+            response: Response to fill.
+
+        Returns:
+            Ids and display names.
+        """
+        response.mission_ids = list(MISSIONS)
+        response.display_names = [label for label, _ in MISSIONS.values()]
+        return response
+
+    def on_progress(self, progress: Progress) -> None:
+        """Publishes the mission state; called from the mission thread.
+
+        Args:
+            progress: Current task and step, or the outcome at the end.
+        """
+        self.publish_status(STATES[progress.outcome], progress)
+
+    def publish_status(self, state: int, progress: Progress) -> None:
+        """Publishes a MissionStatus.
+
+        Args:
+            state: MissionStatus state constant.
+            progress: Task, step and message to report.
+        """
+        msg = MissionStatus(state=state, mission_id=self.mission_id, message=progress.message)
+        msg.current_task, msg.step, msg.total_steps = progress.task, progress.step, progress.total
+        msg.stamp = self.get_clock().now().to_msg()
+        self.status_pub.publish(msg)
+
+    def is_running(self) -> bool:
+        """Tells whether a mission thread is alive.
+
+        Returns:
+            True while a mission runs.
+        """
+        return self.mission_thread is not None and self.mission_thread.is_alive()
 
     def stop(self) -> None:
         """Stop the heartbeat and the mission, spinning so the goal cancel reaches Nav2.
@@ -113,29 +159,22 @@ class TaskManagerNode(Node):
         self.manager.request_abort()
         # wall time on purpose: with use_sim_time the node clock may no longer advance
         end = time.monotonic() + STOP_TIMEOUT_S
-        while self.mission_thread is not None and self.mission_thread.is_alive():
+        while self.is_running():
             if time.monotonic() > end:
                 self.get_logger().warning("Mission did not stop in time")
                 return
             rclpy.spin_once(self, timeout_sec=0.05)
 
 
-def can_select_mission() -> bool:
-    """Tell whether a mission can be chosen without blocking.
-
-    Returns:
-        True if MISSION_ID is set or a terminal can ask for the mission.
-    """
-    return os.environ.get("MISSION_ID") is not None or sys.stdin.isatty()
-
-
 def main() -> None:
-    """Spin until the mission ends or SIGINT / SIGTERM arrives, then stop safely."""
+    """Spin idle until SIGINT / SIGTERM, then stop safely."""
     # Own handler instead of rclpy's (which shuts ROS down at once, so goals cannot be
     # cancelled) and instead of KeyboardInterrupt (raised inside rclpy's C++ calls it becomes
     # a RuntimeError and kills the node without cancelling, seen in the P3 gate).
     rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     node = TaskManagerNode()
+    node.publish_status(MissionStatus.IDLE, Progress("Idle", 0, 0, message="waiting for start"))
+    node.get_logger().info("Idle: waiting for start_mission")
     stop = threading.Event()
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, lambda *_: stop.set())

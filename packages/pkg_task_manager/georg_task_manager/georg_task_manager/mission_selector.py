@@ -1,58 +1,46 @@
-"""Choose the mission from MISSION_ID or, without it, on the terminal.
+"""The missions the task manager can start, by string id.
 
-- MISSIONS: id -> (label, mission factory)
-- select_mission: task list of the chosen mission, None for exit or invalid input
+- MISSIONS: id -> (display name, mission factory)
+- build_mission: the task list of a mission, None for unknown ids
 """
 
-import os
+from typing import Callable
 
-from georg_task_manager.missions.DescribeScene import get_mission as DescribeScene
-from georg_task_manager.missions.DescribeSceneGeorg import get_mission as DescribeSceneGeorg
-from georg_task_manager.missions.FaceTracking import get_mission as FaceTracking
-from georg_task_manager.missions.Greeting import get_mission as Greeting
-from georg_task_manager.missions.GreetPerson import get_mission as GreetPerson
-from georg_task_manager.missions.Nav2_Test import get_mission as Nav2Test
-from georg_task_manager.missions.PartyReception import get_mission as PartyReception
-from georg_task_manager.missions.safety_test import get_mission as SafetyTest
-from georg_task_manager.missions.StartObjectFaceDetection import (
-    get_mission as StartObjectFaceDetection,
-)
-from georg_task_manager.missions.StartTaskManager import get_mission as StartTaskManager
-from georg_task_manager.missions.StopObjectFaceDetection import (
-    get_mission as StopObjectFaceDetection,
-)
+from georg_task_manager.missions.DescribeScene import get_mission as describe_scene
+from georg_task_manager.missions.DescribeSceneGeorg import get_mission as describe_scene_georg
+from georg_task_manager.missions.FaceTracking import get_mission as face_tracking
+from georg_task_manager.missions.Greeting import get_mission as greeting
+from georg_task_manager.missions.GreetPerson import get_mission as greet_person
+from georg_task_manager.missions.Nav2_Test import get_mission as nav2_test
+from georg_task_manager.missions.PartyReception import get_mission as party_reception
+from georg_task_manager.missions.safety_test import get_mission as safety_test
+from georg_task_manager.missions.StartObjectFaceDetection import get_mission as vision_on
+from georg_task_manager.missions.StartTaskManager import get_mission as start_task_manager
+from georg_task_manager.missions.StopObjectFaceDetection import get_mission as vision_off
 
-MISSIONS = {
-    "1": ("StartTaskManager", StartTaskManager),
-    "3": ("Greeting", Greeting),
-    "4": ("Vision on", StartObjectFaceDetection),
-    "5": ("Vision off", StopObjectFaceDetection),
-    "6": ("Greet person V2", GreetPerson),
-    "7": ("Party Reception", PartyReception),
-    "8": ("Face Tracking", FaceTracking),
-    "9": ("Nav2 Test", Nav2Test),
-    "10": ("Describe Scene", DescribeScene),
-    "11": ("Describe Scene (own model)", DescribeSceneGeorg),
-    "12": ("Safety Test (sim only)", SafetyTest),
+MISSIONS: dict[str, tuple[str, Callable[[], list]]] = {
+    "start_task_manager": ("Start task manager", start_task_manager),
+    "greeting": ("Greeting", greeting),
+    "vision_on": ("Vision on", vision_on),
+    "vision_off": ("Vision off", vision_off),
+    "greet_person": ("Greet person", greet_person),
+    "party_reception": ("Party reception", party_reception),
+    "face_tracking": ("Face tracking", face_tracking),
+    "nav2_test": ("Nav2 test", nav2_test),
+    "describe_scene": ("Describe scene", describe_scene),
+    "describe_scene_georg": ("Describe scene (own model)", describe_scene_georg),
+    "safety_test": ("Safety test (sim only)", safety_test),
 }
 
 
-def select_mission() -> list | None:
-    """Return the task list of the mission chosen by MISSION_ID or on the terminal.
+def build_mission(mission_id: str) -> list | None:
+    """Builds the task list of a mission.
+
+    Args:
+        mission_id: Key of MISSIONS.
 
     Returns:
-        The tasks, or None for "0" (exit) and unknown ids.
+        A new task list, or None if the id is unknown.
     """
-    mission_id = os.environ.get("MISSION_ID")
-    if mission_id is None:
-        print("\n==================================\n         TASK MANAGER")
-        print("==================================")
-        for key, (label, _) in MISSIONS.items():
-            print(f"{key} - {label}")
-        print("0 - Exit")
-        mission_id = input("\nSelect Mission: ")
-    if mission_id not in MISSIONS:
-        if mission_id != "0":
-            print("\nInvalid selection.\n")
-        return None
-    return MISSIONS[mission_id][1]()
+    entry = MISSIONS.get(mission_id)
+    return entry[1]() if entry else None
