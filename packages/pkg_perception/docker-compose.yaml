@@ -1,0 +1,27 @@
+# Perception for the brain: object memory over perception/detections (sim: pkg_sim).
+name: georg
+
+services:
+  perception:
+    profiles: [sim, real]
+    image: perception
+    container_name: perception
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    networks:
+      - pib-network
+    environment:
+      # explicit on purpose: 0 = real robot only (AGENTS.md section 9)
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
+    init: true
+    stop_signal: SIGINT
+    stop_grace_period: 5s
+    command: >
+      ros2 launch perception perception.launch.py use_sim_time:=${GEORG_SIM_MODE:?set GEORG_SIM_MODE}
+
+networks:
+  # shared with pib-backend: the ROS domain alone separates sim (30) from the robot (0)
+  pib-network:
+    name: pib-network
+    driver: bridge

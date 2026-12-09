@@ -1,0 +1,4 @@
+object_memory:
+  ros__parameters:
+    use_sim_time: false        # launch argument from the profile
+    merge_radius_m: 0.3        # two detections of one class closer than this are one object

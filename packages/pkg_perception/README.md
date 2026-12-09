@@ -1,0 +1,64 @@
+# pkg_perception
+
+Perception for the brain: remembers every object Georg has seen, in the map frame, and lists them on request.
+
+Owner: Lenny Kossyk · Status: sim (detections from pkg_sim), robot needs an OAK-YOLO adapter (REVIEW N23)
+
+## Flow
+
+```mermaid
+flowchart LR
+    D[/perception/detections: pkg_sim, robot adapter/] --> N(object_memory)
+    B[brain: task manager] -->|perception/list_objects| N
+```
+
+## Classes
+
+<!-- diagram:start -->
+```mermaid
+classDiagram
+  class ObjectMemory {
+    memory : list[Remembered]
+    radius_m
+    on_detections(msg: Detection3DArray) None
+    on_list_objects(request: ListObjects.Request, response: ListObjects.Response) ListObjects.Response
+  }
+  class Observation {
+    class_id : str
+    stamp_s : float
+    x : float
+    y : float
+    z : float
+  }
+  class Remembered {
+    class_id : str
+    count : int
+    last_seen_s : float
+    x : float
+    y : float
+    z : float
+  }
+  ObjectMemory --> Remembered : memory
+```
+<!-- diagram:end -->
+
+## Interfaces
+
+| Name | Type | Direction | Content |
+|---|---|---|---|
+| `perception/detections` | `vision_msgs/Detection3DArray` | in | objects in view, map frame |
+| `perception/list_objects` | `georg_perception_msgs/ListObjects` | service | remembered objects of some classes, most recent first |
+
+## Parameters
+
+| Name | Type | Default | Meaning |
+|---|---|---|---|
+| `merge_radius_m` | float | 0.3 | detections of one class closer than this are one object [m] |
+| `use_sim_time` | bool | false | launch argument; `true` in profile `sim` |
+
+## Run
+
+```bash
+./projectctl.bash up sim   # starts object_memory next to the simulator
+cd perception && pytest perception
+```
