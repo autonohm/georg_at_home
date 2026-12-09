@@ -8,8 +8,8 @@
 import math
 import time
 
-import rclpy
 from nav_msgs.msg import Odometry
+from rclpy.node import Node
 
 STANDSTILL_MPS = 0.02
 STANDSTILL_HOLD_S = 1.0
@@ -19,7 +19,7 @@ SPEED_TOLERANCE_MPS = 0.005
 class Recorder:
     """Collects (wall time, speed) of the true motion from the simulator."""
 
-    def __init__(self, node: rclpy.node.Node) -> None:
+    def __init__(self, node: Node) -> None:
         """Subscribe to the simulator's true odometry.
 
         Args:

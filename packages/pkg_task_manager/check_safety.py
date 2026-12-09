@@ -15,6 +15,7 @@ from typing import Callable
 import rclpy
 from motion_samples import Recorder, brake_start_s, speed_at, standstill_s
 from nav2_simple_commander.robot_navigator import BasicNavigator
+from rclpy.node import Node
 
 MAX_BRAKE_START_S = 1.0
 DECELERATION_MPS2 = 0.2  # twist_limiter acceleration_limit_linear
@@ -53,7 +54,7 @@ def evaluate(name: str, recorder: Recorder, t0: float) -> dict:
     }
 
 
-def measure(node: rclpy.node.Node, proof: Path, name: str) -> None:
+def measure(node: Node, proof: Path, name: str) -> None:
     """Wait until Georg drives, signal ready, record past the trigger, then evaluate.
 
     Args:
@@ -110,7 +111,7 @@ def report(proof: Path, names: list[str]) -> bool:
     return summary["ok"]
 
 
-def _spin_until(node: rclpy.node.Node, condition: Callable[[], bool], timeout_s: float) -> bool:
+def _spin_until(node: Node, condition: Callable[[], bool], timeout_s: float) -> bool:
     end = time.time() + timeout_s
     while time.time() < end:
         rclpy.spin_once(node, timeout_sec=0.05)
