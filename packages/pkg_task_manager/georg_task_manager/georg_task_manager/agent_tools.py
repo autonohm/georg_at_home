@@ -11,7 +11,7 @@ from typing import Any
 
 from langchain_core.tools import BaseTool, StructuredTool
 
-from .agent_places import Places
+from .agent_places import Known
 from .agent_tools_seeing import SeeingTools
 from .tasks.base import BaseTask
 from .tasks.gestures import go_rest, greet_person, offer_hand
@@ -67,18 +67,19 @@ def check_interfaces(
 class AgentTools(SeeingTools):
     """The agent's tools; docstrings are the descriptions the LLM reads."""
 
-    def __init__(self, run_task: RunTask, state: Any, places: Places, result: Any) -> None:
+    def __init__(self, run_task: RunTask, state: Any, known: Known, result: Any) -> None:
         """Keeps what the tools need.
 
         Args:
             run_task: Runs one task to its end and returns its success.
             state: Mission state the tasks write (detections, located, refusal).
-            places: Places Georg can drive to.
+            known: Places Georg can drive to and the object classes.
             result: Object whose success and summary the finish tool sets.
         """
         self.run_task = run_task
         self.state = state
-        self.places = places
+        self.places = known.places
+        self.object_classes = known.object_classes
         self.result = result
 
     def tools(self) -> list[BaseTool]:

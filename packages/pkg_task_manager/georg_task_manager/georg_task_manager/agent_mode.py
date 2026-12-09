@@ -15,7 +15,7 @@ from langchain_ollama import ChatOllama
 from rai.agents.langchain.core import create_react_runnable
 from rclpy.node import Node
 
-from .agent_places import Places, places_from_world
+from .agent_places import Known, places_from_world
 from .agent_prompt import whoami
 from .agent_run import AgentRunner
 from .agent_tools import GESTURES, TOOL_INTERFACES, AgentTools, check_interfaces
@@ -65,7 +65,8 @@ class AgentMode:
             client_kwargs={"timeout": param("llm_timeout_s", 120.0).value},
         )
         self.runner = runner
-        self.agent = make_agent(llm, places_from_world(world), runner)
+        classes = tuple(param("object_classes", [""]).value)
+        self.agent = make_agent(llm, Known(places_from_world(world), classes), runner)
         self.is_running = is_running
         self.start_run = start_run
         node.create_service(SetMode, "set_mode", self.on_set_mode)
@@ -139,16 +140,16 @@ class AgentMode:
         return "" if text.strip() else "empty instruction"
 
 
-def make_agent(llm: ChatOllama, places: Places, runner: AgentRunner) -> Runnable:
+def make_agent(llm: ChatOllama, known: Known, runner: AgentRunner) -> Runnable:
     """Builds the RAI react agent.
 
     Args:
         llm: Chat model that supports tool calls.
-        places: Places Georg can drive to.
+        known: Places Georg can drive to and the object classes.
         runner: Runs the tasks of the tools; its finish object gets the result.
 
     Returns:
         The runnable agent.
     """
-    tools = AgentTools(runner.run_task, runner.state, places, runner.finish).tools()
-    return create_react_runnable(llm, tools, whoami(places, GESTURES))
+    tools = AgentTools(runner.run_task, runner.state, known, runner.finish).tools()
+    return create_react_runnable(llm, tools, whoami(known, GESTURES))

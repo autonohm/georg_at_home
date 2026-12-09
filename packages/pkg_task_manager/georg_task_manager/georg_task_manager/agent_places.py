@@ -2,11 +2,26 @@
 
 - places_from_world: name -> (x, y) of every place in a world file's content
 - nearest_place: the place closest to a point
+- Known: what the agent knows about the world, places and object classes
 """
 
 import math
+from dataclasses import dataclass
 
 Places = dict[str, tuple[float, float]]  # name -> x, y in the map frame [m]
+
+
+@dataclass(frozen=True)
+class Known:
+    """What the agent knows about the world.
+
+    Attributes:
+        places: Places Georg can drive to.
+        object_classes: Class names the perception reports, e.g. ("bottle", "mug").
+    """
+
+    places: Places
+    object_classes: tuple[str, ...]
 
 
 def places_from_world(world: dict) -> Places:

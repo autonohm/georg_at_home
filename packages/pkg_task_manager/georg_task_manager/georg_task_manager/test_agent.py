@@ -8,7 +8,7 @@ from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from rai.agents.langchain.core import create_react_runnable
 
-from georg_task_manager.agent_places import nearest_place, places_from_world
+from georg_task_manager.agent_places import Known, nearest_place, places_from_world
 from georg_task_manager.agent_prompt import whoami
 from georg_task_manager.agent_run import AgentRunner, outcome_of
 from georg_task_manager.agent_tools import TOOL_INTERFACES, AgentTools, check_interfaces
@@ -17,6 +17,7 @@ from georg_task_manager.tasks.base import BaseTask
 from georg_task_manager.tasks.perception import SeenObject
 
 PLACES = {"Eingang": (1.6, 0.65), "Esstisch": (0.55, 2.65)}
+KNOWN = Known(PLACES, ("bottle", "mug"))
 WRITABLE = [name for names in TOOL_INTERFACES.values() for name in names]
 
 
@@ -52,7 +53,7 @@ def _agent(replies, abort_on=None):
         state.abort_requested = task.name == abort_on
         return not state.abort_requested
 
-    tools = AgentTools(run_task, state, PLACES, runner.finish).tools()
+    tools = AgentTools(run_task, state, KNOWN, runner.finish).tools()
     return runner, ran, reports, create_react_runnable(FakeLLM(replies=replies), tools, "test")
 
 
@@ -63,9 +64,10 @@ def test_places_from_world_keeps_only_places():
 
 
 def test_whoami_names_places_and_tables():
-    text = whoami(PLACES, ["wave"])
+    text = whoami(KNOWN, ["wave"])
     assert "Eingang, Esstisch" in text
     assert "A table is one of: Esstisch" in text
+    assert "find_object and locate_object): bottle, mug." in text
 
 
 def test_check_interfaces_refuses_forbidden_and_unlisted():
@@ -137,13 +139,14 @@ def _tools_with(remembered, turn_started_s=0.0):
             state.remembered = list(remembered)
         return True
 
-    return AgentTools(run_task, state, PLACES, None)
+    return AgentTools(run_task, state, KNOWN, None)
 
 
 def test_find_object_names_the_place_or_says_how_to_search():
     bottle = SeenObject("bottle", 0.6, 2.6, 5.0)
     assert "bottle near Esstisch (0.6, 2.6)" in _tools_with([bottle]).find_object("bottle")
     assert "look_around" in _tools_with([]).find_object("bottle")
+    assert "English names: bottle, mug" in _tools_with([bottle]).find_object("Flasche")
 
 
 def test_look_around_reports_only_what_was_seen_during_the_turn():

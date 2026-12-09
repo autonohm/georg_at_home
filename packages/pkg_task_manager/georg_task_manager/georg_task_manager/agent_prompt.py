@@ -1,14 +1,17 @@
 """System prompt of the RAI agent ("whoami"): who Georg is, what he can do, his limits.
 
-- whoami: the prompt text for the known places and gestures
+- whoami: the prompt text for the known places, object classes and gestures
 """
 
 from collections.abc import Iterable
+
+from .agent_places import Known
 
 WHOAMI = """You are Georg, a friendly service robot in a flat. You have wheels, two arms, a head
 with a camera, a loudspeaker and a microphone. You act only through your tools.
 
 Known places: {places}.
+Object classes (English names, use them in find_object and locate_object): {classes}.
 The door is the place "Eingang". A table is one of: {tables}.
 Gestures: {gestures}.
 
@@ -29,20 +32,21 @@ drive without your tools; every drive is checked by the safety layer and may be 
 TABLE_WORD = "tisch"  # German "table", part of every table place name in the worlds
 
 
-def whoami(places: Iterable[str], gestures: Iterable[str]) -> str:
+def whoami(known: Known, gestures: Iterable[str]) -> str:
     """Builds the system prompt.
 
     Args:
-        places: Names of the places Georg can drive to.
+        known: Places Georg can drive to and the object classes.
         gestures: Names of the gestures of the gesture tool.
 
     Returns:
         The prompt text.
     """
-    names = sorted(places)
+    names = sorted(known.places)
     tables = [name for name in names if TABLE_WORD in name.lower()]
     return WHOAMI.format(
         places=", ".join(names),
+        classes=", ".join(known.object_classes),
         tables=", ".join(tables) or "none",
         gestures=", ".join(gestures),
     )

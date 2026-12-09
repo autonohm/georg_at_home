@@ -6,6 +6,8 @@ task_manager:
     llm_model: "qwen3:8b"
     llm_reasoning: false              # qwen3 thinking: > 10 min per instruction on a GTX 1080 Ti
     llm_timeout_s: 120.0              # longest wait for one LLM answer [s], first load ~45 s
+    # classes the perception reports (sim: objects of the Arena world); robot: the YOLO classes
+    object_classes: ["bottle", "mug", "book", "remote", "fruit_bowl"]
     agent_max_steps: 30               # LangGraph steps per instruction (LLM calls + tool rounds)
     # the only interfaces the agent's tools may use; checked at start
     agent_writable: ["safety/confirm_motion", "navigate_to_pose", "spin", "speech/speak",

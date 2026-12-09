@@ -16,6 +16,7 @@ class SeeingTools:
     run_task: Any  # set by AgentTools
     state: Any
     places: Places
+    object_classes: tuple[str, ...]
 
     def detect_objects(self) -> str:
         """List the objects in view now, each with the nearest place.
@@ -40,6 +41,8 @@ class SeeingTools:
         Returns:
             Where it is, or that it was not found.
         """
+        if class_id not in self.object_classes:
+            return self._unknown_class(class_id)
         if not self.run_task(Locate(class_id)):
             return f"No {class_id} found."
         obj = self.state.located
@@ -69,6 +72,8 @@ class SeeingTools:
         Returns:
             Where they were seen, or advice how to search.
         """
+        if class_id not in self.object_classes:
+            return self._unknown_class(class_id)
         if not self.run_task(ListObjects((class_id,))):
             return "The object memory did not answer."
         if not self.state.remembered:
@@ -77,6 +82,10 @@ class SeeingTools:
                 " there, then call find_object again."
             )
         return f"{class_id} seen: {self._describe(self.state.remembered[:3])}."
+
+    def _unknown_class(self, class_id: str) -> str:
+        classes = ", ".join(self.object_classes)
+        return f"Unknown object class '{class_id}'. Use one of these English names: {classes}."
 
     def _describe(self, objects: list[SeenObject]) -> str:
         if not objects:
