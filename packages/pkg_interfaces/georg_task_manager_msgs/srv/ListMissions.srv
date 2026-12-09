@@ -1,4 +1,4 @@
-# Liefert die startbaren Missionen für das Dropdown in Lichtblick.
+# The missions the task manager can start.
 ---
 string[] mission_ids
 string[] display_names

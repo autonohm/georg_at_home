@@ -1,6 +1,5 @@
+# Starts a mission of the task manager by its id (see ListMissions).
 string mission_id
-string params_json
 ---
 bool accepted
-string reason        # z. B. "Navigationsserver nicht erreichbar"
-string burr_app_id
+string reason        # why not, e.g. "another mission is running"

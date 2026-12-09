@@ -13,5 +13,6 @@ Owner: Lenny Kossyk
 | `georg_perception_msgs` | `Detect.srv`, `LocateObject.action` | `pkg_sim`, later `pkg_perception` |
 | `georg_sim_msgs` | `ResetSim.action` | `pkg_sim` |
 | `georg_speech_msgs` | `Speak`, `Listen` actions | `pkg_pib_bridge`, `pkg_task_manager` |
+| `georg_task_manager_msgs` | `StartMission`, `CancelMission`, `ListMissions` services, `MissionStatus` | `pkg_task_manager` |
 
 After changing an interface: `./projectctl.bash build_base_image`, then rebuild the containers that use it.
