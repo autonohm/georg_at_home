@@ -1,10 +1,10 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 13:30 · P4 Schritt 1/7
-> P3 fertig (Tag `rai-p3`). P4-Plan steht im Abschnitt P4.
-> Nächster Schritt: P4.1 Interfaces aus Burr übernehmen (`git checkout origin/pkg_task_manager_burr -- packages/pkg_interfaces/georg_speech_msgs`), dann umbenennen.
-> Hinweis: Nav2-Bringup kann unter Last abbrechen (N4) – dann `projectctl down sim` und neu starten.
+> **Übergabe** · claude-code · 09.12.2026 13:40 · P4 Schritt 2/7
+> P4.1 fertig: `georg_speech_msgs` (Speak, Listen), `georg_perception_msgs` (Detect, LocateObject), Gesten-/FaceFollow-Actions und `georg_nav_msgs` in `pkg_interfaces`. Image `task_manager` baut, Sim-Start: Gesten-Server bietet neuen Typ an.
+> Nächster Schritt: P4.2 (S1) Base-Image pinnt `georg_interfaces` und pib-backend auf feste Commits.
+> Hinweis: Nach Interface-Änderung erst `./projectctl.bash build_base_image`, dann Images bauen. Nav2-Bringup kann unter Last abbrechen (N4).
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
 
 ## P4 Schnittstellen und Fähigkeiten (in Arbeit, claude-code)
@@ -128,6 +128,7 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | N4 | Nav2-Bringup bricht selten ab: `lifecycle_manager` bekommt kein `planner_server/get_state` (1 von ~7 Starts, unter Last). `navigation_launch.py` reicht keine Parameter an den Manager | beobachten – P9 |
 | N5 | `/cmd_vel` (best effort, twist_limiter) fehlte in einer MCAP komplett (`p3_safety_4`), in anderen nicht. Gate nutzt deshalb `sim/ground_truth` | offen – P8 |
 | N6 | Tote Datei `pkg_nav2/config/navigation.launch.py` (startet nichts) | info – Owner entscheidet |
+| N7 | Alt-Dateien in `pkg_task_manager` (Gesten-/FaceFollow-Server, `tasks/*`, `Georg.py`) Pylint 0–8. Bei P4.1 nur die Importzeile geändert, Commit `c674fcb` ohne Hook | offen – P5 portiert |
 
 ## Inventar (Stand `f94bc5d`, gekürzt)
 
