@@ -18,7 +18,7 @@ class StopObjectDetection(BaseTask):
         request.owner = 'Taskmanagement'
 
         response = await wait_for_service_result(
-            robot.StopModel,
+            robot.stop_model_client,
             request,
             timeout=60.0,
             abort_check=lambda: getattr(state, "abort_requested", False),

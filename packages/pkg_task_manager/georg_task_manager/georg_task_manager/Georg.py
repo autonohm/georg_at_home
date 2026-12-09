@@ -1,152 +1,77 @@
-from rclpy.node import Node
-from rclpy.action import ActionClient
-from std_msgs.msg import String
-from std_msgs.msg import Bool
-from georg_gesture_msgs.action import PibGesturesInterface
-from georg_gesture_msgs.action import PibFaceFollowInterface
-from datatypes.srv import PlayAudioFromSpeech
-from datatypes.srv import StartModel    #Object Detection Models
-from datatypes.srv import StopModel     #Object Detection Models
-from datatypes.action import RecordAudio
-from georg_nav_msgs.action import Navigate, DriveRoute
-from nav2_msgs.action import NavigateToPose
-from rclpy.time import Time
-from tf2_ros import Buffer, TransformListener, TransformException
+"""Georg's ROS interfaces for the mission tasks: speech, gestures, navigation, vision, pose.
+
+- Georg: action and service clients the tasks use, plus the shared mission state
+"""
+
 import math
-from std_msgs.msg import String as StringMsg
-from .interface import RobotState
+
+from datatypes.srv import StartModel, StopModel
+from georg_gesture_msgs.action import PibFaceFollowInterface, PibGesturesInterface
+from georg_nav_msgs.action import DriveRoute, Navigate
+from georg_speech_msgs.action import Listen, Speak
+from nav2_msgs.action import NavigateToPose
 from nav_msgs.msg import Odometry
+from rclpy.action import ActionClient
+from rclpy.node import Node
+from rclpy.time import Time
+from tf2_ros import Buffer, TransformException, TransformListener
+
+from .interface import RobotState
+
+MAP_POSE_PERIOD_S = 0.2
+QUEUE_SIZE = 10
+
 
 class Georg:
+    """Clients for Georg's capabilities; tasks reach them as robot.<name>."""
 
-    def __init__(self, node: Node):
+    def __init__(self, node: Node) -> None:
+        """Creates the clients on the task manager node.
 
+        Args:
+            node: Task manager node that owns the clients.
+        """
         self.node = node
-
         self.state = RobotState()
-
-        self.taskmanager_current_task_pub = (
-            node.create_publisher(
-                String,
-                "task/current_task",
-                10
-            )
-        )
-
-        # Voice
-
-        self.speak_service_client = node.create_client(
-            PlayAudioFromSpeech,
-            "/play_audio_from_speech"
-        )
-
-        self.audio_say_pub = node.create_publisher(
-            StringMsg,
-            "audio/say",
-            10
-        )
-        
-        self.listen_action_client = ActionClient(
-            node,
-            RecordAudio,
-            "/record_audio"
-        )
-
-        # Move
-
+        self.state.map_pose = None  # (x, y, yaw_deg) in map, None while unknown
+        self.speak_client = ActionClient(node, Speak, "speech/speak")
+        self.listen_client = ActionClient(node, Listen, "audio/listen")
         self.greet_action_client = ActionClient(
-            node,
-            PibGesturesInterface,
-            "pib_gestures_interface"
+            node, PibGesturesInterface, "pib_gestures_interface"
         )
-
-        # Navigate
-
-        self.navigate_room_action_client = ActionClient(
-            node,
-            Navigate,
-            "nav/navigate_room_x"
+        self.face_follow_client = ActionClient(
+            node, PibFaceFollowInterface, "face_follow_interface"
         )
-
-        self.navigate_object_action_client = ActionClient(
-            node,
-            Navigate,
-            "nav/navigate_object_x"
-        )
-
-        # Drive 
-
-        self.drive_route_action_client = ActionClient(
-            node,
-            DriveRoute,
-            "nav/drive_route"
-        )
-
-        # Nav2 (pkg_nav2): plans and drives to a pose in the map frame (tasks/nav2_go.py)
-
-        self.nav2_action_client = ActionClient(
-            node,
-            NavigateToPose,
-            "navigate_to_pose"
-        )
-
-        # Position in the map frame (SLAM) -> state.map_pose = (x, y, yaw_deg), None if unknown
-
-        self.state.map_pose = None
+        self.nav2_action_client = ActionClient(node, NavigateToPose, "navigate_to_pose")
+        # old pkg_navigation servers, removed with it in P5
+        self.navigate_room_action_client = ActionClient(node, Navigate, "nav/navigate_room_x")
+        self.navigate_object_action_client = ActionClient(node, Navigate, "nav/navigate_object_x")
+        self.drive_route_action_client = ActionClient(node, DriveRoute, "nav/drive_route")
+        # pib-backend's object detection models (absolute: pib-backend's names)
+        self.start_model_client = node.create_client(StartModel, "/start_model")
+        self.stop_model_client = node.create_client(StopModel, "/stop_model")
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, node)
-        node.create_timer(0.2, self.update_map_pose)
+        node.create_timer(MAP_POSE_PERIOD_S, self.on_map_pose_timer)
+        node.create_subscription(Odometry, "odom", self.on_odom, QUEUE_SIZE)
 
-        # Vision
-        self.StartModel = node.create_client(
-            StartModel,
-            "/start_model" 
-        )
-
-        self.StopModel = node.create_client(
-            StopModel,
-            "/stop_model" 
-        )
-        
-        # Odometrie
-        self.odom_sub = node.create_subscription(
-            Odometry,
-            'odom',
-            self.odom_callback,
-            10
-        )
-        
-        # Gestures
-        self.greet_action_client = ActionClient(
-            node,
-            PibGesturesInterface,
-            "pib_gestures_interface"
-        )
-
-        # FaceFollow
-        self.face_follow_client = ActionClient(
-            node,
-            PibFaceFollowInterface,
-            "face_follow_interface"  # name of pib_facefollow_server (G1)
-        )
-
-
-
-    def update_map_pose(self):
+    def on_map_pose_timer(self) -> None:
+        """Updates state.map_pose from TF map -> base_footprint; None without SLAM."""
         try:
-            t = self.tf_buffer.lookup_transform("map", "base_footprint", Time())
+            transform = self.tf_buffer.lookup_transform("map", "base_footprint", Time())
         except TransformException:
-            self.state.map_pose = None    # no SLAM / TF yet
+            self.state.map_pose = None
             return
-        q = t.transform.rotation
+        q = transform.transform.rotation
         yaw = math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
-        self.state.map_pose = (t.transform.translation.x, t.transform.translation.y,
-                               math.degrees(yaw))
+        position = transform.transform.translation
+        self.state.map_pose = (position.x, position.y, math.degrees(yaw))
 
-    def odom_callback(self, msg: Odometry):
-        self.state.current_position = (
-            msg.pose.pose.position.x,
-            msg.pose.pose.position.y,
-        )
+    def on_odom(self, msg: Odometry) -> None:
+        """Keeps the odometry position and orientation in the state.
 
+        Args:
+            msg: Odometry of the base.
+        """
+        self.state.current_position = (msg.pose.pose.position.x, msg.pose.pose.position.y)
         self.state.current_orientation = msg.pose.pose.orientation
