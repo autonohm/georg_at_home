@@ -15,6 +15,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ros-jazzy-tf2-ros-py \
     && rm -rf /var/lib/apt/lists/*
 
+# RAI (RobotecAI) for the agent mode, pinned; Ollama is reached over HTTP, no model in here
+RUN python3 -m pip install --no-cache-dir --break-system-packages rai-core==2.14.1
+
 # change this variable to trick docker cache into rebuilding
 ENV REBUILD=1
 
