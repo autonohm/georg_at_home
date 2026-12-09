@@ -101,7 +101,10 @@ class AgentTools:
         """
         if place not in self.places:
             names = ", ".join(self.places)
-            return f"Unknown place '{place}'. Known places: {names}. Nothing moved."
+            return (
+                f"Unknown place '{place}', nothing moved. Known places: {names}. Do not drive"
+                " to another place instead: tell the person and finish with success=false."
+            )
         if self.run_task(NavigatePlace(place, self.places[place], "agent")):
             return f"Arrived at {place}."
         return f"Could not reach {place}: {self.state.refusal or 'navigation failed'}. Stopped."
