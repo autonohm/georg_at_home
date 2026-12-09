@@ -15,6 +15,8 @@ public:
         this->declare_parameter("acceleration_limit_linear", 1.5);
         this->declare_parameter("acceleration_limit_angular", 1.5);
         this->declare_parameter("publisher_hz", 20.0);
+        // input silent this long -> decelerate to zero (twist_mux goes silent when a lock blocks)
+        this->declare_parameter("input_timeout_s", 2.0);
 
         this->declare_parameter("maximum.linear.x", 1.0);
         this->declare_parameter("maximum.linear.y", 1.0);
@@ -45,9 +47,10 @@ private:
     }
 
     void timer_callback() {
-        if ((this->last_sub_msg + 2s) < std::chrono::system_clock::now()) {
+        const auto input_timeout = std::chrono::duration<double>(this->get_parameter("input_timeout_s").as_double());
+        if ((this->last_sub_msg + input_timeout) < std::chrono::system_clock::now()) {
             // timeout detected + values aren't 0 (previous zeroing or controller untouched)
-            RCLCPP_WARN_ONCE(this->get_logger(), "Last message was 2s ago - Lag detected! Zeroing output.");
+            RCLCPP_WARN_ONCE(this->get_logger(), "No input for input_timeout_s - Lag detected! Zeroing output.");
             // zero input: this preserves the deceleration limit, to not crash the robot
             this->in_value.linear.x = this->in_value.linear.y = this->in_value.linear.z = this->in_value.angular.x = this->in_value.angular.y = this->in_value.angular.z = 0.0;
         }
