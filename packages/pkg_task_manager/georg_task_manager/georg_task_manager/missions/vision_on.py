@@ -1,13 +1,25 @@
-from georg_task_manager.tasks.StartFaceTracking import StartFaceTracking
-from georg_task_manager.tasks.StopFaceTracking import StopFaceTracking
-from georg_task_manager.tasks.StartObjectDetection import StartObjectDetection
-from georg_task_manager.tasks.StopObjectDetection import StopObjectDetection
-from georg_task_manager.tasks.priority import TaskPriority
+"""Mission vision_on: starts object and face detection on pib's camera.
+
+- get_mission: the task list
+"""
+
+from georg_task_manager.tasks.base import BaseTask
+from georg_task_manager.tasks.detection import (
+    COCO_MODEL_ID,
+    FACE_MODEL_ID,
+    FACE_SHAVES,
+    StartDetection,
+)
+from georg_task_manager.tasks.priority import HIGH
 
 
-def get_mission():
-    print("Mission vision on started.")
+def get_mission() -> list[BaseTask]:
+    """Builds the mission.
+
+    Returns:
+        Task list for the task manager.
+    """
     return [
-        StartObjectDetection(priority=TaskPriority.HIGH),
-        StartFaceTracking(priority=TaskPriority.HIGH),
+        StartDetection(COCO_MODEL_ID, HIGH),
+        StartDetection(FACE_MODEL_ID, HIGH, FACE_SHAVES),
     ]

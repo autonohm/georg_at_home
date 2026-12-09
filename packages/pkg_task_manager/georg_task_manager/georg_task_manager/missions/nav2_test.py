@@ -11,12 +11,12 @@ Georg / SLAM was started, x forward, y to the left.
 
 from typing import Any
 
+from georg_task_manager.tasks.base import BaseTask
 from georg_task_manager.tasks.If import If
 from georg_task_manager.tasks.Listen import Listen
 from georg_task_manager.tasks.NavigatePose import NavigatePose
 from georg_task_manager.tasks.priority import CRITICAL
 from georg_task_manager.tasks.Remember import Remember
-from georg_task_manager.tasks.ReturnToIdle import ReturnToIdle
 from georg_task_manager.tasks.Speak import Speak
 from georg_task_manager.tasks.wait_for_pose import WaitForPose
 
@@ -38,20 +38,17 @@ def heard_yes_go(listen: Any) -> bool:
     return len(words) <= 4 and "yes" in words and "go" in words
 
 
-def get_mission() -> list:
+def get_mission() -> list[BaseTask]:
     """Build the Nav2 test mission.
 
     Returns:
         Task list for the task manager.
     """
-    print("[MISSION] Nav2 Test started")
-
-    here = {}  # position when the mission runs
+    here: dict = {}  # position when the mission runs
     confirm = Listen(max_silent_before=60.0)  # waits up to 60 s for someone to speak
 
-    def read_position(state):
+    def read_position(state: Any) -> None:
         here["pose"] = state.map_pose  # (x, y, yaw_deg) or None
-        print(f"[MISSION] Position in map: {here['pose']}")
 
     return [
         WaitForPose(),  # until TF map -> base_footprint is known
@@ -74,9 +71,7 @@ def get_mission() -> list:
                         Speak("Please step back. I am turning now.", priority=CRITICAL),
                         # where Georg stands now (not the announced spot), only the heading changes
                         NavigatePose(
-                            lambda state: state.map_pose[0],
-                            lambda state: state.map_pose[1],
-                            lambda state: state.map_pose[2] + 90.0,
+                            lambda state: (*state.map_pose[:2], state.map_pose[2] + 90.0),
                             timeout_s=30.0,
                         ),
                     ],
@@ -84,5 +79,4 @@ def get_mission() -> list:
                 ),
             ],
         ),
-        ReturnToIdle(),
     ]

@@ -7,14 +7,14 @@ would be relative to where Georg was started, so do not run it there.
 - get_mission: wait for the map pose, then drive to the desk (Schreibtisch)
 """
 
+from georg_task_manager.tasks.base import BaseTask
 from georg_task_manager.tasks.NavigatePose import NavigatePose
-from georg_task_manager.tasks.ReturnToIdle import ReturnToIdle
 from georg_task_manager.tasks.wait_for_pose import WaitForPose
 
-DESK_X_M, DESK_Y_M, DESK_YAW_DEG = 7.05, 7.6, 15.0  # Arena.yaml place "Schreibtisch"
+DESK = (7.05, 7.6, 15.0)  # Arena.yaml place "Schreibtisch": x, y in m, yaw in degrees
 
 
-def get_mission() -> list:
+def get_mission() -> list[BaseTask]:
     """Build the safety test mission.
 
     Returns:
@@ -22,6 +22,5 @@ def get_mission() -> list:
     """
     return [
         WaitForPose(),
-        NavigatePose(DESK_X_M, DESK_Y_M, DESK_YAW_DEG, timeout_s=120.0),
-        ReturnToIdle(),
+        NavigatePose(DESK, timeout_s=120.0),
     ]
