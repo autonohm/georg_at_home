@@ -17,3 +17,6 @@ class RobotState:
     current_orientation: Any = None  # geometry_msgs/Quaternion in odom
     scene_description: str = ""  # DescribeScene
     scene_sentences: list[str] = field(default_factory=list)  # DescribeScene
+    detections: list[Any] = field(default_factory=list)  # Detect: SeenObject list
+    located: Any = None  # Locate: SeenObject or None
+    refusal: str = ""  # NavigatePlace: why L4 refused, empty if approved

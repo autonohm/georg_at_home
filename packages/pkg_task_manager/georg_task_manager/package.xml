@@ -12,6 +12,9 @@
   <depend>georg_gesture_msgs</depend>
   <depend>georg_speech_msgs</depend>
   <depend>georg_task_manager_msgs</depend>
+  <depend>georg_perception_msgs</depend>
+  <depend>georg_safety_msgs</depend>
+  <depend>vision_msgs</depend>
   <depend>nav_msgs</depend>
   <depend>nav2_msgs</depend>
   <depend>action_msgs</depend>

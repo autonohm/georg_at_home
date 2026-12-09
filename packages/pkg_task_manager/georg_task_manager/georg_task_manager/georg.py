@@ -1,4 +1,4 @@
-"""Georg's ROS interfaces for the mission tasks: speech, gestures, navigation, vision, pose.
+"""Georg's ROS interfaces for the mission tasks: speech, gestures, navigation, safety, vision.
 
 - Georg: action and service clients the tasks use, plus the shared mission state
 - connect: creates them on the task manager node
@@ -11,6 +11,9 @@ from typing import Any
 
 from datatypes.srv import StartModel, StopModel
 from georg_gesture_msgs.action import PibFaceFollowInterface, PibGesturesInterface
+from georg_perception_msgs.action import LocateObject
+from georg_perception_msgs.srv import Detect
+from georg_safety_msgs.srv import ConfirmMotion
 from georg_speech_msgs.action import Listen, Speak
 from nav2_msgs.action import NavigateToPose
 from nav_msgs.msg import Odometry
@@ -36,6 +39,9 @@ class Georg:
     greet_action_client: ActionClient  # pkg_gestures
     face_follow_client: ActionClient  # pkg_gestures
     nav2_action_client: ActionClient  # pkg_nav2
+    confirm_motion_client: Any  # pkg_safety
+    detect_client: Any  # perception (pkg_sim; robot: P7)
+    locate_client: ActionClient
     start_model_client: Any  # pib-backend camera models
     stop_model_client: Any
     pose_tracker: "PoseTracker"
@@ -97,6 +103,9 @@ def connect(node: Node) -> Georg:
         greet_action_client=ActionClient(node, PibGesturesInterface, "pib_gestures_interface"),
         face_follow_client=ActionClient(node, PibFaceFollowInterface, "face_follow_interface"),
         nav2_action_client=ActionClient(node, NavigateToPose, "navigate_to_pose"),
+        confirm_motion_client=node.create_client(ConfirmMotion, "safety/confirm_motion"),
+        detect_client=node.create_client(Detect, "perception/detect"),
+        locate_client=ActionClient(node, LocateObject, "perception/locate_object"),
         # absolute: pib-backend's names
         start_model_client=node.create_client(StartModel, "/start_model"),
         stop_model_client=node.create_client(StopModel, "/stop_model"),
