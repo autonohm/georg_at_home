@@ -93,3 +93,14 @@ def test_abort_stops_before_the_next_task():
     assert outcome is Outcome.ABORTED
     assert log == ["a"]
     assert progress[-1].outcome is Outcome.ABORTED
+
+
+def test_abort_during_the_last_task_reports_aborted():
+    log = []
+    state = SimpleNamespace()
+    progress = []
+    manager = TaskManager(None, state, progress.append, lambda _msg: None)
+    tasks = [Step("last", log, failures=1, on_run=lambda _s: manager.request_abort())]
+    outcome, _ = run_mission(tasks, manager)
+    assert outcome is Outcome.ABORTED
+    assert progress[-1].outcome is Outcome.ABORTED

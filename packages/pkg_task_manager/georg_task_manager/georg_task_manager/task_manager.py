@@ -85,6 +85,8 @@ class TaskManager:
             self.report(Progress(task.name, step, step + len(queue)))
             ok = await task.run(self.robot, self.state)
             self.log(f"{task.name}: {'ok' if ok else 'failed'}")
+            if self.state.abort_requested:
+                return self._finish(Outcome.ABORTED, step, f"aborted during {task.name}")
             if isinstance(task, If):
                 queue.extendleft(reversed(task.branch))
             if not ok and not self._handle_failure(task, queue):
