@@ -8,17 +8,11 @@ While Georg turns, the perception sees all around him and pkg_perception remembe
 import math
 from typing import Any
 
-from builtin_interfaces.msg import Duration
-from nav2_msgs.action import Spin
-
 from .base import BaseTask
-from .navigate_place import confirm_motion
+from .navigate_place import confirm_motion, spin_by
 from .priority import TaskPriority
-from .timeout_watcher import wait_for_action_result
 
 TURN_RAD = 2.0 * math.pi
-TIME_ALLOWANCE_S = 30  # Nav2 stops the turn after this
-TIMEOUT_S = 40.0  # the task cancels the goal after this
 NS_PER_S = 1e9
 
 
@@ -54,8 +48,4 @@ class LookAround(BaseTask):
         ):
             robot.node.get_logger().warn(f"LookAround: not turning, {state.refusal}")
             return False
-        goal = Spin.Goal(target_yaw=TURN_RAD, time_allowance=Duration(sec=TIME_ALLOWANCE_S))
-        result = await wait_for_action_result(
-            robot.spin_client, goal, timeout=TIMEOUT_S, abort_check=lambda: state.abort_requested
-        )
-        return result is not None and result.error_code == Spin.Result.NONE
+        return await spin_by(robot, state, TURN_RAD)

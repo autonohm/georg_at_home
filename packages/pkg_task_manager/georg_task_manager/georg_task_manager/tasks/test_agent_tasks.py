@@ -4,7 +4,12 @@ import math
 
 from vision_msgs.msg import Detection3D, Detection3DArray, ObjectHypothesisWithPose
 
-from georg_task_manager.tasks.navigate_place import Spot, confirm_request, facing_pose
+from georg_task_manager.tasks.navigate_place import (
+    Spot,
+    confirm_request,
+    facing_pose,
+    turn_to_look_at,
+)
 from georg_task_manager.tasks.perception import SeenObject, seen_objects
 
 
@@ -24,9 +29,11 @@ def test_facing_pose_without_start_keeps_yaw_zero():
     assert facing_pose(None, Spot("A", (1.0, 2.0))) == (1.0, 2.0, 0.0)
 
 
-def test_facing_pose_faces_what_is_at_the_place():
+def test_after_arrival_georg_turns_to_what_is_at_the_place():
     spot = Spot("Esstisch", (0.55, 2.65), look_at=(1.7, 2.65))
-    assert facing_pose((1.6, 0.65, 0.0), spot) == (0.55, 2.65, 0.0)
+    assert math.isclose(turn_to_look_at((0.55, 2.65, 90.0), spot), -math.pi / 2)
+    assert math.isclose(turn_to_look_at((0.55, 2.65, -170.0), spot), math.radians(170.0))
+    assert turn_to_look_at((0.55, 2.65, 90.0), Spot("Mitte", (3.2, 3.65))) == 0.0
 
 
 def test_confirm_request_carries_the_goal_in_map():
