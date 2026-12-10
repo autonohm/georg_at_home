@@ -1,11 +1,11 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 10.12.2026 · P8 fertig (Tag `rai-p8`), P9 Schritt 1/6
-> P7: Objektgedächtnis `pkg_perception`, Agent `look_around`/`find_object`, Blick zum Möbel nach Ankunft. Gates `p7_find_3` und `p7_regression_agent_4` ok.
-> P8: Bench qwen3:8b 75 %, llama3.1:8b 17 %; Nacht `p8_night_2` 43/50 (table 4/10, N2); Fehllauf per Replay nachgestellt.
-> P9.1 läuft: `pkg_explore` mit beiden Explorern, Vergleich in der Sim (`explore_lite` startet ohne Patch sofort, §9).
-> Offen für Lenny: N14, N15, N18, N19, N21, N26.
+> **Übergabe** · claude-code · 10.12.2026 23:40 · P9 Schritt 1/6 (Explorer-Vergleich)
+> Fertig: `c798e37` wip(explore) – Arbeit des Vorgängers geprüft (Tests 4/4, pre-commit grün) und committet.
+> Läuft: `check_explore.bash results/2026-12-10/p9_explore_frontier frontier`, danach dasselbe mit `lite`.
+> Nächster Schritt: beide `explore.json` vergleichen, Explorer wählen (Kriterien: Abdeckung, Zeit bis 90 %, Fertig-Meldung, Hängenbleiben, Start im Leerlauf), Entscheidung hier.
+> Offen für Lenny: N14, N15, N18, N19, N21, N26. `ISSUES.md` und `PLAN_REVIEW.md` sind Lennys Dateien, nicht committen.
 > Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen (nav2 ~90 min). Ollama läuft auf dem Host (`host.docker.internal:11434`).
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
 
