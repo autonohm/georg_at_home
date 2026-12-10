@@ -1,55 +1,72 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 10.12.2026 · P8: rai_bench, Replay, Nachtlauf fertig; Gate-Nacht 5 × 10 läuft
+> **Übergabe** · claude-code · 10.12.2026 · P8 fertig (Tag `rai-p8`), weiter mit P9 Schritt 1
 > P7: Objektgedächtnis `pkg_perception`, Agent `look_around`/`find_object`, Blick zum Möbel nach Ankunft. Gates `p7_find_3` und `p7_regression_agent_4` ok.
-> Bench qwen3:8b 75 %, llama3.1:8b 17 %. Fehllauf per Replay nachgestellt (`p8_replay_failed_2`). Läuft: `night.bash results/2026-12-10/p8_night_2 10`, danach P8-Abschnitt und Tag `rai-p8`.
+> P8: Bench qwen3:8b 75 %, llama3.1:8b 17 %; Nacht `p8_night_2` 43/50 (table 4/10, N2); Fehllauf per Replay nachgestellt.
+> Nächstes: P9 Exploration (`explore_lite` gegen `frontier_exploration_ros2`), Costmap, `robot_localization`.
 > Offen für Lenny: N14, N15, N18, N19, N21, N26.
 > Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen (nav2 ~90 min). Ollama läuft auf dem Host (`host.docker.internal:11434`).
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
 
-## P8 Eval-Prüfstand und Replay (in Arbeit, claude-code)
+## P8 Eval-Prüfstand und Replay (fertig, Tag `rai-p8`, claude-code)
 
-**Burr geprüft (Schritt 1)**
-- `tests/decision_replay`: spielt Burr-Tracking (`~/.burr`) nach, ohne Burr nicht nutzbar → nicht übernommen. Für RAI ersetzt `rai_bench` es (gleiche Eingaben, Prüfung der Tool-Aufrufe).
-- Mock-Szenarien (`mocks/scenarios/*.yaml`): Fehler-Einbau für Burr-Mocks; die Idee (eingebaute Fehler) geht in die Szenario-YAML, der Code nicht.
-- Übernehmen: `pkg_slam/tools/mcap_raw_only.py` (nur Rohsensoren, ohne `map → odom`) und die Idee des Profils `mcap` mit `slam_mcap.launch.py` → Profil `replay`.
+**Was**
+- `pkg_eval` (neu, Owner Lenny):
+  - `rai_bench`: 12 Fälle (`config/bench_cases.yaml`) mit Georgs echtem whoami und echten Tools gegen eine Fake-Welt (`e9542f9`);
+  - Aufrufe werden in Reihenfolge geprüft, Argumente nach dem Parsen durch das Tool (`ParsedArgsSubTask`), wie zur Laufzeit;
+  - `bench_run` schreibt das Layout von `rai_bench`, dessen Streamlit-Ansicht zeigt es (Port 8501, `3a6fcb4`);
+  - Nachtlauf `night.bash` + `scenario_run.py`: 5 Arena-Szenarien × N, pro Lauf eigene Weltvariante (Seed), Erfolg aus Ground Truth, MCAP nur bei Fehlschlag (Snapshot-Puffer) (`b3d25f4`, `c55c474`).
+- `pkg_replay` (neu, Owner Lenny): `raw_only` filtert `/map` und `map → odom` aus einer Aufnahme, Dienst `replay` spielt sie ab (`5d61a88`, `5ecb685`); Gate `check_replay` (`6491d9b`, `22f5ee6`).
+- `projectctl`: Profil `replay`, `pkg_slam` kartiert darin live (`1b9d950`).
+- Dazu:
+  - `pkg_perception`: `perception/forget` (`07141d8`);
+  - `pkg_sim`: Weltordner über `GEORG_SIM_WORLDS_DIR` (`b726901`);
+  - Agent-Gates nehmen `/merged_scan` auf (`a7e0d76`).
 
-**Plan**
-1. `pkg_eval` (neu, Owner Lenny): Image auf Basis des Taskmanager-Images plus `rai-bench==0.1.2` und Streamlit.
-   - `rai_bench`-Aufgaben für Georgs echte Tools und whoami (Fake-Tasks wie in der Sim), Prüfung per `OrderedCallsValidator`;
-   - Modelle `qwen3:8b` und `llama3.1:8b`; CSV nach `results/<datum>/bench/`, Ansicht mit der Streamlit-Seite von `rai_bench`.
-2. Szenario-Runner in der Sim: YAML (Anweisung oder Mission, Welt, Startpose, Objektstreuung + Seed, Erfolgsbedingung), N Wiederholungen, Metriken als CSV.
-3. Nacht-Skript (Windows-Aufgabenplanung), MCAP nur für Fehlschläge.
-4. Profil `replay` in `projectctl` mit `mcap_raw_only.py`.
-5. Gate: `rai_bench` mit 2 Modellen in Streamlit; Nachtlauf 5 Szenarien × 10; ein Fehllauf per `replay` nachgestellt.
+**Warum**
+- Burr: Decision-Replay oder `rai_bench` → `rai_bench`. Das Burr-Replay liest Burr-Tracking, das es mit RAI nicht gibt; übernommen nur `mcap_raw_only.py`.
+- `rai_bench`: PyPI 0.1.2 oder Repo 0.5.0 → 0.5.0 auf festem Commit. 0.1.2 ist nicht importierbar (N25).
+- Argumentprüfung: roh wie `rai_bench` oder nach dem Parsen → nach dem Parsen. `llama3.1` schickt `"true"`; Georgs Laufzeit macht daraus `True`, roh wäre das ein Messfehler.
+- Weltvarianten: Sim-Code ändern oder Weltdateien erzeugen → Weltdateien. Die Sim kann schon `sim/set_world`; nur der Ordner wurde einstellbar.
+- MCAP nur für Fehlschläge: aufnehmen und Erfolge löschen oder Snapshot-Puffer → Snapshot-Puffer. Aufnahmen werden nie gelöscht.
+- Replay: offene Schleife mit Player + SLAM, ohne Nav2 und Taskmanager. Aufgenommene Odometrie reagiert nicht auf Befehle.
+- Ergebnisse der Nacht: eigenes CSV statt `rai_bench`-CSV. Dessen Format beschreibt Tool-Aufrufe, nicht Fahrten.
 
-**Stand**
-- P8.4 Replay fertig (`5d61a88`, `1b9d950`, `a7e0d76`, `6491d9b`, `5ecb685`):
-  - `pkg_replay` (neu, Owner Lenny): `raw_only` kopiert eine Aufnahme ohne `/map` und `map → odom`; Dienst `replay` spielt sie mit `--clock` ab (10 s Vorlauf für SLAM).
-  - `./projectctl.bash up replay` mit `GEORG_REPLAY_BAG=<Aufnahme unter results/>`: `pkg_slam` kartiert live (Simulationszeit, ohne Treiber).
-  - Agent-Gates nehmen jetzt `/merged_scan` mit auf.
-  - Gate `packages/pkg_replay/check_replay.bash results/2026-12-10/p8_replay_3 2026-12-10/p8_replay_source/bag` → ok: 9587 bekannte Zellen, `map → odom` live, 164 von 171 s abgespielt. MCAP `p8_replay_3/p8_replay.mcap`.
-  - Quelle: `check_agent` erneut grün (`p8_replay_source`). Fehlerläufe: `p8_replay` (Netz fehlte vor `up`), `p8_replay_2` (Probe las `/clock` reliable, Player sendet best effort).
-- P8.1 `rai_bench` fertig (`e9542f9`, `3a6fcb4`):
-  - `pkg_eval` (neu, Owner Lenny): 12 Fälle (`bench_cases.yaml`) mit Georgs echtem whoami und echten Tools gegen eine Fake-Welt; Prüfung der Aufrufe in Reihenfolge, Argumente nach dem Parsen durch das Tool (`ParsedArgsSubTask`, wie zur Laufzeit).
-  - `rai_bench 0.1.2` von PyPI ist nicht importierbar (braucht unveröffentlichtes `rai_open_set_vision`) → 0.5.0 aus dem RAI-Repo (`0b19ba9`) mit allem, was sein Import nachzieht (N25). Image 6,4 GB.
-  - Lauf `results/bench/run_2026-12-10_08-44-32`, je 3 Wiederholungen: `qwen3:8b` 75 % (9/12), `llama3.1:8b` 17 % (2/12), deterministisch (Temperatur 0).
-  - `qwen3:8b` scheitert an: „Kühlschrank und dann Sofa“ (kein `finish`), „Finde die Flasche“ und „Wo ist die Fernbedienung?“ (`speak`/`finish` erst nach zu vielen Aufrufen). `llama3.1:8b`: fährt bei „Bad“/„Garage“, endet oft ohne `finish`.
-  - Ansicht: `docker compose -p georg -f compose.yaml --profile eval up evaluation` → http://localhost:8501; mit Streamlit-`AppTest` auf beiden Läufen ohne Fehler geprüft (`pyarrow 17`, weil torch 2.3 NumPy 1 braucht).
-- P8.2/P8.3 Nachtlauf (`b3d25f4`, `07141d8`, `b726901`, `c55c474`):
-  - 5 Arena-Szenarien (`scenarios.yaml`): sofa, door, table, bathroom, find_bottle; Erfolg aus Ausgang, Endposition (Ground Truth), Stillstand, genanntem Ort.
-  - Pro Lauf eigene Weltvariante (Objekte ±0,15 m, Start ±0,3 m, Seed) über `GEORG_SIM_WORLDS_DIR` und `sim/set_world`; `perception/forget` leert das Objektgedächtnis.
-  - MCAP nur bei Fehlschlag: Recorder im Snapshot-Modus, Snapshot nach jedem gescheiterten Lauf (enthält auch vorherige Läufe im Puffer).
-  - Rauchtest `results/2026-12-10/p8_night_smoke_2` (1 Wiederholung): 4/5, table scheitert (N2), Snapshot `failed/failed_0.mcap`.
-  - Fehlschlag per Replay nachgestellt: `check_replay.bash results/2026-12-10/p8_replay_failed_2 2026-12-10/p8_night_smoke_2/failed` → ok, 274,8 s, SLAM-Karte live.
-  - Windows-Aufgabenplanung (Lenny richtet ein): `wsl.exe -d Ubuntu -- bash -lc '~/georg/packages/pkg_eval/night.bash'`.
-  - Fehlerläufe: `p8_night_smoke` (erster Weltwechsel ging vor Discovery verloren), `p8_replay_failed` (Probe nahm Dauer aus `metadata.yaml`), `p8_night` (Docker hing beim Start, E7).
+**Beweis**
+- `rai_bench`: `results/bench/run_2026-12-10_08-44-32`, je 3 Wiederholungen:
+  - `qwen3:8b` 75 % (9/12), 3,3–4,7 s pro Fall;
+  - `llama3.1:8b` 17 % (2/12): fährt bei „Bad“/„Garage“, endet oft ohne `finish`;
+  - Streamlit-Ansicht mit `AppTest` auf beiden Läufen ohne Fehler (13 Abschnitte).
+- Nacht `packages/pkg_eval/night.bash results/2026-12-10/p8_night_2 10` → `night.json`:
+  - sofa 10/10 (Median 22,5 s), door 10/10 (20,6 s), bathroom 10/10 (keine Fahrt), find_bottle 9/10 (35,3 s);
+  - table 4/10: 6 × „Ich kann nicht zum Esstisch fahren“ (N2); find_bottle 1 × nicht gefunden nach 297 s;
+  - 7 Snapshots in `p8_night_2/failed/` (424 MB).
+- Replay eines Fehlschlags: `packages/pkg_replay/check_replay.bash results/2026-12-10/p8_replay_failed_2 2026-12-10/p8_night_smoke_2/failed` → ok:
+  - 274,8 s abgespielt, Karte mit 16211 bekannten Zellen, `map → odom` live;
+  - MCAP `p8_replay_failed_2/p8_replay.mcap`.
+- Replay einer ganzen Agent-Aufnahme: `p8_replay_3` ok (Quelle `p8_replay_source`, dort `check_agent` erneut grün).
+- Fehlerläufe (behalten):
+  - `p8_night_smoke`: erster Weltwechsel vor Discovery verloren;
+  - `p8_replay`: Netz fehlte vor `up`;
+  - `p8_replay_2`: Probe las `/clock` reliable;
+  - `p8_replay_failed`: Dauer aus `metadata.yaml`;
+  - `p8_night`: Docker hing (E7).
+- Unit-Tests: `evaluation` 12, `replay` 3, `perception` 3. `pre-commit` über alle Dateien seit `rai-p7` grün.
 
-**Entscheidungen**
-- Zweites Modell: `llama3.1:8b` (andere Familie, Tool-Calling in Ollama, 4,9 GB passt auf die 1080 Ti).
-- Eigenes Paket statt im Taskmanager: `rai_bench` zieht torch, GroundingDINO und OpenCV nach, das gehört nicht ins Laufzeit-Image.
-- Replay: Aufnahmen nur lesen, gefilterte Kopie im Container; im Replay laufen nur Player und SLAM (offene Schleife, Nav2 und Taskmanager nicht).
+**Lenny prüft**
+- `git log --oneline rai-p7..rai-p8`
+- `cat results/2026-12-10/p8_night_2/night.json`, Details in `scenarios.csv`
+- Ansicht: `docker compose -p georg -f compose.yaml --profile eval up evaluation` → http://localhost:8501, Läufe unter `results/bench`.
+- Replay von Hand: `GEORG_REPLAY_BAG=2026-12-10/p8_night_smoke_2/failed ./projectctl.bash up replay`, dazu Lichtblick mit `p8_replay_failed_2/p8_replay.mcap`.
+- Nacht in der Windows-Aufgabenplanung eintragen: `wsl.exe -d Ubuntu -- bash -lc '~/georg/packages/pkg_eval/night.bash'`.
+- Entscheiden: N26 (Baseline Missionen gegen Agent).
+
+**Am Roboter testen:**
+- Aufnahme vom Roboter (mit `/merged_scan`, `/odom`, `/tf`) per `replay` abspielen: SLAM muss dieselbe Wohnung kartieren.
+- Bench und Nacht brauchen keinen Roboter.
+
+**Rückgängig:** `git revert --no-commit rai-p7..rai-p8`, danach die Images `evaluation`, `replay`, `perception` neu bauen.
 
 ## P7 Wahrnehmung fürs Gehirn (fertig, Tag `rai-p7`, claude-code)
 
