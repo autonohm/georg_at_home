@@ -6,7 +6,7 @@ PROJECT_NAME="georg"
 PACKAGES_DIR="packages"
 COMPOSE_FILE="compose.yaml"
 MODE_FILE="${GEORG_MODE_FILE:-/etc/georg/mode}"   # overridable for tests
-MODES=(mock sim real)
+MODES=(mock sim real replay)
 
 # Space-separated package names to skip, for example:
 #SKIP_PACKAGES=("drive" "examples")
@@ -154,7 +154,8 @@ docker_cmd() {
             local_audio=true
             files+=(-f compose.real.yaml)
             ;;
-        sim)
+        sim|replay)
+            # replay: time from the recording, no hardware drivers
             sim_mode=true
             ;;
     esac
@@ -179,7 +180,7 @@ usage() {
 Usage:
   projectctl [command]
 
-Modes: mock | sim | real   ('real' only if /etc/georg/mode is 'real')
+Modes: mock | sim | real | replay   ('real' only if /etc/georg/mode is 'real')
 
 Commands:
   up <mode>           Check packages and bring up the containers of <mode> (in background)

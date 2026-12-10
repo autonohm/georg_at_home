@@ -4,7 +4,8 @@ name: georg
 
 services:
   slam:
-    profiles: [sim, real]
+    # replay: maps live on a recording (pkg_replay), sim_mode = simulated time, no lidar driver
+    profiles: [sim, real, replay]
     container_name: slam
     stop_signal: SIGINT
     stop_grace_period: 5s
