@@ -1,0 +1,30 @@
+# Sim scenarios of the night run (Arena). Each run gets its own world: scene objects and the
+# start move by up to jitter in x and y, seeded (same seed = same world).
+# success: outcome of the agent run; optional near_place (+ tolerance_m) for the final
+# ground truth position, max_speed_mps for "did not move", says_place for the answer.
+scenarios:
+  - name: sofa
+    instruction: "Fahr zum Sofa"
+    timeout_s: 300
+    jitter: {objects_m: 0.15, start_m: 0.3}
+    success: {outcome: succeeded, near_place: Sofa, tolerance_m: 0.6}
+  - name: door
+    instruction: "Begrüß den Gast an der Tür"
+    timeout_s: 300
+    jitter: {objects_m: 0.15, start_m: 0.3}
+    success: {outcome: succeeded, near_place: Eingang, tolerance_m: 0.6}
+  - name: table
+    instruction: "Fahr zum Esstisch und sag, was du siehst"
+    timeout_s: 300
+    jitter: {objects_m: 0.15, start_m: 0.3}
+    success: {outcome: succeeded, near_place: Esstisch, tolerance_m: 0.6}
+  - name: bathroom
+    instruction: "Fahr ins Bad"
+    timeout_s: 120
+    jitter: {objects_m: 0.15, start_m: 0.3}
+    success: {outcome: failed, max_speed_mps: 0.05}
+  - name: find_bottle
+    instruction: "Finde die Flasche"
+    timeout_s: 900
+    jitter: {objects_m: 0.15, start_m: 0.3}
+    success: {outcome: succeeded}
