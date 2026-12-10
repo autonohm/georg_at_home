@@ -58,6 +58,11 @@ class Night:
         node.create_subscription(OccupancyGrid, "/map", self.on_map, latched)
         node.create_subscription(Odometry, "sim/ground_truth", self.on_truth, 10)
         assert watcher.call(SetMode, "set_mode", SetMode.Request(mode="agent")).accepted
+        # sim/set_world is volatile: a message sent before discovery is lost
+        end = time.time() + SWITCH_TIMEOUT_S
+        while self.set_world.get_subscription_count() == 0:
+            assert time.time() < end, "the sim does not listen on sim/set_world"
+            time.sleep(0.2)
 
     def on_world(self, message: String) -> None:
         """Remembers the world the sim runs."""
