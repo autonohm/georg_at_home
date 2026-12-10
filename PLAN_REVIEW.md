@@ -1,42 +1,13 @@
 # Georg · Gemeinsame Commit-Durchsicht und Folgeplan
 
-Wir gehen alle 168 Commits auf `taskmanager_rai` vom Ausgangsstand `f94bc5d` bis `0c290a3` chronologisch durch. Die Phasenüberschriften folgen den heutigen Tags `rai-p0` bis `rai-p8`. Arbeit ohne Commit, einschließlich `pkg_explore`, kommt nach der Historie an die Reihe.
+168 Commits `f94bc5d`..`0c290a3` (Tags `rai-p0`–`rai-p8`), danach P9 (`c798e37`, `5959177`).
 
 ## Ablauf
 
-1. Zuerst gehen wir [ISSUES.md](ISSUES.md) und die Themen G1–G8 durch, damit klar ist, wohin Georg auf Dauer soll. Beschlüsse kommen in die Tabelle unten.
+1. Zuerst [ISSUES.md](ISSUES.md) durchgehen, damit klar ist, wohin Georg auf Dauer soll. Beschlüsse stehen dort.
 2. Danach alle Commits chronologisch von unten (P0) nach oben. Pro Phase: erst die beteiligten Pakete erklären, dann die Commits, dann den REVIEW-Abschnitt mit Nachweisen und offenen Punkten. Pro Commit entscheiden wir: **behalten**, **ändern**, **entfernen** oder **vertagen**. Aus konkreten Änderungen entsteht direkt ein Arbeitspunkt mit Commit, Paket und Abnahmekriterium. Das Häkchen dokumentiert die Entscheidung. P9 (in Arbeit) kommt zuletzt.
-3. Nach jedem besprochenen Punkt ein eigener Commit, damit jede Änderung an Plan und Issues im Diff sichtbar ist.
+3. Änderungen erst als Diff zeigen, nach OK ein Commit pro Thema.
 4. Am Ende: neuer Plan für den Wochenend-Lauf.
-
-## Aktuell · REVIEW.md, P9
-
-- **Erster Punkt:** P9.1 Explorer-Vergleich. Das Docker-Image für `explore_lite` und `frontier_exploration_ros2` wurde gebaut. Vergleich und Auswahl stehen aus.
-- **Beschlossen:** Selbstständiges Kartieren ist ein festes Ziel und hat Vorrang. P9.1 wird als erster Schritt in der unbekannten Arena durchgeführt.
-- **Noch offen:** Nach welchen Kriterien wählen wir den Explorer aus?
-- **Danach in P9:** gespeicherte SLAM-Karte, Sensorfusion, MPPI-Tuning, Diagnose und gemeinsames Sim-Gate.
-
-## Themen fürs Gespräch
-
-| ID | Thema und Stand | Vorab gemeinsam entscheiden | Beschluss |
-| --- | --- | --- | --- |
-| G1 | Ziel, Missionen und RAI. Beide Modi sind da; der Sofa-Auftrag lief in der Sim. | Was soll Georg als Nächstes durchgängig können? Bleiben feste Missionen und RAI-Modus gleichrangig? Wo wollen wir mehr von RAI übernehmen? | Offen |
-| G2 | Taskmanager und Bedienung. Die Struktur ist verschachtelt, Aufträge laufen über ROS-Dienste, das Burr-Panel liegt im alten Branch. | Wie soll der Taskmanager künftig aufgebaut und bedient werden? Welche Funktionen brauchen wir in Lichtblick? | Offen |
-| G3 | Sim und Robotec.ai. Die Arena hat eine 2D-Fahrsim mit gerendertem Kamerabild; mehr Realismus ist als Wunsch notiert. | Wo reicht die heutige Arena, und welche Aufgaben brauchen realistischere MuJoCo-Szenen, RGB-D oder bewegliche Objekte? | Offen |
-| G4 | Wahrnehmung. Die Sim nutzt Weltinformationen; YOLO-Gewichte sind da. | Welche eigenen YOLO-Modelle und Klassen laufen zuerst auf Sim-Bildern? Wann braucht RAI ein VLM? Soll die erste Demo nach dem Erkunden ein Objekt finden und anfahren? | Offen |
-| G5 | SLAM, Navigation und Sensorfusion. Nav2 und SLAM laufen; P9 ist offen. | Was kommt zuerst: Exploration, gespeicherte Karte, Sensorfusion oder Hindernisse aus Tiefendaten? Welche Sensoren und welchen Erfolg wollen wir für die Fusion prüfen? | Offen |
-| G6 | Sicherheit. Die Bewegungssperre existiert; die Bedienerfreigabe für RAI am Roboter fehlt (N21). | Welche Fahrten brauchen Zustimmung, wer gibt sie und wie soll Georg bei einem Modellfehler reagieren? | Offen |
-| G7 | Abnahme, Replay, RAX und Benchmarks. Die bisherigen Bags haben keine Kamerabilder. Missions-Baseline fehlt (N26). | Welche Läufe brauchen MCAP und Video? Welche Regeln kommen in `AGENTS.md`? Vergleichen wir beide Modi auf denselben Seeds, und welche Rolle soll RAX langfristig haben? | Offen |
-| G8 | Merge, Greifen und Jetson. Paketverantwortung, Altcode und Abhängigkeiten sind offen. | Was muss vor dem Merge fertig sein? Wann testen wir IK und RAI gemeinsam, und wann planen wir Greifen und Jetson? | Offen |
-
-Diese Fragen dienen als Stichpunkte für die Gespräche zu Review und Issues. Konkrete Maßnahmen verknüpfen wir bei der Commit-Durchsicht mit den passenden Änderungen.
-
-## Einstieg in die Commit-Durchsicht · 001 `3309c25`
-
-- **Änderung:** Legt den ursprünglichen Plan unter `docs/rai/PLAN.md` an. Einzige Änderung sind 185 Zeilen Plantext.
-- **Damals vorgesehen:** Auf `integrate/pib-backend` aufbauen, feste Missionen behalten, RAI als zweiten Modus ergänzen und jede Phase in der Sim abnehmen. Navigation läuft über Nav2-Actions; die Sim nutzt eine eigene ROS-Domain.
-- **Nachweis:** `git show 3309c25` zeigt den reinen Plan-Commit. Die heutige Fassung steht in [PLAN.md](PLAN.md).
-- **Entscheidung:** Offen. Hier greifen wir die Beschlüsse zu Ziel und Abnahme aus G1 und G7 auf.
 
 ## Beschlossener Folgeplan
 
@@ -239,5 +210,7 @@ Hier sammeln wir beschlossene Änderungen in der Form **Commit → Änderung →
 - [ ] 167 `b24726e` docs(rai): P8 done – review section, handoff
 
 ### P9 · Beginn der Exploration (1 Commits)
+
+Beschlossen: selbstständiges Kartieren ist festes Ziel mit Vorrang. Offen: Kriterien für die Explorer-Wahl (N27: Vergleich neu starten).
 
 - [ ] 168 `0c290a3` docs(rai): P9 plan, exploration candidates checked

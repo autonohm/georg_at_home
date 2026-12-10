@@ -12,15 +12,15 @@ Klammern.
 - I1 · MuJoCo-Sim deutlich realistischer: realistische Wohnumgebungen aus einem fertigen Paket
   (RoboCasa, `robocasa/robocasa`, baut auf robosuite auf; dazu gemerkt: mujoco_menagerie,
   YCB_sim, mujoco-ycb-dataset, mujoco_scanned_objects, mesh_process). Bisher Arena als 2D-Fahrsim mit
-  gerendertem Kamerabild (G3).
+  gerendertem Kamerabild.
 - I1a · Licht, Texturen und Objekte zufällig variieren (Domain Randomization), damit YOLO nicht nur
   bei einem Licht funktioniert. Neue MuJoCo-Lichteinstellungen nutzen; MuJoCos neuer
   Filament-Renderer (PBR) später prüfen, RoboCasa reicht vermutlich.
 
 ## Wahrnehmung
 - I2 · Unsere YOLO-Modelle direkt auf Sim-Bildern laufen lassen, statt der Weltinformation der Sim.
-  Bsp.: Karte erkunden, dann etwas finden und damit arbeiten (G4).
-- I3 · Erkannte Objekte an RAI geben bzw. in Costmap / SLAM-Karte eintragen (G4, G5; #48, #49,
+  Bsp.: Karte erkunden, dann etwas finden und damit arbeiten.
+- I3 · Erkannte Objekte an RAI geben bzw. in Costmap / SLAM-Karte eintragen (#48, #49,
   #57).
 - I4 · → in I5 (VLM gehört zu RAI).
 - I22 · Body Pose Estimation: Körperhaltung von Personen erkennen (#44).
@@ -28,36 +28,46 @@ Klammern.
 
 ## RAI und Taskmanager
 - I5 · RAI-Sachen nicht richtig übernommen: wir nutzen RAI, aber kaum die dafür vorgesehenen
-  Integrationen – Eigenbau statt RAI-Werkzeuge (G1). Dazu VLM: Qwen auch für Bilder (ex I4).
-- I6 · Wie steuern wir Taskmanager / RAI? (G2)
+  Integrationen – Eigenbau statt RAI-Werkzeuge. Dazu VLM: Qwen auch für Bilder (ex I4).
+- I6 · Wie steuern wir Taskmanager / RAI? Heute über ROS-Dienste; das Burr-Panel liegt im alten
+  Branch. Welche Bedienung brauchen wir in Lichtblick?
+- I24 · Bleiben feste Missionen und RAI-Modus gleichrangig, oder wird RAI der Hauptweg?
 - I7 · Taskmanager-Struktur verschachtelt (`pkg_task_manager/georg_task_manager/…`) – geht das
   besser? Gilt gefühlt für fast alle Pakete → Ordnerregel in AGENTS.md §4 (`pkg_x/x/x`)
-  überdenken (G2).
+  überdenken.
 
 ## Navigation
-- I8 · Sensorfusion: Rad-Odometrie mit Lidar-Odometrie (+ IMU am Roboter) fusionieren (G5; #19).
+- I8 · Sensorfusion: Rad-Odometrie mit Lidar-Odometrie (+ IMU am Roboter) fusionieren (#19).
   Dafür sollte es ein fertiges Paket geben – vermutlich `robot_localization` (EKF), laut P9 schon
   im nav2-Image.
-- I9 · Exploration: Plan (P9) passt grundsätzlich.
+- I9 · Exploration: Plan (P9) passt grundsätzlich. Reihenfolge in P9 klären: Exploration,
+  gespeicherte Karte, Sensorfusion, Hindernisse aus Tiefendaten.
 
 ## Arm und Greifen
 - I10 · Inverse Kinematik / Armplanung mit cuRobo V2 statt MoveIt 2, Greifposen aus D(R,O) mit
   Live-RGB-D (Roadmap; #42, #43). Hinweis: cuRobo braucht vermutlich eine GPU ab Volta – 1080 Ti
-  zu alt, Jetson Thor ok; prüfen (G8).
+  zu alt, Jetson Thor ok; prüfen.
   - Zuerst das pib-backend nach IK und Armplanung durchsuchen; nur wenn dort nichts ist, cuRobo.
   - Frage: Bietet cuRobo Planer wie STOMP oder RRT* fertig an?
   - Erreichbarkeit: `reachability_model`-Plugin oder `ros2_reach` – lieber das erste, ggf. beide
     einplanen. Ziel: in Lichtblick / RViz jederzeit sehen, was Georg gerade erreichen kann, und RAI
     mitteilen, ob ein Objekt schon in Greifweite ist.
-- I11 · Inverse Kinematik und RAI gemeinsam testen (G8).
+- I11 · Inverse Kinematik und RAI gemeinsam testen.
 
 ## Abnahme und Auswertung
 - I12 · RAX (`robot-agent-exploration/rax`, Paper „Scaling Online Exploration for Robot Agents“):
   Coding-Agent baut sich wiederverwendbare Python-Skills für den Roboter. Anschauen, was wir für
-  AGENTS.md lernen: Validieren, Testen, Aufbau, Darstellung der Ergebnisse (G7).
-- I13 · Ergebnisse: MCAPs gut, aber kein Video – Läufe sollen sich ansehen lassen (G7).
+  AGENTS.md lernen: Validieren, Testen, Aufbau, Darstellung der Ergebnisse.
+- I13 · Ergebnisse: MCAPs gut, aber kein Video – Läufe sollen sich ansehen lassen. Welche Läufe
+  brauchen MCAP und Video, welche Regel kommt in AGENTS.md? Missionen gegen Agent auf denselben
+  Seeds vergleichen (N26)?
+
+## Sicherheit
+- I25 · Bedienerfreigabe für RAI-Fahrten am echten Roboter fehlt (N21): welche Fahrten brauchen
+  Zustimmung, wer gibt sie, wie reagiert Georg bei einem Modellfehler?
 
 ## Repo und Team
+- I26 · Was muss vor dem Merge nach `main` fertig sein? Wann Jetson Thor?
 - I14 · Zentrale README fürs ganze Repo; die jetzige nicht löschen. Steht noch in keinem Plan; die
   heutige `README.md` (63 Zeilen, Stand vor dem Branch) bleibt. Vision: ein zentraler Baum, der alles
   auf einen Blick erklärt; in jeden Teil kann man hineinklicken, um mehr zu erfahren.
