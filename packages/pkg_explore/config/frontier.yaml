@@ -1,0 +1,11 @@
+# Overrides for frontier_exploration_ros2 (defaults: its config/params.yaml at the pinned commit).
+/**:
+  ros__parameters:
+    robot_base_frame: base_footprint
+    costmap_topic: /global_costmap/costmap
+    local_costmap_topic: /local_costmap/costmap
+    # starts idle (AGENTS.md section 9): control_exploration service starts and stops it
+    autostart: false
+    control_service_enabled: true
+    completion_event_enabled: true
+    return_to_start_on_complete: false

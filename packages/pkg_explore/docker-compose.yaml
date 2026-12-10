@@ -1,0 +1,46 @@
+# Autonomous exploration: two frontier explorers on Nav2, compared in the sim (P9).
+#   ./projectctl.bash up sim, then: docker compose -p georg -f compose.yaml --profile explore_frontier up explore_frontier
+name: georg
+
+x-explore: &explore
+  image: explore
+  build:
+    context: .
+    dockerfile: ./Dockerfile
+  networks:
+    - pib-network
+  volumes:
+    - ./config:/config:ro
+  environment:
+    # explicit on purpose: 0 = real robot only (AGENTS.md section 9)
+    ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
+  init: true
+  stop_signal: SIGINT
+  stop_grace_period: 5s
+
+services:
+  explore_frontier:
+    <<: *explore
+    profiles: [explore_frontier]
+    container_name: explore_frontier
+    # starts idle; start: ros2 service call /control_exploration frontier_exploration_ros2/srv/ControlExploration "{action: 1}"
+    command: >
+      ros2 run frontier_exploration_ros2 frontier_explorer --ros-args
+      --params-file /ws/explore_src/frontier/config/params.yaml --params-file /config/frontier.yaml
+      -p use_sim_time:=${GEORG_SIM_MODE:-false}
+
+  explore_lite:
+    <<: *explore
+    profiles: [explore_lite]
+    container_name: explore_lite
+    # explores immediately – only started on purpose, never with a stack profile
+    command: >
+      ros2 run explore_lite explore --ros-args
+      --params-file /ws/explore_src/m_explore/explore/config/params.yaml --params-file /config/explore_lite.yaml
+      -p use_sim_time:=${GEORG_SIM_MODE:-false}
+
+networks:
+  # shared with pib-backend: the ROS domain alone separates sim (30) from the robot (0)
+  pib-network:
+    name: pib-network
+    driver: bridge
