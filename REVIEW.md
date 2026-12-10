@@ -3,7 +3,7 @@
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
 > **Übergabe** · claude-code · 10.12.2026 23:40 · P9 Schritt 1/6 (Explorer-Vergleich)
 > Fertig: `c798e37` wip(explore) – Arbeit des Vorgängers geprüft (Tests 4/4, pre-commit grün) und committet.
-> Läuft: `check_explore.bash results/2026-12-10/p9_explore_frontier frontier`, danach dasselbe mit `lite`.
+> Gestoppt (Lenny, 10.12. ~23:30): Lauf `results/2026-12-10/p9_explore_frontier` abgebrochen, nur Logs, kein Ergebnis (N27). Vergleich frontier/lite neu starten.
 > Nächster Schritt: beide `explore.json` vergleichen, Explorer wählen (Kriterien: Abdeckung, Zeit bis 90 %, Fertig-Meldung, Hängenbleiben, Start im Leerlauf), Entscheidung hier.
 > Offen für Lenny: N14, N15, N18, N19, N21, N26. `ISSUES.md` und `PLAN_REVIEW.md` sind Lennys Dateien, nicht committen.
 > Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen (nav2 ~90 min). Ollama läuft auf dem Host (`host.docker.internal:11434`).
@@ -426,6 +426,7 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | N24 | Nav2 plant nur auf der bisher kartierten Fläche: kurz nach dem Start fehlt das Schlafzimmer, „Fahr zum Nachttisch“ scheitert vom Esstisch aus (`p7_regression_agent_2`). Gates nutzen Ziele in kartierten Räumen; der Agent sollte bei „kein Pfad“ erst erkunden | offen – P9 |
 | N25 | `rai_bench` lädt beim Import seinen Manipulations-Benchmark: das Eval-Image braucht dafür torch (CPU), GroundingDINO, OpenCV und `rai_interfaces`, obwohl Georgs Bench nichts davon nutzt (Image deutlich größer, Build ~30 min). Upstream melden oder Import lazy machen | info – P8 |
 | N26 | Baseline `missions` gegen `agent` fehlt: keine feste Mission passt zu den Arena-Szenarien (`party_reception` nutzt Koordinaten des echten Raums, die anderen fahren nicht). Arena-Missionen nur für den Vergleich bauen oder Baseline am Roboter? | Lenny entscheidet |
+| N27 | Explorer-Vergleich `results/2026-12-10/p9_explore_frontier` beim Stopp des Agent-Laufs abgebrochen: nur Logs, kein `explore.json`, keine MCAP. Belegt nichts; nicht löschen | info – P9 |
 
 ## Inventar (Stand `f94bc5d`, gekürzt)
 
