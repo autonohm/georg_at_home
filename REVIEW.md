@@ -1,13 +1,30 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 10.12.2026 · P8 fertig (Tag `rai-p8`), weiter mit P9 Schritt 1
+> **Übergabe** · claude-code · 10.12.2026 · P8 fertig (Tag `rai-p8`), P9 Schritt 1/6
 > P7: Objektgedächtnis `pkg_perception`, Agent `look_around`/`find_object`, Blick zum Möbel nach Ankunft. Gates `p7_find_3` und `p7_regression_agent_4` ok.
 > P8: Bench qwen3:8b 75 %, llama3.1:8b 17 %; Nacht `p8_night_2` 43/50 (table 4/10, N2); Fehllauf per Replay nachgestellt.
-> Nächstes: P9 Exploration (`explore_lite` gegen `frontier_exploration_ros2`), Costmap, `robot_localization`.
+> P9.1 läuft: `pkg_explore` mit beiden Explorern, Vergleich in der Sim (`explore_lite` startet ohne Patch sofort, §9).
 > Offen für Lenny: N14, N15, N18, N19, N21, N26.
 > Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen (nav2 ~90 min). Ollama läuft auf dem Host (`host.docker.internal:11434`).
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
+
+## P9 Exploration, Costmap, Sensorfusion (in Arbeit, claude-code)
+
+**Vorab geprüft**
+- `robot_localization`, `diagnostic_updater`, `diagnostic_aggregator`: als apt-Pakete für Jazzy da, schon im nav2-Image.
+- Exploration, beide nur als Quellcode:
+  - `explore_lite` (`robo-friends/m-explore-ros2`, BSD, `326cf8a` vom 01.06.2026): ~1000 Zeilen; startet sofort und kennt kein pausiertes Starten (nur Topic `explore/resume`) → verletzt AGENTS §9 ohne Patch.
+  - `frontier_exploration_ros2` (`mertgulerx/frontier_exploration_ros2`, Apache-2.0, `b8999d7` vom 21.11.2026): ~7700 Zeilen; `autostart: false` + Service `ControlExploration` (Start/Stopp), Escape bei Hängenbleiben, Fertig-Ereignis.
+- Sim hat keine IMU: EKF in der Sim nur mit Rad- und Lidar-Odometrie.
+
+**Plan**
+1. `pkg_explore` (neu, Owner Lenny): Image baut beide Explorer aus Quellcode auf festem Commit. Vergleich in der Sim (`check_explore`): frische Arena, max. 10 min, gemessen kartierte Fläche über Zeit, Fertig ja/nein, Strecke, Hängenbleiben. Den besseren als Dienst (startet im Leerlauf), Entscheidung hier.
+2. Karte speichern (`slam_toolbox` serialisieren) und Lokalisierungsmodus mit gespeicherter Karte; Orte aus der Weltdatei.
+3. `robot_localization` (EKF): Rad-Odom + Lidar-Odom (+ IMU am Roboter).
+4. MPPI-Tuning mit dem Nachtlauf aus P8, vorher gegen nachher (Fahrzeit, Strecke, Hängenbleiben).
+5. Diagnose: eigene Nodes mit `diagnostic_updater`, `diagnostic_aggregator`, Fake-Werte in der Sim.
+6. Gate: Arena selbst kartieren, Costmap füllt sich, dann mit gespeicherter Karte navigieren; Tuning messbar besser; Diagnose zeigt alle eigenen Nodes.
 
 ## P8 Eval-Prüfstand und Replay (fertig, Tag `rai-p8`, claude-code)
 
