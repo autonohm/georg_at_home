@@ -2,6 +2,7 @@
 """Replay gate (P8): live SLAM maps on a replayed recording -> /proof/p8_replay.json.
 
 - ReplayProbe: listens to /clock, /map and /tf while the recording plays
+- readable_span_s: time span of what can really be read from a recording
 - main: waits until the clock stops, checks map, map -> odom and the replayed time span
 """
 
@@ -10,7 +11,7 @@ import time
 from pathlib import Path
 
 import rclpy
-import yaml
+import rosbag2_py
 from nav_msgs.msg import OccupancyGrid
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
@@ -79,19 +80,36 @@ class ReplayProbe(Node):
         )
 
 
+def readable_span_s(uri: str) -> float:
+    """Time from the first to the last readable message of a recording.
+
+    metadata.yaml is not enough: a snapshot recorder adds a file on shutdown whose messages
+    may not be readable (results/2026-12-10/p8_replay_failed).
+
+    Args:
+        uri: Recording folder.
+
+    Returns:
+        Span of the readable messages [s].
+    """
+    reader = rosbag2_py.SequentialReader()
+    reader.open(
+        rosbag2_py.StorageOptions(uri=uri, storage_id="mcap"),
+        rosbag2_py.ConverterOptions("cdr", "cdr"),
+    )
+    stamps = []
+    while reader.has_next():
+        stamps.append(reader.read_next()[2])
+    return (max(stamps) - min(stamps)) / NS_PER_S
+
+
 def main() -> None:
     """Runs the probe until the recording is over and writes the report.
 
     Raises:
         SystemExit: 0 if the gate passed, else 1.
     """
-    source = Path("/source")
-    recorded_s = (
-        yaml.safe_load((source / "metadata.yaml").read_text(encoding="utf-8"))[
-            "rosbag2_bagfile_information"
-        ]["duration"]["nanoseconds"]
-        / NS_PER_S
-    )
+    recorded_s = readable_span_s("/source")
     rclpy.init()
     probe = ReplayProbe()
     start = time.time()
