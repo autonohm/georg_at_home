@@ -1,10 +1,10 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 10.12.2026 · P8: Schritt 4 (Replay) fertig, Schritt 1 (`pkg_eval`) im Bau, dann 2 und 3
+> **Übergabe** · claude-code · 10.12.2026 · P8: rai_bench, Replay, Nachtlauf fertig; Gate-Nacht 5 × 10 läuft
 > P7: Objektgedächtnis `pkg_perception`, Agent `look_around`/`find_object`, Blick zum Möbel nach Ankunft. Gates `p7_find_3` und `p7_regression_agent_4` ok.
-> Replay-Gate ok (`p8_replay_3`). `pkg_eval` noch nicht committet: Image baut mit `rai_bench 0.5.0` (N25); dann Bench qwen3:8b/llama3.1:8b, danach Szenario-Runner (Weltvarianten über `GEORG_MAPS_DIR`).
-> Offen für Lenny: N14, N15, N18, N19, N21.
+> Bench qwen3:8b 75 %, llama3.1:8b 17 %. Fehllauf per Replay nachgestellt (`p8_replay_failed_2`). Läuft: `night.bash results/2026-12-10/p8_night_2 10`, danach P8-Abschnitt und Tag `rai-p8`.
+> Offen für Lenny: N14, N15, N18, N19, N21, N26.
 > Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen (nav2 ~90 min). Ollama läuft auf dem Host (`host.docker.internal:11434`).
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
 
@@ -31,7 +31,20 @@
   - Agent-Gates nehmen jetzt `/merged_scan` mit auf.
   - Gate `packages/pkg_replay/check_replay.bash results/2026-12-10/p8_replay_3 2026-12-10/p8_replay_source/bag` → ok: 9587 bekannte Zellen, `map → odom` live, 164 von 171 s abgespielt. MCAP `p8_replay_3/p8_replay.mcap`.
   - Quelle: `check_agent` erneut grün (`p8_replay_source`). Fehlerläufe: `p8_replay` (Netz fehlte vor `up`), `p8_replay_2` (Probe las `/clock` reliable, Player sendet best effort).
-- P8.1 `pkg_eval` (nicht committet, Image baut): `rai_bench 0.1.2` von PyPI ist nicht importierbar (braucht unveröffentlichtes `rai_open_set_vision`). Lösung: `rai_bench 0.5.0` aus dem RAI-Repo (`0b19ba9`) plus `rai-perception 0.3.0`, CPU-torch, `cv_bridge`, `tf_transformations` und `rai_interfaces` (`ef32ae0`), nur weil `rai_bench` beim Import auch seinen Manipulations-Benchmark lädt (N25).
+- P8.1 `rai_bench` fertig (`e9542f9`, `3a6fcb4`):
+  - `pkg_eval` (neu, Owner Lenny): 12 Fälle (`bench_cases.yaml`) mit Georgs echtem whoami und echten Tools gegen eine Fake-Welt; Prüfung der Aufrufe in Reihenfolge, Argumente nach dem Parsen durch das Tool (`ParsedArgsSubTask`, wie zur Laufzeit).
+  - `rai_bench 0.1.2` von PyPI ist nicht importierbar (braucht unveröffentlichtes `rai_open_set_vision`) → 0.5.0 aus dem RAI-Repo (`0b19ba9`) mit allem, was sein Import nachzieht (N25). Image 6,4 GB.
+  - Lauf `results/bench/run_2026-12-10_08-44-32`, je 3 Wiederholungen: `qwen3:8b` 75 % (9/12), `llama3.1:8b` 17 % (2/12), deterministisch (Temperatur 0).
+  - `qwen3:8b` scheitert an: „Kühlschrank und dann Sofa“ (kein `finish`), „Finde die Flasche“ und „Wo ist die Fernbedienung?“ (`speak`/`finish` erst nach zu vielen Aufrufen). `llama3.1:8b`: fährt bei „Bad“/„Garage“, endet oft ohne `finish`.
+  - Ansicht: `docker compose -p georg -f compose.yaml --profile eval up evaluation` → http://localhost:8501; mit Streamlit-`AppTest` auf beiden Läufen ohne Fehler geprüft (`pyarrow 17`, weil torch 2.3 NumPy 1 braucht).
+- P8.2/P8.3 Nachtlauf (`b3d25f4`, `07141d8`, `b726901`, `c55c474`):
+  - 5 Arena-Szenarien (`scenarios.yaml`): sofa, door, table, bathroom, find_bottle; Erfolg aus Ausgang, Endposition (Ground Truth), Stillstand, genanntem Ort.
+  - Pro Lauf eigene Weltvariante (Objekte ±0,15 m, Start ±0,3 m, Seed) über `GEORG_SIM_WORLDS_DIR` und `sim/set_world`; `perception/forget` leert das Objektgedächtnis.
+  - MCAP nur bei Fehlschlag: Recorder im Snapshot-Modus, Snapshot nach jedem gescheiterten Lauf (enthält auch vorherige Läufe im Puffer).
+  - Rauchtest `results/2026-12-10/p8_night_smoke_2` (1 Wiederholung): 4/5, table scheitert (N2), Snapshot `failed/failed_0.mcap`.
+  - Fehlschlag per Replay nachgestellt: `check_replay.bash results/2026-12-10/p8_replay_failed_2 2026-12-10/p8_night_smoke_2/failed` → ok, 274,8 s, SLAM-Karte live.
+  - Windows-Aufgabenplanung (Lenny richtet ein): `wsl.exe -d Ubuntu -- bash -lc '~/georg/packages/pkg_eval/night.bash'`.
+  - Fehlerläufe: `p8_night_smoke` (erster Weltwechsel ging vor Discovery verloren), `p8_replay_failed` (Probe nahm Dauer aus `metadata.yaml`), `p8_night` (Docker hing beim Start, E7).
 
 **Entscheidungen**
 - Zweites Modell: `llama3.1:8b` (andere Familie, Tool-Calling in Ollama, 4,9 GB passt auf die 1080 Ti).
@@ -351,7 +364,7 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | E4 | Burr-Reste `pkg_sim/{assets,config,test,tools}` ungetrackt: `test/`-Ordner, Dateien über 200 Zeilen, Mac-Launch mit `mock_packages`. Nur für `Arena_AtHome` nötig (Weltkonverter). Lokal in `.git/info/exclude`, damit der Stop-Hook sie nicht prüft; dessen ruff-Autoformat hatte sie am 09.12. bereits umformatiert (nur Formatierung) | offen – P8 |
 | E5 | Docker Desktop: Lese-I/O-Fehler auf `sdg`/`loop0`, `docker` segfaultet (09.12.). Lenny: Docker Desktop neu starten bzw. `wsl --shutdown`, ggf. Datenträger prüfen | erledigt 09.12. – Docker läuft wieder, Images neu gebaut |
 | E6 | Build Profil `sim` am 09.12. wegen Speichermangel gestoppt. Lenny hat WSL auf 24 GB RAM + 16 GB Swap erhöht | erledigt 09.12. |
-| E7 | Docker Desktop (Windows-Backend) wurde am 09.12. zweimal beim Bauen hart beendet (09:17, 09:34), ohne OOM oder Fehler in `log/host` und `log/vm/init.log`. Neustart per `docker.exe desktop start` aus WSL hat geholfen. Danach nur fehlende Images einzeln gebaut (`COMPOSE_BAKE=false`). Lenny: Windows-Ereignisanzeige prüfen, falls es wieder passiert | beobachten – P2 |
+| E7 | Docker Desktop (Windows-Backend) wurde am 09.12. zweimal beim Bauen hart beendet (09:17, 09:34), ohne OOM oder Fehler in `log/host` und `log/vm/init.log`. Neustart per `docker.exe desktop start` aus WSL hat geholfen. Danach nur fehlende Images einzeln gebaut (`COMPOSE_BAKE=false`). Lenny: Windows-Ereignisanzeige prüfen, falls es wieder passiert 10.12. 10:21 erneut: Daemon hing beim `up sim` (`docker info` ohne Antwort), `desktop restart` half | beobachten – P2 |
 | S2 | `pib-audio/src/datatypes` = zweites Paket `datatypes` (Konflikt mit pib-backend) | erledigt P5 (`pib-audio` entfernt) |
 | N1 | READMEs `pkg_drive`, `pkg_slam`, `pkg_nav2`, `pkg_task_manager` nicht nach Vorlage. Owner fehlt (nur `pkg_drive/package.xml` nennt Sam). Lenny: Owner festlegen, dann umstellen; `pkg_nav2` erst nach Übernahme in P3 | offen – P3 |
 | N2 | Arena-Tour: Georg bleibt vor dem Esstisch hängen, Recovery löst es (`Failed to make progress`, Fahrt 56 s bzw. 103 s) | offen – P9 Tuning |
@@ -378,6 +391,7 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | N23 | Am Roboter fehlt der Adapter OAK-YOLO (2D-Boxen, `datatypes/DetectionArray`) → `perception/detections` in `map`; Tiefe der OAK oder Bodenprojektion klären | offen – am Roboter |
 | N24 | Nav2 plant nur auf der bisher kartierten Fläche: kurz nach dem Start fehlt das Schlafzimmer, „Fahr zum Nachttisch“ scheitert vom Esstisch aus (`p7_regression_agent_2`). Gates nutzen Ziele in kartierten Räumen; der Agent sollte bei „kein Pfad“ erst erkunden | offen – P9 |
 | N25 | `rai_bench` lädt beim Import seinen Manipulations-Benchmark: das Eval-Image braucht dafür torch (CPU), GroundingDINO, OpenCV und `rai_interfaces`, obwohl Georgs Bench nichts davon nutzt (Image deutlich größer, Build ~30 min). Upstream melden oder Import lazy machen | info – P8 |
+| N26 | Baseline `missions` gegen `agent` fehlt: keine feste Mission passt zu den Arena-Szenarien (`party_reception` nutzt Koordinaten des echten Raums, die anderen fahren nicht). Arena-Missionen nur für den Vergleich bauen oder Baseline am Roboter? | Lenny entscheidet |
 
 ## Inventar (Stand `f94bc5d`, gekürzt)
 
