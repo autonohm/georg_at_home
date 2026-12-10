@@ -13,10 +13,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     rm -rf /var/lib/apt/lists/*
 RUN python3 -m pip install --no-cache-dir --break-system-packages \
     --index-url https://download.pytorch.org/whl/cpu torch==2.3.1 torchvision==0.18.1
-# rai_bench 0.1.2 on PyPI needs rai_open_set_vision, which is not published; 0.5.0 from git
+# rai_bench 0.1.2 on PyPI needs rai_open_set_vision, which is not published; 0.5.0 from git.
+# pyarrow 17: newer ones need NumPy 2, torch 2.3 and scikit-learn < 1.4 keep NumPy 1
 RUN python3 -m pip install --no-cache-dir --break-system-packages \
     rai-perception==0.3.0 rai-sim==0.0.2 streamlit==1.68.0 \
-    gitpython==3.2.1 \
+    gitpython==3.2.1 pyarrow==17.0.0 \
     "git+https://github.com/RobotecAI/rai.git@0b19ba94a1c6420113b4767396b588e02f53656f#subdirectory=src/rai_bench"
 RUN git clone https://github.com/RobotecAI/rai_interfaces.git /ws/rai_interfaces && \
     git -C /ws/rai_interfaces checkout ef32ae0175ca1fb89f845b4219e12b6c29d940e1 && \
