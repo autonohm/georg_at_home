@@ -13,7 +13,7 @@ import rclpy
 import yaml
 from nav_msgs.msg import OccupancyGrid
 from rclpy.node import Node
-from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from rosgraph_msgs.msg import Clock
 from tf2_msgs.msg import TFMessage
 
@@ -41,7 +41,8 @@ class ReplayProbe(Node):
             reliability=ReliabilityPolicy.RELIABLE,
             durability=DurabilityPolicy.TRANSIENT_LOCAL,
         )
-        self.create_subscription(Clock, "/clock", self.on_clock, 10)
+        # the player publishes /clock best effort; a reliable subscription gets nothing
+        self.create_subscription(Clock, "/clock", self.on_clock, qos_profile_sensor_data)
         self.create_subscription(OccupancyGrid, "/map", self.on_map, latched)
         self.create_subscription(TFMessage, "/tf", self.on_tf, 100)
 

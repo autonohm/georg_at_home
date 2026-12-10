@@ -22,10 +22,11 @@ services:
     init: true
     stop_signal: SIGINT
     stop_grace_period: 5s
+    # --delay: SLAM and recorders start with the profile and must not miss the first scans
     command: >
       bash -c 'test -n "$$GEORG_REPLAY_BAG" || { echo "set GEORG_REPLAY_BAG (below results/)"; exit 2; };
       ros2 run replay raw_only "/results/$$GEORG_REPLAY_BAG" /tmp/raw &&
-      ros2 bag play --clock 100 /tmp/raw'
+      ros2 bag play --clock 100 --delay 10 /tmp/raw'
 
 networks:
   # shared with pib-backend: the ROS domain alone separates sim (30) from the robot (0)

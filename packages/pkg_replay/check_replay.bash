@@ -25,13 +25,14 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# the player waits 10 s (--delay) for SLAM, recorder and probe
+GEORG_REPLAY_BAG="$source_bag" "$ctl" up replay
 "${run[@]}" -d --name recorder --rm --stop-signal SIGINT --stop-timeout 10 replay \
     ros2 bag record -s mcap --use-sim-time -o /proof/bag --topics /clock /map /tf /tf_static \
     /merged_scan /odom /sim/ground_truth /plan /mission_status /safety/motion_decisions >/dev/null
 "${run[@]}" -d --name replay_probe -v "$repo/results/$source_bag:/source:ro" \
     -v "$repo/packages/pkg_replay/check_replay.py:/probe/check_replay.py:ro" -w /probe replay \
     python3 check_replay.py >/dev/null
-GEORG_REPLAY_BAG="$source_bag" "$ctl" up replay
 
 status=$(docker wait replay_probe)
 docker logs replay_probe >"$output_dir/probe.log" 2>&1
