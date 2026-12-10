@@ -1,0 +1,13 @@
+# What a recording keeps for the replay. The live SLAM publishes /map and map -> odom again.
+raw_only:
+  keep_topics:              # raw sensors, robot geometry, and recorded decisions to look at
+    - /merged_scan
+    - /odom
+    - /tf
+    - /tf_static
+    - /sim/ground_truth
+    - /cmd_vel/nav
+    - /plan
+    - /mission_status
+    - /safety/motion_decisions
+  drop_frames: ["map"]      # transforms from or to these frames are removed from /tf

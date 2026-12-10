@@ -1,0 +1,34 @@
+# Replay: plays a recording without SLAM output; pkg_slam maps live on it (profile replay).
+#   GEORG_REPLAY_BAG=2026-12-10/p7_find_3/bag ./projectctl.bash up replay
+name: georg
+
+services:
+  replay:
+    profiles: [replay]
+    image: replay
+    container_name: replay
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    networks:
+      - pib-network
+    volumes:
+      # recordings are only read; the filtered copy lives in the container
+      - ../../results:/results:ro
+    environment:
+      # explicit on purpose: 0 = real robot only (AGENTS.md section 9)
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
+      GEORG_REPLAY_BAG: ${GEORG_REPLAY_BAG:-}   # recording below results/
+    init: true
+    stop_signal: SIGINT
+    stop_grace_period: 5s
+    command: >
+      bash -c 'test -n "$$GEORG_REPLAY_BAG" || { echo "set GEORG_REPLAY_BAG (below results/)"; exit 2; };
+      ros2 run replay raw_only "/results/$$GEORG_REPLAY_BAG" /tmp/raw &&
+      ros2 bag play --clock 100 /tmp/raw'
+
+networks:
+  # shared with pib-backend: the ROS domain alone separates sim (30) from the robot (0)
+  pib-network:
+    name: pib-network
+    driver: bridge
