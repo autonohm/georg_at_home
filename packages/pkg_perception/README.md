@@ -21,6 +21,7 @@ classDiagram
     memory : list[Remembered]
     radius_m
     on_detections(msg: Detection3DArray) None
+    on_forget(_request: Trigger.Request, response: Trigger.Response) Trigger.Response
     on_list_objects(request: ListObjects.Request, response: ListObjects.Response) ListObjects.Response
   }
   class Observation {
@@ -48,6 +49,7 @@ classDiagram
 |---|---|---|---|
 | `perception/detections` | `vision_msgs/Detection3DArray` | in | objects in view, map frame |
 | `perception/list_objects` | `georg_perception_msgs/ListObjects` | service | remembered objects of some classes, most recent first |
+| `perception/forget` | `std_srvs/Trigger` | service | empties the memory (evaluation runs) |
 
 ## Parameters
 

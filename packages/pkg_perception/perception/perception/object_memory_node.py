@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Object memory: remembers every object seen on perception/detections, answers list_objects.
 
-- ObjectMemory: subscribes to perception/detections, serves perception/list_objects
+- ObjectMemory: subscribes to perception/detections, serves perception/list_objects and
+  perception/forget (empties the memory, e.g. between evaluation runs)
 - main: entry point
 """
 
@@ -10,6 +11,7 @@ from georg_perception_msgs.srv import ListObjects
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.time import Time
+from std_srvs.srv import Trigger
 from vision_msgs.msg import Detection3D, Detection3DArray, ObjectHypothesisWithPose
 
 from perception.core import Observation, Remembered, merge, select
@@ -28,6 +30,7 @@ class ObjectMemory(Node):
         self.memory: list[Remembered] = []
         self.create_subscription(Detection3DArray, "perception/detections", self.on_detections, 10)
         self.create_service(ListObjects, "perception/list_objects", self.on_list_objects)
+        self.create_service(Trigger, "perception/forget", self.on_forget)
 
     def on_detections(self, msg: Detection3DArray) -> None:
         """Merges detections in the map frame into the memory.
@@ -65,6 +68,22 @@ class ObjectMemory(Node):
         response.objects.detections = [
             _detection(item) for item in select(self.memory, request.class_ids)
         ]
+        return response
+
+    def on_forget(self, _request: Trigger.Request, response: Trigger.Response) -> Trigger.Response:
+        """Empties the memory.
+
+        Args:
+            _request: Empty.
+            response: Response to fill.
+
+        Returns:
+            Success and how many objects were forgotten.
+        """
+        response.message = f"forgot {len(self.memory)} objects"
+        self.memory.clear()
+        self.get_logger().info(response.message)
+        response.success = True
         return response
 
 
