@@ -1,8 +1,8 @@
 # pkg_eval
 
-Evaluation rig: Georg's agent (real whoami and tools, fake world) on rai_bench cases, compared across Ollama models.
+Evaluation rig: Georg's agent on rai_bench cases (fake world, several Ollama models) and on sim scenarios at night.
 
-Owner: Lenny Kossyk · Status: in progress (P8: rai_bench done; sim scenarios, night run, replay open)
+Owner: Lenny Kossyk · Status: sim (rai_bench, night run); replay of failed runs: pkg_replay
 
 ## Flow
 
@@ -13,6 +13,9 @@ flowchart LR
     R -->|tool calls| L[Ollama models]
     R --> O[/results/bench/run_*/tool_calling_agent/model/repeat/results.csv/]
     O --> V(rai_bench Streamlit view :8501)
+    S[config/scenarios.yaml] --> N(scenario_run, night.bash)
+    N -->|sim/set_world, instruct| K[sim stack]
+    N --> Q[/results/date/night: scenarios.csv, failed MCAP/]
 ```
 
 ## Classes
@@ -51,14 +54,38 @@ classDiagram
     available_tools : list[BaseTool]
     case
     complexity : str
+    optional_tool_calls_number : int
     type : str
+    get_base_prompt() str
     get_prompt() str
     get_system_prompt() str
+  }
+  class ParsedArgsSubTask {
+    tools : dict[str, BaseTool]
+    validate(tool_call: Any) bool
+  }
+  class RunFacts {
+    final_xy : tuple[float, float]
+    max_speed_mps : float
+    outcome : str
+    said : str
+  }
+  class Scenario {
+    instruction : str
+    name : str
+    object_jitter_m : float
+    start_jitter_m : float
+    success : dict
+    timeout_s : float
   }
   class Thing {
     class_id : str
     x : float
     y : float
+  }
+  class Verdict {
+    ok : bool
+    reason : str
   }
   FakeWorld --> Thing : memory
   BenchCase --o GeorgTask : case
@@ -73,6 +100,9 @@ classDiagram
 | `config/bench_cases.yaml` | YAML | in | instruction → expected tool calls (exact and free arguments) |
 | task manager `config/params.yaml` | YAML | in | Ollama URL, world file, object classes, reasoning |
 | `results/bench/run_*/…/results.csv` | rai_bench CSV | out | score, time and errors per case |
+| `config/scenarios.yaml` | YAML | in | sim scenarios: instruction, jitter, success condition |
+| `sim/set_world`, `instruct`, `perception/forget` | String, `Instruct`, `Trigger` | out | night run: world variant, instruction, empty memory |
+| `results/<date>/night/` | CSV, JSON, MCAP | out | one row per run, pass rate per scenario, snapshot of failed runs |
 
 ## Parameters
 
@@ -87,5 +117,5 @@ classDiagram
 ```bash
 docker compose -p georg -f compose.yaml --profile eval run --rm evaluation ros2 run evaluation bench_run --out /results/bench
 docker compose -p georg -f compose.yaml --profile eval up evaluation   # view on http://localhost:8501
-docker compose -p georg -f compose.yaml --profile eval run --rm evaluation bash -c "cd /ws/evaluation && pytest -q evaluation"
+packages/pkg_eval/night.bash [results/<date>/night] [repeats]   # sim stack, ~1 h for 5 x 10
 ```
