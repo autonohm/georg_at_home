@@ -1,0 +1,6 @@
+# Parameters of the evaluation rig. LLM URL, world and object classes come from the task
+# manager's params.yaml, so the bench sees what the robot sees.
+bench:
+  models: ["qwen3:8b", "llama3.1:8b"]   # Ollama models to compare
+  repeats: 3                            # runs of all cases per model
+  cases_file: "bench_cases.yaml"        # in this config folder

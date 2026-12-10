@@ -1,0 +1,40 @@
+# Evaluation rig: rai_bench for Georg's agent and its Streamlit view. Not part of the stack:
+#   docker compose -p georg -f compose.yaml --profile eval run --rm evaluation ros2 run evaluation bench_run --out /results/bench
+#   docker compose -p georg -f compose.yaml --profile eval up evaluation   # view on http://localhost:8501
+name: georg
+
+services:
+  evaluation:
+    profiles: [eval]
+    image: evaluation
+    container_name: evaluation
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+      additional_contexts:
+        task_manager_image: service:task_manager
+    networks:
+      - pib-network
+    volumes:
+      - ../pkg_slam/maps:/maps:ro
+      - ../../results:/results
+    # Ollama on the host (Docker Desktop resolves it, Linux needs this)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8501:8501"
+    environment:
+      # explicit on purpose: 0 = real robot only (AGENTS.md section 9); the bench uses no ROS topics
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
+    init: true
+    stop_signal: SIGINT
+    stop_grace_period: 5s
+    working_dir: /view
+    command: >
+      bash -c 'streamlit run "$$(python3 -c "import rai_bench, os; print(os.path.dirname(rai_bench.__file__))")/examples/visualise_streamlit.py"
+      --server.address 0.0.0.0 --server.port 8501 --server.headless true'
+
+networks:
+  pib-network:
+    name: pib-network
+    driver: bridge

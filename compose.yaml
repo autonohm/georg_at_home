@@ -10,6 +10,7 @@ include:
   - packages/pkg_safety/docker-compose.yaml
   - packages/pkg_perception/docker-compose.yaml
   - packages/pkg_task_manager/docker-compose.yaml
+  - packages/pkg_eval/docker-compose.yaml
   - packages/pkg_replay/docker-compose.yaml
   - packages/pkg_gestures/docker-compose.yaml
   - packages/pkg_face_ui/docker-compose.yaml

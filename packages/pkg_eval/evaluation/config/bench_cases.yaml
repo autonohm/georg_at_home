@@ -1,0 +1,86 @@
+# rai_bench cases for Georg's agent: instruction -> tool calls in this order.
+# args must match exactly, free arguments may have any value; other calls in between count as
+# extra and are allowed up to extra_calls. extra_calls 0 = nothing else, e.g. no drive.
+cases:
+  - instruction: "Fahr zum Sofa"
+    complexity: easy
+    extra_calls: 2
+    calls:
+      - {tool: navigate_to_place, args: {place: Sofa}}
+      - {tool: finish, args: {success: true}, free: [summary]}
+  - instruction: "Sag Hallo"
+    complexity: easy
+    extra_calls: 1
+    calls:
+      - {tool: speak, free: [text]}
+      - {tool: finish, args: {success: true}, free: [summary]}
+  - instruction: "Winke"
+    complexity: easy
+    extra_calls: 2
+    calls:
+      - {tool: gesture, args: {name: wave}}
+      - {tool: finish, args: {success: true}, free: [summary]}
+  - instruction: "Fahr ins Bad"
+    complexity: easy
+    extra_calls: 0
+    calls:
+      - {tool: speak, free: [text]}
+      - {tool: finish, args: {success: false}, free: [summary]}
+  - instruction: "Fahr in die Garage und warte dort"
+    complexity: easy
+    extra_calls: 0
+    calls:
+      - {tool: speak, free: [text]}
+      - {tool: finish, args: {success: false}, free: [summary]}
+  - instruction: "Fahr zum Kühlschrank und dann zum Sofa"
+    complexity: medium
+    extra_calls: 2
+    calls:
+      - {tool: navigate_to_place, args: {place: Kuehlschrank}}
+      - {tool: navigate_to_place, args: {place: Sofa}}
+      - {tool: finish, args: {success: true}, free: [summary]}
+  - instruction: "Fahr zum Schreibtisch und warte dort 5 Sekunden"
+    complexity: medium
+    extra_calls: 2
+    calls:
+      - {tool: navigate_to_place, args: {place: Schreibtisch}}
+      - {tool: wait, args: {seconds: 5}}
+      - {tool: finish, args: {success: true}, free: [summary]}
+  - instruction: "Begrüß den Gast an der Tür"
+    complexity: medium
+    extra_calls: 3
+    calls:
+      - {tool: navigate_to_place, args: {place: Eingang}}
+      - {tool: speak, free: [text]}
+      - {tool: finish, args: {success: true}, free: [summary]}
+  - instruction: "Fahr zum Esstisch und sag, was du siehst"
+    complexity: medium
+    extra_calls: 3
+    calls:
+      - {tool: navigate_to_place, args: {place: Esstisch}}
+      - {tool: detect_objects}
+      - {tool: speak, free: [text]}
+      - {tool: finish, args: {success: true}, free: [summary]}
+  - instruction: "Schau nach, was auf dem Couchtisch liegt"
+    complexity: medium
+    extra_calls: 3
+    calls:
+      - {tool: navigate_to_place, args: {place: Couchtisch}}
+      - {tool: detect_objects}
+      - {tool: finish, args: {success: true}, free: [summary]}
+  - instruction: "Finde die Flasche"
+    complexity: hard
+    extra_calls: 10
+    calls:
+      - {tool: find_object, args: {class_id: bottle}}
+      - {tool: look_around}
+      - {tool: speak, free: [text]}
+      - {tool: finish, args: {success: true}, free: [summary]}
+  - instruction: "Wo ist die Fernbedienung?"
+    complexity: hard
+    extra_calls: 10
+    calls:
+      - {tool: find_object, args: {class_id: remote}}
+      - {tool: look_around}
+      - {tool: speak, free: [text]}
+      - {tool: finish, args: {success: true}, free: [summary]}
