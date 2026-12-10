@@ -6,7 +6,8 @@ services:
     build: .
     networks: [pib-network]
     volumes:
-      - ../pkg_slam/maps:/root/georg_maps:ro
+      # GEORG_SIM_WORLDS_DIR: world variants of the evaluation night run (pkg_eval), else the maps
+      - ${GEORG_SIM_WORLDS_DIR:-../pkg_slam/maps}:/root/georg_maps:ro
       - ./assets/arena/generated:/root/arena:ro
     environment:
       ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
