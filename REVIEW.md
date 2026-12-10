@@ -1,9 +1,9 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 10.12.2026 · P7 fertig (Tag `rai-p7`), P8 Schritt 2/5
+> **Übergabe** · claude-code · 10.12.2026 · P8: Schritt 4 (Replay) fertig, Schritt 1 (`pkg_eval`) im Bau, dann 2 und 3
 > P7: Objektgedächtnis `pkg_perception`, Agent `look_around`/`find_object`, Blick zum Möbel nach Ankunft. Gates `p7_find_3` und `p7_regression_agent_4` ok.
-> P8.1 Burr geprüft (nur `mcap_raw_only.py` übernehmen). Läuft: `pkg_eval` mit `rai_bench` (qwen3:8b, llama3.1:8b).
+> Replay-Gate ok (`p8_replay_3`). `pkg_eval` noch nicht committet: Image baut mit `rai_bench 0.5.0` (N25); dann Bench qwen3:8b/llama3.1:8b, danach Szenario-Runner (Weltvarianten über `GEORG_MAPS_DIR`).
 > Offen für Lenny: N14, N15, N18, N19, N21.
 > Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen (nav2 ~90 min). Ollama läuft auf dem Host (`host.docker.internal:11434`).
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
@@ -24,9 +24,19 @@
 4. Profil `replay` in `projectctl` mit `mcap_raw_only.py`.
 5. Gate: `rai_bench` mit 2 Modellen in Streamlit; Nachtlauf 5 Szenarien × 10; ein Fehllauf per `replay` nachgestellt.
 
+**Stand**
+- P8.4 Replay fertig (`5d61a88`, `1b9d950`, `a7e0d76`, `6491d9b`, `5ecb685`):
+  - `pkg_replay` (neu, Owner Lenny): `raw_only` kopiert eine Aufnahme ohne `/map` und `map → odom`; Dienst `replay` spielt sie mit `--clock` ab (10 s Vorlauf für SLAM).
+  - `./projectctl.bash up replay` mit `GEORG_REPLAY_BAG=<Aufnahme unter results/>`: `pkg_slam` kartiert live (Simulationszeit, ohne Treiber).
+  - Agent-Gates nehmen jetzt `/merged_scan` mit auf.
+  - Gate `packages/pkg_replay/check_replay.bash results/2026-12-10/p8_replay_3 2026-12-10/p8_replay_source/bag` → ok: 9587 bekannte Zellen, `map → odom` live, 164 von 171 s abgespielt. MCAP `p8_replay_3/p8_replay.mcap`.
+  - Quelle: `check_agent` erneut grün (`p8_replay_source`). Fehlerläufe: `p8_replay` (Netz fehlte vor `up`), `p8_replay_2` (Probe las `/clock` reliable, Player sendet best effort).
+- P8.1 `pkg_eval` (nicht committet, Image baut): `rai_bench 0.1.2` von PyPI ist nicht importierbar (braucht unveröffentlichtes `rai_open_set_vision`). Lösung: `rai_bench 0.5.0` aus dem RAI-Repo (`0b19ba9`) plus `rai-perception 0.3.0`, CPU-torch, `cv_bridge`, `tf_transformations` und `rai_interfaces` (`ef32ae0`), nur weil `rai_bench` beim Import auch seinen Manipulations-Benchmark lädt (N25).
+
 **Entscheidungen**
-- Zweites Modell: `llama3.1:8b` (andere Familie, Tool-Calling in Ollama, 4,9 GB passt neben nichts anderes auf die 1080 Ti).
-- Eigenes Paket statt im Taskmanager: `rai-bench` zieht `plotly`/`rai_sim` nach, das gehört nicht ins Laufzeit-Image.
+- Zweites Modell: `llama3.1:8b` (andere Familie, Tool-Calling in Ollama, 4,9 GB passt auf die 1080 Ti).
+- Eigenes Paket statt im Taskmanager: `rai_bench` zieht torch, GroundingDINO und OpenCV nach, das gehört nicht ins Laufzeit-Image.
+- Replay: Aufnahmen nur lesen, gefilterte Kopie im Container; im Replay laufen nur Player und SLAM (offene Schleife, Nav2 und Taskmanager nicht).
 
 ## P7 Wahrnehmung fürs Gehirn (fertig, Tag `rai-p7`, claude-code)
 
@@ -367,6 +377,7 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | N22 | RAI warnt bei jedem LLM-Aufruf „Failed to load config for tracing: config.toml“; Tracing ist aus, sonst ohne Folgen | info |
 | N23 | Am Roboter fehlt der Adapter OAK-YOLO (2D-Boxen, `datatypes/DetectionArray`) → `perception/detections` in `map`; Tiefe der OAK oder Bodenprojektion klären | offen – am Roboter |
 | N24 | Nav2 plant nur auf der bisher kartierten Fläche: kurz nach dem Start fehlt das Schlafzimmer, „Fahr zum Nachttisch“ scheitert vom Esstisch aus (`p7_regression_agent_2`). Gates nutzen Ziele in kartierten Räumen; der Agent sollte bei „kein Pfad“ erst erkunden | offen – P9 |
+| N25 | `rai_bench` lädt beim Import seinen Manipulations-Benchmark: das Eval-Image braucht dafür torch (CPU), GroundingDINO, OpenCV und `rai_interfaces`, obwohl Georgs Bench nichts davon nutzt (Image deutlich größer, Build ~30 min). Upstream melden oder Import lazy machen | info – P8 |
 
 ## Inventar (Stand `f94bc5d`, gekürzt)
 
