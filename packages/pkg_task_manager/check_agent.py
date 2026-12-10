@@ -128,7 +128,8 @@ def run_cancel(watcher: Watcher) -> dict:
     Returns:
         Outcome, standstill time and the speed after it, with ok.
     """
-    accepted, since, start = instruct(watcher, "Fahr zum Nachttisch")
+    # any long drive will do; the bedroom is often not mapped yet (REVIEW N24)
+    accepted, since, start = instruct(watcher, "Fahr zum Sofa")
     end = start + RUN_TIMEOUT_S
     while not any(v > MOVING_MPS for t, v in watcher.recorder.truth[-5:] if t > start):
         assert time.time() < end, "Georg never drove"
