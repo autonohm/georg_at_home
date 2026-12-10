@@ -1,35 +1,72 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 09.12.2026 · P7 Schritt 5/5
-> P7.1–P7.4 fertig: `ListObjects`, Stream in `pkg_sim`, `pkg_perception` (Objektgedächtnis), Agent `look_around`/`find_object`, englische Klassennamen (`7d20788`). Rauchtest „Finde die Flasche“ in der Sim erfolgreich.
-> Läuft: Gate `check_agent.bash results/2026-12-09/p7_find check_find`. Danach Regression `check_agent` (Prompt geändert) und P7-Abschnitt.
+> **Übergabe** · claude-code · 10.12.2026 · P7 fertig (Tag `rai-p7`), weiter mit P8 Schritt 1
+> P7: Objektgedächtnis `pkg_perception`, Agent `look_around`/`find_object`, Blick zum Möbel nach Ankunft. Gates `p7_find_3` und `p7_regression_agent_4` ok.
+> Nächstes: P8 Eval-Rig (`rai_bench`, Szenarien, Replay); erst prüfen, was aus Burr passt.
 > Offen für Lenny: N14, N15, N18, N19, N21.
 > Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen (nav2 ~90 min). Ollama läuft auf dem Host (`host.docker.internal:11434`).
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
 
-## P7 Wahrnehmung fürs Gehirn (in Arbeit, claude-code)
+## P7 Wahrnehmung fürs Gehirn (fertig, Tag `rai-p7`, claude-code)
 
-**Vorab geprüft**
-- `pkg_object_detection` (Branch und Repo): eigenes YOLO-Modell für die OAK über pib-backend, liefert 2D-Boxen (`datatypes/DetectionArray`), keine Tiefe und keine `map`-Position. Wird nicht umgebaut (gehört dem Object-Detection-Team).
-- Sim: `pkg_sim`/`sim_perception` beantwortet `Detect`/`LocateObject` aus der Welt; Nav2 hat das Verhalten `spin`.
+**Was**
+- Interface `georg_perception_msgs/ListObjects.srv` (`7b10473`).
+- `pkg_perception` (neu, Owner Lenny), Node `object_memory` (`851af96`):
+  - hört `perception/detections` (`vision_msgs/Detection3DArray`, nur `map`);
+  - führt Beobachtungen derselben Klasse in ≤ 0,3 m zusammen;
+  - beantwortet `perception/list_objects`, neueste zuerst.
+- `pkg_sim`: `sim_perception` publiziert alle 0,5 s, was im Blick ist, auf `perception/detections` (`1d07155`).
+- Taskmanager:
+  - Tasks `LookAround` (L4, dann Nav2 `spin` 360°) und `ListObjects`; Agent-Tools `look_around`, `find_object` (`16ec9fa`);
+  - Klassennamen der Wahrnehmung (englisch) im whoami und als Parameter `object_classes` (`7d20788`);
+  - `NavigatePlace` fährt in Fahrtrichtung an und dreht sich danach zum Möbel des Orts (Polygon mit dem Ortsnamen); klappt die Drehung nicht, nur Warnung (`8e0828b`, `a1232a5`);
+  - Objekte heißen nach dem Möbel, auf dem sie liegen (`030efee`);
+  - der Lauf endet nach dem ersten `finish` (`8e0828b`).
+- Gates:
+  - neu `check_find` (`cf87776`), beide Agent-Gates laufen im Taskmanager-Image;
+  - Proben fragen nach 10 s erneut, wenn eine Service-Antwort verloren geht (`68fbf74`);
+  - `check_agent`: Tisch akzeptiert `Detect` oder `LookAround`, Abbruch jetzt bei der Fahrt zum Sofa (`8260955`, `5968627`).
 
-**Plan**
-1. Interface `georg_perception_msgs/ListObjects.srv`: gemerkte Objekte (Klasse, `map`-Position, zuletzt gesehen).
-2. `pkg_sim`: `sim_perception` publiziert, was im Blick ist, laufend auf `perception/detections` (`vision_msgs/Detection3DArray`, `map`). Das ist dasselbe Topic, das am Roboter ein Adapter liefern muss.
-3. `pkg_perception` (neu): Node `object_memory` hört `perception/detections`, führt Beobachtungen in ≤ 0,3 m zusammen und beantwortet `perception/list_objects`. Logik in `core.py`, getestet.
-4. Taskmanager:
-   - Task `LookAround`: L4-Bestätigung, dann Nav2 `spin` 360°, löst N20;
-   - Task `ListObjects`;
-   - Agent-Tools `look_around`, `find_object`; whoami ergänzen.
-5. Gate `check_find`: „Finde die Flasche“ vom Start, ohne Objektort in der Ortsliste. Geprüft:
-   - der Agent meldet Erfolg;
-   - das Gedächtnis hat eine Flasche ≤ 0,3 m an einer echten Flaschenposition;
-   - der Ort in der Meldung ist der Ort dieser Flasche.
+**Warum**
+- Erkennung: GroundingDINO (`rai_perception`) oder Sim-Erkennung + Gedächtnis → Sim + Gedächtnis. Kein Auftrag braucht offenes Vokabular, und die 11 GB GPU braucht Ollama.
+- Gedächtnis: eigenes Paket oder im Taskmanager → eigenes Paket `pkg_perception`. Es hört nur ein Standard-Topic und ist ohne Agent nutzbar.
+- Blick am Ort: Ausrichtung im Nav2-Ziel oder danach drehen → danach drehen. Mit der Tischausrichtung im Ziel gab der Controller am Esstisch auf (`p7_regression_agent_3`).
+- Ortsname eines Objekts: nächster Standpunkt oder nächstes Möbel → Möbel. Die Obstschale auf dem Esstisch hieß sonst „bei Person_Kueche“.
+- Gate Tisch: nur `Detect` oder auch `LookAround` → beides. Das Gate prüft Tool-Aufrufe, nicht die Wortwahl.
+- Abbruch-Fall: Nachttisch oder Sofa → Sofa. Das Schlafzimmer ist beim Abbruch oft noch nicht kartiert (N24).
 
-**Nicht in P7**
-- GroundingDINO (`rai_perception`): „nur auf Anfrage“, und kein Auftrag braucht es. 11 GB GPU teilen sich sonst Ollama und GroundingDINO.
-- Roboter-Adapter OAK-YOLO → `perception/detections`: braucht Tiefe oder eine Projektion auf den Boden, am Roboter zu klären (N23).
+**Beweis**
+- Gate `packages/pkg_task_manager/check_agent.bash results/2026-12-10/p7_find_3 check_find` → `p7_find.json` ok:
+  - „Finde die Flasche“, `succeeded`;
+  - Tasks: `ListObjects` → `NavigatePlace(Mitte)` → `LookAround` → `ListObjects` ×2 → `NavigatePlace(Couchtisch)` → `Locate(bottle)` → `Speak`;
+  - gemerkte Flasche (2,15, 6,8) liegt an einer echten Position; gesagt „Die Flasche liegt auf dem Couchtisch.“;
+  - kein Ort der Ortsliste liegt an einer Flasche; MCAP `p7_find_3/p7_find.mcap`, 3 L4-Entscheidungen.
+- Regression P6 mit P7-Stand `a1232a5`: `check_agent.bash results/2026-12-10/p7_regression_agent_4 check_agent` → ok:
+  - Tür 26 s; Tisch `NavigatePlace(Esstisch)` → `Detect` → `Speak`, 64 s; Bad ohne Fahrt (max. 0,0 m/s);
+  - Abbruch: Stillstand nach 0,51 s.
+  - Am Esstisch klappt die Drehung zum Tisch nicht („no room to face“), die Antwort ist „nichts gesehen“ (N20 bleibt teilweise offen).
+- Fehlerläufe (behalten):
+  - `2026-12-09/p7_regression_agent`: Agent fuhr bei „Bad“ zum Eingang; Tisch ohne `Detect`.
+  - `2026-12-10/p7_find`: Probe hing 40 min an einer verlorenen `set_mode`-Antwort.
+  - `2026-12-10/p7_regression_agent_2`: Abbruchfall, kein Pfad zum Nachttisch (N24).
+  - `2026-12-10/p7_regression_agent_3`: Controller gab am Esstisch beim Drehen auf.
+- Ältere grüne Läufe auf Zwischenständen: `2026-12-09/p7_find`, `2026-12-10/p7_regression_agent`, `2026-12-10/p7_find_2`.
+- Offline-Auswertung (Skript nicht im Repo, kommt in P8): 8/8 Formulierungen mit `qwen3:8b` richtig, auch „Fahr in die Garage“.
+- Unit-Tests: `georg_task_manager` 58, `perception` 3, `safety` 4. `pre-commit` über alle Dateien seit `rai-p6` grün.
+- Nur Sim: Erkennung kommt aus `pkg_sim` (Wahrheit der Weltdatei mit Sichtkegel).
+
+**Lenny prüft**
+- `git log --oneline rai-p6..rai-p7`
+- `cat results/2026-12-10/p7_find_3/p7_find.json`
+- Lichtblick: `results/2026-12-10/p7_find_3/p7_find.mcap` (Fahrt, Drehung, `/safety/motion_decisions`).
+- Von Hand: `./projectctl.bash up sim`, Modus `agent`, `/instruct '{text: \"Finde die Flasche\"}'`, danach `ros2 service call /perception/list_objects georg_perception_msgs/srv/ListObjects '{}'`.
+
+**Am Roboter testen:**
+- Erst mit Adapter OAK-YOLO → `perception/detections` (N23); ohne ihn bleibt das Gedächtnis leer und `find_object` meldet nichts.
+- Drehung auf der Stelle (`look_around`) nur mit freiem Umfeld; L4 fragt vorher.
+
+**Rückgängig:** `git revert --no-commit rai-p6..rai-p7`, danach `./projectctl.bash build_base_image` und die Images neu bauen.
 
 ## P6 RAI als Gehirn (`agent`-Modus) (fertig, Tag `rai-p6`, claude-code)
 
@@ -305,10 +342,11 @@ Simulator, Taskmanager in `SKIP_PACKAGES` mit externen Netzen. Erster Sim-Start 
 | N17 | Altkopie enthielt `GraspPlanning.py` (nie importiert); in der Git-Historie vor `7497824` | info |
 | N18 | Kopier-Check P5.6 (16 Treffer vor dem Hook): 12× `pkg_gestures` Altcode (`pib_facefollow_action/modules/face_follow.py` ≈ Kopie von `pib_gestures/core/face_follow_core.py`, ~250 Zeilen; `greet_person`/`point_to`/`offer_hand`/`open_hand`/`close_hand` untereinander), 2× `setup.py`-Boilerplate, 2× Node-Runner `spin_until_shutdown` dreifach (`pkg_examples/spin.py`, `pkg_pib_model/spin.py`, `pkg_sim/sim2d_node.run_node`). Hook nimmt diese aus; Vorschlag: Runner in ein eigenes Paket (betrifft drei Images), `face_follow`-Kopie in `pkg_gestures` zusammenführen | Lenny entscheidet |
 | N19 | Pylint-Hook prüft harte Grenzen (AGENTS §7) nur über die Note (`fail-under=9.5`): einzelne Verstöße rutschen durch (gefunden: eigenes `check_safety.py` 219 Zeilen → behoben `b4323e6`). Weitere Verstöße: `pkg_sim/tools/build_arena.py` (663 Zeilen, Komplexität 12, 35 Statements), `pkg_sim/test/test_arena.py` (371 Zeilen), `pkg_gestures` Altcode. `fail-on=` in `.pylintrc` würde das abfangen, schaltet die Meldungen aber für jeden Pylint-Lauf ein → erst nach Aufteilung von `build_arena`/`test_arena` | Lenny entscheidet |
-| N20 | `NavigatePlace` schaut am Ziel in Fahrtrichtung; am Esstisch (vom Eingang) liegt der Tisch außerhalb des Kamerabilds → „nichts gesehen“. Blickrichtung pro Ort oder zum Objekt drehen (vgl. N12) | offen – P7 |
+| N20 | Blick am Ort: `NavigatePlace` dreht sich nach der Ankunft zum Möbel (`a1232a5`). Am Esstisch ist dafür kein Platz („no room to face“, `p7_regression_agent_4`) → „nichts gesehen“. Standpunkt Esstisch in der Weltdatei weiter vom Tisch weg oder Kopfdrehung (N12) | teilweise – P9 |
 | N21 | Am Roboter fährt der Agent nie: `auto_approve` ist dort aus und eine Bedienerbestätigung (Planfreigabe, z. B. `ApprovePlan` aus Burr) fehlt noch. Feste Missionen gehen nicht durch L4 | Lenny entscheidet |
 | N22 | RAI warnt bei jedem LLM-Aufruf „Failed to load config for tracing: config.toml“; Tracing ist aus, sonst ohne Folgen | info |
 | N23 | Am Roboter fehlt der Adapter OAK-YOLO (2D-Boxen, `datatypes/DetectionArray`) → `perception/detections` in `map`; Tiefe der OAK oder Bodenprojektion klären | offen – am Roboter |
+| N24 | Nav2 plant nur auf der bisher kartierten Fläche: kurz nach dem Start fehlt das Schlafzimmer, „Fahr zum Nachttisch“ scheitert vom Esstisch aus (`p7_regression_agent_2`). Gates nutzen Ziele in kartierten Räumen; der Agent sollte bei „kein Pfad“ erst erkunden | offen – P9 |
 
 ## Inventar (Stand `f94bc5d`, gekürzt)
 
