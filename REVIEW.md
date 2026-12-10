@@ -1,12 +1,32 @@
 # REVIEW – Branch `taskmanager_rai`
 
 <!-- Übergabe-Block: max. 8 Zeilen, wird bei jeder Übergabe überschrieben -->
-> **Übergabe** · claude-code · 10.12.2026 · P7 fertig (Tag `rai-p7`), weiter mit P8 Schritt 1
+> **Übergabe** · claude-code · 10.12.2026 · P7 fertig (Tag `rai-p7`), P8 Schritt 2/5
 > P7: Objektgedächtnis `pkg_perception`, Agent `look_around`/`find_object`, Blick zum Möbel nach Ankunft. Gates `p7_find_3` und `p7_regression_agent_4` ok.
-> Nächstes: P8 Eval-Rig (`rai_bench`, Szenarien, Replay); erst prüfen, was aus Burr passt.
+> P8.1 Burr geprüft (nur `mcap_raw_only.py` übernehmen). Läuft: `pkg_eval` mit `rai_bench` (qwen3:8b, llama3.1:8b).
 > Offen für Lenny: N14, N15, N18, N19, N21.
 > Hinweis: nach Interface-Änderungen zuerst `./projectctl.bash build_base_image`, dann Images neu bauen (nav2 ~90 min). Ollama läuft auf dem Host (`host.docker.internal:11434`).
 > Docker: bei Absturz `"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe" desktop start` (E7). Images einzeln bauen mit `COMPOSE_BAKE=false`.
+
+## P8 Eval-Prüfstand und Replay (in Arbeit, claude-code)
+
+**Burr geprüft (Schritt 1)**
+- `tests/decision_replay`: spielt Burr-Tracking (`~/.burr`) nach, ohne Burr nicht nutzbar → nicht übernommen. Für RAI ersetzt `rai_bench` es (gleiche Eingaben, Prüfung der Tool-Aufrufe).
+- Mock-Szenarien (`mocks/scenarios/*.yaml`): Fehler-Einbau für Burr-Mocks; die Idee (eingebaute Fehler) geht in die Szenario-YAML, der Code nicht.
+- Übernehmen: `pkg_slam/tools/mcap_raw_only.py` (nur Rohsensoren, ohne `map → odom`) und die Idee des Profils `mcap` mit `slam_mcap.launch.py` → Profil `replay`.
+
+**Plan**
+1. `pkg_eval` (neu, Owner Lenny): Image auf Basis des Taskmanager-Images plus `rai-bench==0.1.2` und Streamlit.
+   - `rai_bench`-Aufgaben für Georgs echte Tools und whoami (Fake-Tasks wie in der Sim), Prüfung per `OrderedCallsValidator`;
+   - Modelle `qwen3:8b` und `llama3.1:8b`; CSV nach `results/<datum>/bench/`, Ansicht mit der Streamlit-Seite von `rai_bench`.
+2. Szenario-Runner in der Sim: YAML (Anweisung oder Mission, Welt, Startpose, Objektstreuung + Seed, Erfolgsbedingung), N Wiederholungen, Metriken als CSV.
+3. Nacht-Skript (Windows-Aufgabenplanung), MCAP nur für Fehlschläge.
+4. Profil `replay` in `projectctl` mit `mcap_raw_only.py`.
+5. Gate: `rai_bench` mit 2 Modellen in Streamlit; Nachtlauf 5 Szenarien × 10; ein Fehllauf per `replay` nachgestellt.
+
+**Entscheidungen**
+- Zweites Modell: `llama3.1:8b` (andere Familie, Tool-Calling in Ollama, 4,9 GB passt neben nichts anderes auf die 1080 Ti).
+- Eigenes Paket statt im Taskmanager: `rai-bench` zieht `plotly`/`rai_sim` nach, das gehört nicht ins Laufzeit-Image.
 
 ## P7 Wahrnehmung fürs Gehirn (fertig, Tag `rai-p7`, claude-code)
 
