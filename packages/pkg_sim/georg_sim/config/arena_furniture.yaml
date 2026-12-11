@@ -12,7 +12,7 @@ wall_thickness_m: 0.1
 wall_prefixes: [Wand_, Door_Group] # walls and door posts
 furniture:
   Peru_3_Seater_Sofa: {prefab: Sofa_205_1, faces: 0}
-  Living_Room_Table: {prefab: Coffee_Table_206_1, faces: 0}
+  Living_Room_Table: {prefab: Coffee_Table_215_1, faces: 0} # oval like the arena table
   Post_small_coffee_table: {prefab: Side_Table_214_1, faces: 0}
   Plant_indoor: {prefab: Houseplant_6, faces: 0}
   Plant_indoor_001: {prefab: Houseplant_11, faces: 0}
