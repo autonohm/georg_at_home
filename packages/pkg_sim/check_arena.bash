@@ -42,8 +42,9 @@ docker run -d --name p4_recorder --rm --init --stop-signal SIGINT --stop-timeout
     ros2 bag record -s mcap -o /proof/bag --topics /tf /tf_static /odom /sim/ground_truth \
     /cmd_vel /map /plan /merged_scan /oak/rgb/image_raw/compressed \
     /chest_camera/color/image_raw/compressed /navigate_to_pose/_action/status >/dev/null
-"${ros_run[@]}" nav2 python3 /checks/check_tour.py "/maps/$world.yaml" /proof/p4_arena_tour.json \
-    "${places[@]}" >"$output_dir/tour.log" 2>&1 || status=$?
+# check_tour waits for Nav2 without a limit; Nav2 aborts its bringup when SLAM is late (p4_arena_2)
+timeout 2400 "${ros_run[@]}" nav2 python3 /checks/check_tour.py "/maps/$world.yaml" \
+    /proof/p4_arena_tour.json "${places[@]}" >"$output_dir/tour.log" 2>&1 || status=$?
 stop_all
 trap - EXIT
 cat "$output_dir/${world}_sensors.json" "$output_dir/p4_arena_tour.json"
