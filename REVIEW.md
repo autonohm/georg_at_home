@@ -33,6 +33,8 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 | Q6 | P2-Gate: Kamera → YOLO → Tiefe → `map` → Costmap läuft (Tasse 3,5 cm neben der Wahrheit), aber Recall nur 0,14 auf THOR-Renders (Modell = ~925 echte Fotos) → Gate-Skript rot (Grenze 0,5). Empfehlung: P2 mergen, Nachtrainieren mit Sim-Bildern (Labels aus der Sim-Wahrheit) als eigener Schritt. Push an Lenny 2026-12-11 09:33 | offen | P2 |
 | O12 | Worktrees der Phasen haben keine Assets (nicht in git) → Kamera renderte nur Polygone (`p2_camera_perception_4`). `pkg_sim/assets/molmo` in jedem Worktree als Symlink; Gates P1/P2/P4 brechen ab, wenn die Kamera-Szene fehlt | entschieden | alle |
 | O13 | Images driften zwischen Phasen-Ständen (`sim` war vom P1-Stand, `nav2` älter als `ListObjects`) → vor jedem Gate die Images aus dem Phasen-Stand bauen; Gate-Skripte prüfen die Quelle der Daten | Befund | alle |
+| O14 | P3-Gate maß die Handfläche direkt nach „angekommen“ (0,02 rad je Motor) → Arm noch in Bewegung, Fehler bis 51 mm (`p3_arm_2`). Prüfung wartet jetzt auf 5 `joint_states` ohne Bewegung; Grenzen (10 mm, 0,05 rad) unverändert | entschieden | P3 |
+| O15 | `arm/check_reach` braucht bei TOO_FAR, BEHIND_BODY und NO_SOLUTION ~0,5 s (IK mit Neustarts, bevor der Grund feststeht), sonst 3–49 ms → unter der 1-s-Grenze für Services, für viele Abfragen (Greifplanung) aber langsam | Befund | P3 |
 | O2 | Habitat 3 (Personen-Avatare) als Idee für I22 in P4 merken; HSSD/SMPL-X-Lizenzen nicht-kommerziell (ungeprüft) | offen | P4 |
 
 ## P0 Bestandsaufnahme und Recherche
@@ -136,3 +138,61 @@ molmospaces `8ac5710`, reachability_map `690f93a`, curobo `8cc4de4`.
 - `git revert -m 1 <Merge-Commit>` (Tag `sva-p1`).
 
 **Offene Punkte:** Q5, O3, O4, O7–O11.
+
+## P3 Arm: Kinematik und Reichweite (I10)
+
+**Was**
+- Neues Paket `pkg_arm` (Knoten `arm`): Service `arm/check_reach` (erreichbar? sonst Grund TOO_FAR,
+  JOINT_LIMIT, BEHIND_BODY, NO_SOLUTION, NO_TRANSFORM) und Action `arm/move_to_pose` (Handfläche an eine
+  Pose, Ziel in beliebigem TF-Frame, Orientierung optional). Motorziele gehen an `apply_joint_trajectory`
+  (Sim: Fake-Motoren von `pkg_pib_model`), Ankunft über `joint_states`; beim Beenden hält der Arm.
+- IK: **pib-sdk 0.9.1** (gepinnt, dieselbe IK wie das pib-backend, P0), Gelenkgrenzen auf die Motorgrenzen
+  aus `pib_limits.yaml` eingeengt → 92 statt 40 von 100 zufälligen erreichbaren Zielen je Arm gefunden.
+  Linker Arm mit `sdkSign` (O6).
+- Reichweitenkarte je Arm: **DLR-MO/reachability_map** (`690f93a`, MoveIt 2) mit kleiner MoveIt-Config
+  (SRDF + kinematics.yaml), `reach_map.launch.py`, Marker `arm/reach_map_<side>`, PCD-Export.
+- Schnittstellen in `pkg_interfaces/georg_arm_msgs`: `Reach.msg`, `CheckReach.srv`, `MoveArm.action`.
+
+**Warum**
+- Plan P3 (I10): „Arm zu einer Pose“ als Action, „erreichbar?“ mit Grund, Reichweite sichtbar.
+
+**Beweis**
+- `packages/pkg_arm/check_arm.bash results/2026-12-11/p3_arm_3` → `p3_arm.json` **ok true**, 11/11:
+  - 6 erreichbare Ziele (beide Arme, vorn/seitlich, eins mit Orientierung, eins im Frame `pib_waist_link`):
+    Handfläche aus TF **< 0,1 mm** am Ziel, Winkel 0,000 rad (Grenzen 10 mm / 0,05 rad).
+  - 5 unerreichbare mit dem erwarteten Grund (Service und Action gleich), kein Motor bewegt (0,0 rad).
+  - `check_reach` 3–49 ms, bei TOO_FAR, BEHIND_BODY und NO_SOLUTION ~0,5 s (O15).
+- Bilder `p3_arm_poses.png` (Armketten aus TF + Ziel), `p3_reach_map.png` (Karte oben/vorn je Arm mit
+  den Zielen), PCD `reach_map_{right,left}.pcd`, MCAP `p3_arm.mcap` (TF, Motoren, Action-Status, Karten).
+- Unit-Tests `pytest arm` im arm-Image: 9 grün.
+- Läufe `p3_arm` (Knoten-Absturz: `reach_map`-Block ohne `ros__parameters` brach `--params-file`,
+  `with rclpy.init()` gibt es in Jazzy nicht) und `p3_arm_2` (gemessen vor Stillstand, O14) zeigen die
+  gefundenen Fehler.
+
+**Lenny prüft**
+- `p3_arm_poses.png` (Armhaltungen plausibel?), `p3_reach_map.png` (Arbeitsraum vor pib: y bis −0,4 m,
+  z −0,15 … −0,75 m unter `root`) in `results/2026-12-11/p3_arm_3/`; MCAP in Lichtblick (Marker der Karte).
+
+**Am Roboter testen**
+- Nichts ausgeführt. Motorziele müssten über `pkg_pib_bridge` (Domain 0, Allowlist) laufen; vorher die
+  Vorzeichen `upper_arm_left_rotation`/`lower_arm_left_rotation` (O6) am echten Arm prüfen, erst kleine
+  Ziele vor dem Körper.
+
+**Berührt Bestehendes**
+- `pkg_interfaces`: neues Unterpaket `georg_arm_msgs`, README-Zeile → Basis-Image `georg-ros:jazzy` neu bauen.
+- `compose.yaml`: Include `pkg_arm`.
+
+**Für Owner**
+- pkg_pib_model: `arm` liest `pib_limits.yaml` (gemountet) und nutzt die Fake-Motoren und
+  `apply_joint_trajectory`; nichts daran geändert.
+
+**Rückgängig**
+- `git revert -m 1 <Merge-Commit>` (Tag `sva-p3`), danach Basis-Image neu bauen.
+
+**Offene Punkte (P3)**
+- ~8 % erreichbarer Ziele bleiben JOINT_LIMIT (lokaler Löser); ein Löser mit Grenzen als Nebenbedingung
+  (QP, TRAC-IK) würde das schließen.
+- Kein Kollisionscheck: pib-3d-URDF ohne Kollisionsgeometrie; Bewegung = direkte Gelenkinterpolation.
+- reachability_map-Patch (Frame `link1` → Planungsframe) als Upstream-PR möglich.
+- Durchlaufende Gelenke im URDF bekommen für die Karte die Motorgrenzen.
+- O6, O14, O15.

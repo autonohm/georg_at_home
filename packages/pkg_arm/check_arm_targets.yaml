@@ -1,0 +1,17 @@
+# P3 gate targets (check_arm.py). Frame root: -y is in front of pib, +x is pib's left, z up.
+# xyz [m], rpy [rad] (optional: then the palm orientation counts), expect: answer of the arm.
+- {name: right_front_low, arm: right, frame: root, xyz: [-0.25, -0.30, -0.35], expect: REACHABLE}
+- {name: right_side_low, arm: right, frame: root, xyz: [-0.35, -0.20, -0.45], expect: REACHABLE}
+- {name: left_front_low, arm: left, frame: root, xyz: [0.25, -0.30, -0.35], expect: REACHABLE}
+- {name: left_side_low, arm: left, frame: root, xyz: [0.35, -0.20, -0.45], expect: REACHABLE}
+- {name: right_with_orientation, arm: right, frame: root, xyz: [-0.294, -0.23, -0.256],
+   rpy: [1.74, -0.65, 1.0], expect: REACHABLE}
+# right_front_low seen from pib_waist_link (mount of pkg_pib_model: xyz 0.103 0.065 0.613, yaw 90°)
+- {name: right_front_low_waist, arm: right, frame: pib_waist_link, xyz: [0.403, -0.185, 0.263],
+   expect: REACHABLE}
+- {name: too_far, arm: right, frame: root, xyz: [0.0, 0.0, 2.0], expect: TOO_FAR}
+- {name: behind_body, arm: right, frame: root, xyz: [-0.2, 0.7, -0.2], expect: BEHIND_BODY}
+- {name: needs_more_than_the_motors, arm: right, frame: root, xyz: [-0.1, -0.15, -0.6],
+   expect: JOINT_LIMIT}
+- {name: across_the_body, arm: right, frame: root, xyz: [0.3, -0.2, -0.2], expect: NO_SOLUTION}
+- {name: unknown_frame, arm: right, frame: no_such_frame, xyz: [0.0, 0.0, 0.0], expect: NO_TRANSFORM}
