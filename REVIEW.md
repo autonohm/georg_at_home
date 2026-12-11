@@ -5,12 +5,12 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 
 ## Übergabe
 
-- Agent: Claude Code · Zeit: 2026-12-11 09:50 · Branch: `sim_vision_arm` (P1, P3 gemergt, Tags `sva-p1`, `sva-p3`)
-- Phase und Schritt: P3 fertig (Gate `p3_arm_3` grün); P2 wartet auf Q6 (bis 10:03, sonst Empfehlung);
-  P4-Arena-Builder committet auf `sva/p4-arena` (4dc0fa2), Szene noch neu zu bauen
-- Fertig: P2-Gate gelaufen (`p2_camera_perception_5`, Recall 0,14 → Q6), P3 gemergt
-- Nächster Schritt: Q6 entscheiden und P2 mergen; Basis-Image `georg-ros:jazzy` mit `georg_arm_msgs` neu
-  bauen; P4: Arena bauen, Bilder prüfen, `check_arena.bash`, Analysen + Code-Bericht in REVIEW
+- Agent: Claude Code · Zeit: 2026-12-11 10:08 · Branch: `sim_vision_arm` (P1, P2, P3 gemergt, Tags `sva-p1`…`sva-p3`)
+- Phase und Schritt: P2 gemergt (Q6 ohne Antwort entschieden, im Merge-Commit von `sva/p2-yolo` 6f48d9c);
+  P4-Gate `p4_arena` läuft auf `sva/p4-arena` (Arena mit Türpfosten, Lampe/Monitor auf dem Schreibtisch)
+- Fertig: P2, P3 gemergt; P4-Arena gebaut, Bilder geprüft (keine roten Flächen)
+- Nächster Schritt: P4-Gate auswerten; Basis-Image `georg-ros:jazzy` neu bauen (nach dem Gate, O11);
+  Code-Bericht (desloppify, debtmap) über die neuen Pakete; P4-Abschnitt, Merge, Tag `sva-p4`
 - Annahmen: Brustkamera-Montage geschätzt (base_link +1,15 m, 29° nach unten), siehe O3
 
 ## Offene Punkte
