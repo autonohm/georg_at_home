@@ -1,0 +1,126 @@
+# FAQ – Lennys Fragen aus dem Review
+
+Gesammelt während der Durchsicht; später zu einem kurzen FAQ verdichten (z. B. für die zentrale
+README, I14). Pro Frage: kurze Antwort, Beleg im Repo.
+
+## Schnittstellen
+
+**Warum liegen alle eigenen Nachrichten zentral in `pkg_interfaces` und nicht im jeweiligen Paket?**
+- Nachrichten erzeugt ROS nur in `ament_cmake`-Paketen; Georgs Pakete sind `ament_python` – jedes
+  bräuchte ohnehin ein zweites Nachrichtenpaket.
+- Eine Action hat zwei Seiten in zwei Containern (z. B. Gesten-Server und Taskmanager). Beide
+  brauchen den kompilierten Typ. Läge er in einem Paket, müsste das andere ihn kopieren – Kopien
+  laufen auseinander, dann verbindet ROS still nicht (alter Bug G1: FaceFollow-Client und -Server
+  mit verschieden benannten Schnittstellen).
+- Ein Ort für alle Verträge zwischen Paketen (AGENTS.md §3, §4). Darin pro Thema ein eigenes
+  Nachrichtenpaket (`georg_gesture_msgs`, `georg_speech_msgs`, …) – das übliche ROS-Muster.
+- Preis: ändert sich eine Nachricht, Base-Image und alle Images neu bauen (nav2 ~90 min).
+- Beleg: Commit 010 `6a28a8c` – `projectctl.bash` gibt `pkg_interfaces` als Build-Kontext
+  `interfaces` ans Base-Image, dessen Dockerfile kopiert es in den Workspace.
+
+**Heißt das, jedes Paket kann mit jedem sprechen?**
+- `pkg_interfaces` liefert nur die gemeinsame Sprache: jeder Container kennt alle eigenen Typen.
+- Gesprochen wird zur Laufzeit über Topics, Dienste und Actions. Das klappt, wenn die Container im
+  selben Docker-Netz (`pib-network`) und in derselben `ROS_DOMAIN_ID` sind (Sim 30, Roboter 0) und
+  beide Seiten denselben Namen und Typ benutzen. Wer mit wem spricht, steht im Code der Nodes.
+- Technisch könnte jedes Paket mit jedem reden; die Schichten L0–L5 sind eine Konvention. Echte
+  Sperre nur bei der Bewegung: `twist_mux` blockiert, wenn das Lebenszeichen des Taskmanagers
+  fehlt (P3).
+
+**Warum stehen die Nav2-Nachrichten (`NavigateToPose`) nicht in `pkg_interfaces`?**
+- Sie gehören Nav2 (`nav2_msgs`) und kommen fertig als apt-Paket `ros-jazzy-nav2-msgs`. Der
+  Nav2-Container hat sie mit Nav2; der Taskmanager installiert sie im Dockerfile und nennt sie in
+  `package.xml`. Beide Seiten: dieselbe Version aus derselben Quelle, keine Kopie.
+- Faustregel (AGENTS.md §8): fremder Typ → dessen Paket installieren (`nav2_msgs`, `geometry_msgs`,
+  `sensor_msgs`, `vision_msgs`, RAI); eigener Typ → `pkg_interfaces`.
+
+**Was ist `geometry_msgs`, und wofür wird es gebraucht?**
+- ROS-Standardpaket mit Typen für Geometrie: `Point` (x, y, z in m), `Quaternion` (Drehung), `Pose`
+  (Ort + Ausrichtung), `PoseStamped` (+ Zeit und Koordinatensystem, z. B. Nav2-Fahrziel), `Twist`
+  (Geschwindigkeit, `cmd_vel`), `TransformStamped` (TF, z. B. `map` → `odom`).
+- `pkg_examples` empfängt die Objektposition als `Point`, darum steht es in `package.xml`.
+- Standardtypen statt eigener, weil Nav2, SLAM, RViz, Lichtblick und RAI sie verstehen (AGENTS.md
+  §8). Weitere: `sensor_msgs` (Lidar, Kamera, IMU), `nav_msgs` (Karte, Odometrie), `vision_msgs`
+  (Erkennungen).
+
+## Nodes
+
+**Was macht `spin.py` (`spin_until_shutdown`)?**
+- Startmotor jedes Nodes: `rclpy.init()` (ROS im Prozess starten) → Node aus der übergebenen
+  Klasse erzeugen (erst nach `init` erlaubt, darum Klasse statt Objekt) → `rclpy.spin()`
+  (Endlosschleife: wartet auf Nachrichten, Timer, Dienste und ruft die Callbacks auf).
+- Strg+C / `docker stop` (SIGINT) → `KeyboardInterrupt` oder `ExternalShutdownException`: gewollt,
+  kein Fehler, darum geschluckt. `finally` meldet den Node ab und fährt ROS herunter.
+- Wichtig, weil Docker nach 5 s Gnadenfrist hart beendet (AGENTS.md §9); ein Node, der etwas
+  bewegt, könnte dann keinen Stopp mehr senden (alter Bug T6, behoben in P3).
+- Gibt es dreimal (`pkg_examples`, `pkg_pib_model`, `pkg_sim`) – N18: gemeinsames Paket.
+- Beleg: `packages/pkg_examples/examples/examples/spin.py`, Commit 012 `6d7f37a`.
+
+**Was ist der Unterschied zwischen Action-Server und Action-Client (Countdown-Beispiel)?**
+- Server erledigt den Auftrag, Client gibt ihn in Auftrag. Bei Georg z. B. Nav2 = Server für
+  „fahr dorthin“, Taskmanager = Client.
+- Vertrag in `Countdown.action`, drei Teile: Ziel (`start`) – Ergebnis (`remaining`) –
+  Zwischenstand (`remaining` pro Schritt).
+- Server: `on_goal` nimmt an oder lehnt ab (1 ≤ start ≤ `max_start`), `on_cancel` nimmt Abbruch an,
+  `on_execute` arbeitet: zählt, meldet Zwischenstand, wartet per Timer (nicht `sleep`, damit der
+  Node ansprechbar bleibt), endet mit `succeed` oder `canceled`.
+- Client: wartet auf den Server, schickt das Ziel, bestellt das Ergebnis, stellt optional einen
+  Abbruch-Wecker, bekommt Zwischenstände und Ergebnis als Rückrufe – nie blockierend.
+- Action statt Dienst, weil es dauert und abbrechbar sein muss; Dienst nur für Antworten < 1 s
+  (AGENTS.md §8).
+- Beleg: `packages/pkg_examples/examples/examples/countdown_{server,client}_node.py`, Commit 012.
+
+## Paketaufbau und Docker
+**Warum steht überall `/georg/examples` (Namensraum)?**
+- AGENTS.md §8: im Code nur relative Namen (`grasp_hand_selector`, `object_position`), die
+  Launch-Datei setzt den Namensraum `/georg/<paket>` davor → `/georg/examples/object_position`.
+  Zeigt den Besitzer, vermeidet Namenskollisionen, erlaubt denselben Code zweimal.
+- `params.yaml` braucht den vollen Node-Namen: ROS ordnet Parameter-Blöcke danach zu. Stand dort
+  nur `grasp_hand_selector:`, wurde die Datei still ignoriert und der Node lief mit dem
+  eingebauten Standardwert. Alternative: `/**:` gilt für alle Nodes (so in `pkg_explore`).
+- Bild: Namensraum = Straße, Node-Name = Hausnummer, `params.yaml` = Brief. Ohne Straße wird der
+  Brief still weggeworfen. Den Namensraum gab es seit 012; 014 hat nur die Adresse im Brief ergänzt.
+- Nur `pkg_examples` nutzt ihn. Die anderen Pakete sind älter als die Regel und nutzen die üblichen
+  ROS-Namen (`/cmd_vel`, `/scan`, `/map`), die Nav2, slam_toolbox, RViz und Lichtblick erwarten.
+  Umstellen geht nur für alle zugleich mit Remaps → offen (N13). Bei einem Roboter sind globale
+  Standardnamen üblich; Namensräume braucht man v. a. bei mehreren Robotern im selben Netz.
+- Beschluss 11.12.: kein `/georg`, keine Namensräume; eigene Kanäle beginnen mit ihrer Fähigkeit
+  (`perception/…`, `examples/…`), ROS-Standard bleibt global (AGENTS.md §8). Gründe: gleicher
+  Nutzen ohne Umleitungen und ohne stille Fehler, passt zum vorhandenen Code.
+- Beleg: Commit 014 `e5f7e36` (Fix + Beweis in `check_container.bash`: Reichweite 0,42 kommt an).
+
+
+**Was machen `package.xml`, `setup.py`, `setup.cfg`, `Dockerfile` und `docker-compose.yaml`?**
+- Kette: Docker baut das Image (`Dockerfile`) → `rosdep` liest `package.xml` → `colcon` installiert
+  über `setup.py`/`setup.cfg` → Compose startet den Container in Netz und Domain → Launch startet
+  die Nodes.
+- `package.xml` (für ROS): Name, Version, Lizenz, Maintainer (Pflicht); `exec_depend` = Laufzeit-
+  Abhängigkeiten (daraus installiert `rosdep` die apt-Pakete), `test_depend`; `build_type`
+  `ament_python` (Nachrichtenpakete: `ament_cmake`).
+- `setup.py` (für Python/setuptools): installiert den Code, kopiert Nicht-Python-Dateien dorthin,
+  wo ROS sucht (Marker `resource/<paket>`, `package.xml`, `config/`, `launch/`); `entry_points`
+  machen aus jeder `main()` ein startbares Programm.
+- `setup.cfg`: legt die Programme unter `lib/<paket>/` ab – dort sucht `ros2 run`/`ros2 launch`.
+- `Dockerfile`: `FROM georg-ros:jazzy` (Base-Image mit Interfaces) → Paket kopieren → `rosdep
+  install` → `colcon build` → Startbefehl `ros2 launch`. Jede Zeile eine zwischengespeicherte
+  Schicht.
+- `docker-compose.yaml`: Projekt `georg` (ersetzt den Stack-Container statt Kopie), Profil,
+  Image-/Containername = Paketname, `pib-network`, `ROS_DOMAIN_ID` Pflicht (nie aus Versehen 0 =
+  Roboter), `init`, `stop_signal: SIGINT`, `stop_grace_period: 5s` (AGENTS.md §9).
+- Beleg: `packages/pkg_examples/` (Vorbild), Commit 012.
+
+**Wie funktionieren die Profile (`sim`, `real`, …)?**
+- Root-`compose.yaml` bindet per `include` die `docker-compose.yaml` aller Pakete ein; jeder Dienst
+  nennt mit `profiles:` die Modi, in denen er läuft. `./projectctl.bash up sim` = `docker compose
+  --profile sim …`.
+- `sim`: Sim + Fahr-/Karten-/Nav-Stack + Taskmanager; `real`: dasselbe ohne Sim, mit `face_ui`;
+  `mock`: Taskmanager mit Attrappen; `replay`: Aufnahme abspielen + SLAM; Einzelprofile `examples`,
+  `eval`, `viz`, `explore_*` starten nur auf ausdrücklichen Aufruf.
+- Eingeführt in Commit 033 `27c7d74`.
+
+**Was ist `check_container.bash` (`pkg_examples`)?**
+- Der Laufbeweis nach AGENTS.md §10: startet den Container abgeschottet (kein Netz, Domain 42),
+  nimmt MCAP auf, prüft Topic (Position → `left`), Parameter (Reichweite 0,42 kommt an), Action
+  (Countdown → `SUCCEEDED`, Abbruch nach 0,5 s → `canceled`) und sauberes Beenden nach
+  `docker stop` (alle 3 Nodes). Ergebnis als JSON + MCAP unter `results/`.
+- Beleg: Commit 014 `e5f7e36`, Lauf bestanden laut Commit 015.

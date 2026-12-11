@@ -13,30 +13,37 @@
 
 Hier sammeln wir beschlossene Änderungen in der Form **Commit → Änderung → Abnahme**.
 
+- **014 `e5f7e36` → Namensraum `/georg/examples` wird `/examples`** (Lenny, 11.12.). Eigene Kanäle tragen
+  das Präfix ihrer Fähigkeit wie `perception/…`, `safety/…`; ROS-Standard bleibt global; kein `/georg`
+  und keine weiteren Namensräume (löst N13).
+  - Ändern: `pkg_examples` Launch (`NAMESPACE`), `config/params.yaml` (Adressen!), `check_container.bash`,
+    `README.md`; `templates/README_template.md`. AGENTS.md §8 „Names“ ist schon angepasst (11.12.).
+  - Abnahme: `check_container.bash` grün (Reichweite 0,42 kommt an), `grep -rn '/georg/'` leer.
+
 ## Commit-Liste
 
 ### P0 · Bestandsaufnahme (4 Commits)
 
-- [ ] 001 `3309c25` docs(rai): add the work plan for branch taskmanager_rai
-- [ ] 002 `b2c98e0` docs(rai): inventory of integrate/pib-backend and Burr templates
-- [ ] 003 `dc2e831` docs: decisions and open issues for taskmanager_rai
-- [ ] 004 `74472a3` docs(rai): changelog and status after P0
+- [x] 001 `3309c25` docs(rai): add the work plan for branch taskmanager_rai → behalten
+- [x] 002 `b2c98e0` docs(rai): inventory of integrate/pib-backend and Burr templates → behalten
+- [x] 003 `dc2e831` docs: decisions and open issues for taskmanager_rai → behalten
+- [x] 004 `74472a3` docs(rai): changelog and status after P0 → behalten
 
 ### P1 · Standards (13 Commits)
 
-- [ ] 005 `2c2f9a0` chore(standards): move georg-code-standards into the repo root
-- [ ] 006 `13a125a` chore(standards): merge the standards .gitignore into the root one
-- [ ] 007 `523d801` docs(rai): replace docs/rai/PLAN.md by the new root PLAN.md
-- [ ] 008 `8f8bfe8` docs(rai): merge docs/ into REVIEW.md and delete docs/
-- [ ] 009 `cccd79e` feat(interfaces): add pkg_interfaces with georg_examples_msgs/Countdown
-- [ ] 010 `6a28a8c` build(docker_base_image): build pkg_interfaces into the base image
-- [ ] 011 `fc73d42` docs(rai): update handover in REVIEW.md
-- [ ] 012 `6d7f37a` wip(examples): preserve reference topic and countdown examples
-- [ ] 013 `fc37846` docs(rai): record examples handoff and pending gate
-- [ ] 014 `e5f7e36` fix(examples): honor final-step cancellation and launch parameters
-- [ ] 015 `fb267ec` docs(rai): record passing examples runtime gate
-- [ ] 016 `c0c49c2` chore(examples): retire superseded ROS templates
-- [ ] 017 `6b69088` docs(rai): close phase one with runtime proof
+- [x] 005 `2c2f9a0` chore(standards): move georg-code-standards into the repo root → behalten
+- [x] 006 `13a125a` chore(standards): merge the standards .gitignore into the root one → behalten
+- [x] 007 `523d801` docs(rai): replace docs/rai/PLAN.md by the new root PLAN.md → behalten
+- [x] 008 `8f8bfe8` docs(rai): merge docs/ into REVIEW.md and delete docs/ → behalten
+- [x] 009 `cccd79e` feat(interfaces): add pkg_interfaces with georg_examples_msgs/Countdown → behalten
+- [x] 010 `6a28a8c` build(docker_base_image): build pkg_interfaces into the base image → behalten
+- [x] 011 `fc73d42` docs(rai): update handover in REVIEW.md → behalten
+- [x] 012 `6d7f37a` wip(examples): preserve reference topic and countdown examples → behalten
+- [x] 013 `fc37846` docs(rai): record examples handoff and pending gate → behalten
+- [x] 014 `e5f7e36` fix(examples): honor final-step cancellation and launch parameters → ändern (Folgeplan)
+- [x] 015 `fb267ec` docs(rai): record passing examples runtime gate → behalten
+- [x] 016 `c0c49c2` chore(examples): retire superseded ROS templates → behalten
+- [x] 017 `6b69088` docs(rai): close phase one with runtime proof → behalten
 
 ### P2 · Simulation (30 Commits)
 
