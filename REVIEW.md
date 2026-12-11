@@ -133,3 +133,87 @@ molmospaces `8ac5710`, reachability_map `690f93a`, curobo `8cc4de4`.
 - `git revert -m 1 <Merge-Commit>` (Tag `sva-p1`).
 
 **Offene Punkte:** Q5, O3, O4, O7–O11.
+
+## P2 YOLO in der Sim und am Roboter (I2, I3, I23, I27)
+
+**Was**
+- Neues Paket `pkg_camera_perception`: unser YOLOv8n (26 Klassen, aus `pkg_object_detection/Modell/best.pt`
+  beim Image-Bau nach ONNX) über **yolo_ros** (`mgonzs13/yolo_ros`, Q2) auf der Brust-RGB-D; 3D-Position aus der
+  Tiefe. Adapter bedient dieselben Schnittstellen wie `sim_perception` (`perception/detections`,
+  `perception/detect`, `perception/locate_object`).
+- Umschalter `GEORG_PERCEPTION=world|camera` (Standard `world` = Sim-Wissen); `camera` schaltet `sim_perception` ab
+  und startet den Container `camera_perception`.
+- Objektgedächtnis veröffentlicht `perception/objects_cloud`; Nav2 trägt die Objekte als `objects_layer` in die
+  globale Costmap ein.
+
+**Warum**
+- Plan P2: echte Erkennung statt Sim-Wissen, gleiche Schnittstelle nach oben; Bericht zu I27/I23.
+
+**Beweis**
+- `packages/pkg_camera_perception/check_camera_perception.bash results/2026-12-11/p2_camera_perception_5`
+  (Haus `Molmo_val_10_s1`, Küche, 2 Wegpunkte, beide SUCCEEDED):
+  - Quelle von `perception/detections` nur `camera_perception` (kein Sim-Wissen).
+  - Gefunden 1 von 7 Objekten unserer Klassen (Tasse, **3,5 cm** neben der Wahrheit), 7 Fehltreffer
+    → **Recall 0,14** < Prüfgrenze 0,5 → Gate-Skript rot (Q6).
+  - Bilder `p2_boxes_w1.jpg` (Box „cup 0.86“), `p2_boxes_w2.jpg`, Costmap `p2_costmap.png`
+    (grün wahr, rot gefunden), MCAP `p2_camera_perception.mcap`.
+- Unit-Tests `pytest camera_perception` im Image: 7 grün.
+- Läufe `_1` bis `_4` zeigen die gefundenen Fehler: Adapter-Absturz (`with rclpy.init()` gibt es in Jazzy nicht),
+  Prüfung im falschen Image, **`_3` falsch grün** (sim-Image ohne Umschalter → Sim-Wissen; Republisher
+  „reliable“ gegen „best effort“ → YOLO ohne Bild), `_4` ohne Assets im Worktree (Kamera rendert Polygone).
+  Das Gate prüft jetzt alle drei Fälle.
+
+**Warum der Recall niedrig ist (Bericht statt Herumprobieren)**
+- Ursache: das Modell kennt ~925 eigene Fotos echter Objekte; THOR-Renders (Seife, Schwamm, Messer, Löffel
+  klein und glatt) sehen anders aus. Die Kette Kamera → YOLO → Tiefe → `map` → Costmap stimmt (3,5 cm).
+- Optionen: Schwelle 0,5 → 0,25 (mehr Fehltreffer) · Nachtrainieren mit Sim-Bildern, Labels automatisch aus der
+  Sim-Wahrheit (Objekt-Boxen + Kameraprojektion) und Seeds als Domain Randomization · größeres Modell (v8s) ·
+  am Roboter nur echte Bilder messen.
+- Empfehlung: Sim-Datensatz aus den MolmoSpaces-Häusern erzeugen und gemischt mit den Fotos nachtrainieren
+  (eigener Schritt); bis dahin bleibt `world` der Standard für Aufgaben-Tests.
+
+**Bericht: eigene Modelle am echten Roboter (I27, I23)**
+- Heute (Kopf, OAK-D Lite): pib-backend `ros-camera` baut das Netz auf der Kamera. *Welche* Modelle
+  es gibt, steht in `manifest.yaml`; *wie* ein Modell gebaut und beschriftet wird, steht im Code
+  (`oak_d_lite/task_archives.py`, nur `yolov6n_coco_640x640`). Darum geht ein Datei-Tausch nicht
+  (26 statt 80 Klassen, andere Ausgänge, Superblob) und unser Modell kommt nur über den Image-Aufsatz
+  `install_into_pib_backend.sh`. `docker compose pull` oder `setup-pib.sh --models` ersetzen Image
+  bzw. Manifest → Modell weg.
+- „Warum nicht einfach pinnen?" – Geht und ist richtig: festes Image-Tag/Digest statt `:develop`
+  verhindert, dass ein unbeabsichtigtes `pull` das Modell löscht. Bleibt aber: jedes gewollte Update
+  braucht wieder das Skript; der Aufsatz hängt an Interna (`_ARCHIVE_BUILDERS`, `_MODEL_LABELS`), die
+  sich ändern können (das Dockerfile prüft das und bricht laut ab); `setup-pib.sh --models`
+  überschreibt das Manifest trotz Pin; der Pin ist eine Änderung im Roboter-Setup des pib-backends.
+- Wege: (A) Pin + Skript – klein, hält bis zum nächsten Update · (B) eigenes Kamera-Image (Fork) –
+  hält, driftet von pib weg · (C) PR ans pib-backend: generischer Archiv-Bauer liest Klassen aus der
+  `config.json` des NN-Archivs → nur noch Manifest-Eintrag · (D) YOLO auf dem Jetson statt auf der
+  Kamera – derselbe Knoten wie in der Sim (`pkg_camera_perception`, yolo_ros mit TensorRT), Kamera
+  liefert nur Bild und Tiefe, keine pib-Abhängigkeit.
+- Brust-RGB-D (I23): Modell offen (O3). Kandidaten mit Jazzy-Treiber und auf Farbe ausgerichteter
+  Tiefe: RealSense D435i/D455 (`realsense-ros`), Orbbec Gemini 330 (`OrbbecSDK_ROS2`), OAK-D Pro
+  (`depthai-ros`). Treiber-Topics wie in der Sim (`chest_camera/color/image_raw`,
+  `…/depth/image_raw`, `…/color/camera_info`) → `pkg_camera_perception` unverändert,
+  `republish_compressed:=false`. Erkennung auf dem Jetson. Tiefe → Position: yolo_ros nimmt die
+  Tiefe in der Box (Hintergrund verworfen), projiziert mit `camera_info` und transformiert per TF
+  nach `map`; Montage als `chest_camera_link` ins URDF (`georg_description`).
+- Empfehlung: D für die Brustkamera (läuft ohnehin am Jetson), C als PR für die Kopf-OAK, bis dahin
+  A. Vorbereitet: `pkg_camera_perception` (Sim = Roboter), Umschalter `GEORG_PERCEPTION`.
+
+**Lenny prüft**
+- `p2_boxes_w1.jpg`, `p2_costmap.png`, JSON `p2_camera_perception.json` in `results/2026-12-11/p2_camera_perception_5/`.
+
+**Am Roboter testen**
+- Nichts ausgeführt. Vorbereitet: `GEORG_PERCEPTION=camera` mit echtem Brustkamera-Treiber,
+  `republish_compressed:=false`; Montage-TF `chest_camera_link` messen (O3).
+
+**Berührt Bestehendes**
+- `pkg_nav2/config/parameters/nav2_params.yaml` (`objects_layer`), `pkg_perception` (`objects_cloud`),
+  `pkg_sim` (Startargument `perception`, Compose), `projectctl.bash` (Profil `camera`), `compose.yaml`, `.env.example`.
+
+**Für Owner**
+- pkg_nav2: nur eine neue Schicht in der globalen Costmap. pkg_perception: neuer Ausgang `perception/objects_cloud`.
+
+**Rückgängig**
+- `git revert -m 1 <Merge-Commit>` (Tag `sva-p2`).
+
+**Offene Punkte:** Q6, O12.
