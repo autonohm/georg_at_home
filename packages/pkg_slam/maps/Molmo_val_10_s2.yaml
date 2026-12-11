@@ -18,12 +18,6 @@ objects:
     position:
     - 6.922
     - 9.345
-  Bathroom:
-    type: place
-    frame: map
-    position:
-    - 1.7
-    - 9.145
   Kitchen:
     type: place
     frame: map
