@@ -9,8 +9,8 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 - Stopp von 16:45 durch Lennys neuen Auftrag 17:35 aufgehoben („nächster Schritt laut Übergabe“)
 - Phase und Schritt: **Merge-Vorbereitung** – (1) Karten-YAML kompakt (O23, 26 000 von 32 000 Zeilen),
   (2) Images aller Pakete aus `sim_vision_arm` neu bauen (O13), (3) Unit-Tests + Sim-Rauchtest damit
-- Fertig: Gates P1–P5 wie zuvor (`p1_molmo_5`, `p2_…_5`, `p3_arm_3`, `p4_arena_4`, `p5_drive_pose_3`)
-- Nächster Schritt: O23 umsetzen; P6 (YOLO nachtrainieren) nur nach Lennys OK (Q11)
+- Fertig: O23 Karten kompakt (`53e00b9`, `b8f61f4`); Gates P1–P5 wie zuvor (`p1_molmo_5`, `p2_…_5`, `p3_arm_3`, `p4_arena_4`, `p5_drive_pose_3`)
+- Nächster Schritt: Images neu bauen (O13), dann Tests + Sim-Rauchtest; P6 (YOLO nachtrainieren) nur nach Lennys OK (Q11)
 - Annahmen: Brustkamera-Montage geschätzt (O3); Pose `fahren` nur am Modell (O22)
 
 ## Offene Punkte
@@ -48,7 +48,8 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 | O22 | Pose `fahren` nur am Modell: am echten pib langsam prüfen (Hände/Brust, Motorgrenzen), Breite nachmessen; Hände vor der Brust verdecken vermutlich die Brustkamera (Montage O3) | offen | P5 |
 | Q10 | P5 fertig; weitere Schritte liegen außerhalb des Plans. Empfehlung: **P6 YOLO mit Sim-Bildern nachtrainieren** (Q6; Labels aus der Sim-Wahrheit, nur `pkg_camera_perception`), Nav2-Engstellen bleiben beim Owner (Q9). Push an Lenny 2026-12-11 15:55 → **Lenny 16:45: Arbeiten abbrechen** – kein P6 | gestoppt | P6 |
 | Q11 | Neuer Auftrag 17:35 nach Stopp 16:45 („kein P6“). Frage im Chat 17:40 (Push nicht zugestellt, Terminal aktiv): P6 YOLO nachtrainieren jetzt starten? Empfehlung: erst Merge-Vorbereitung (O23, O13), P6 nur mit ausdrücklichem OK | offen | P6 |
-| O23 | Lenny 17:20: „Wie kommen wir auf 22 000 neue Zeilen?“ → 26 262 der 32 265 Zeilen sind erzeugte Karten-YAML (`Molmo_val_10_s1/_s2`, `Arena_AtHome_thor`), eine Koordinate pro Zeile. Klein entschieden: Punkte als `[x, y]` in einer Zeile (`default_flow_style=None` in beiden Erzeugern), Karten umschreiben, Inhalt per `yaml.safe_load` gleich geprüft | in Arbeit | Merge |
+| O23 | Lenny 17:20: „Wie kommen wir auf 22 000 neue Zeilen?“ → 26 262 der 32 265 Zeilen waren erzeugte Karten-YAML (`Molmo_val_10_s1/_s2`, `Arena_AtHome_thor`), eine Koordinate pro Zeile. Klein entschieden: `georg_sim.map_yaml.dump_map` schreibt jede Punktliste in eine Zeile (beide Erzeuger), Karten umgeschrieben (`safe_load` alt = neu) → 5 378 Zeilen, Branch +11 501 statt +32 265. Meine Schätzung im Chat (eine Zeile je Punkt → ~6 000) war falsch: das hätte 15 400 ergeben | erledigt | Merge |
+| O24 | Commit `854a5e1` trägt eine Zeile `Claude-Session:` (gegen Lennys Regel „keine KI-Zeilen“); schon gepusht, kein Force-Push → bleibt; spätere Commits ohne | Befund | Merge |
 | O2 | Habitat 3 (Personen-Avatare) als Idee für I22 in P4 merken; HSSD/SMPL-X-Lizenzen nicht-kommerziell (ungeprüft) | offen | P4 |
 
 ## P0 Bestandsaufnahme und Recherche
