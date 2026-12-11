@@ -1,0 +1,31 @@
+# Perception from the camera (P2): our YOLO model on the chest RGB-D camera, replaces the world
+# knowledge of pkg_sim. Started with GEORG_PERCEPTION=camera (projectctl adds profile camera).
+name: georg
+
+services:
+  camera_perception:
+    profiles: [camera]
+    image: camera_perception
+    container_name: camera_perception
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+      additional_contexts:
+        model_src: ../pkg_object_detection/Modell
+    networks:
+      - pib-network
+    environment:
+      # explicit on purpose: 0 = real robot only (AGENTS.md section 9)
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
+    init: true
+    stop_signal: SIGINT
+    stop_grace_period: 5s
+    command: >
+      ros2 launch camera_perception camera_perception.launch.py
+      use_sim_time:=${GEORG_SIM_MODE:?set GEORG_SIM_MODE}
+
+networks:
+  # shared with pib-backend: the ROS domain alone separates sim (30) from the robot (0)
+  pib-network:
+    name: pib-network
+    driver: bridge
