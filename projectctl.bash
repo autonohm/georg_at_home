@@ -125,16 +125,14 @@ check_mode() {
 
 }
 
-perception_source() {
-    # camera: objects from the camera (pkg_camera_perception) instead of the sim world (.env or shell)
-    docker compose -f - config --environment <<< 'services: {}' | sed -n 's/^GEORG_PERCEPTION=//p'
+env_setting() {
+    # Compose reads .env as data and lets the shell environment override it.
+    docker compose -f - config --environment <<< 'services: {}' | sed -n "s/^$1=//p"
 }
 
 sim_domain() {
-    # Compose reads .env as data and lets the shell environment override it.
     local value
-    value=$(docker compose -f - config --environment <<< 'services: {}' |
-        sed -n 's/^GEORG_SIM_DOMAIN_ID=//p')
+    value=$(env_setting GEORG_SIM_DOMAIN_ID)
     value=${value:-30}
     # the next domain is pib-backend's in the simulation (fake_pib_backend)
     [[ "$value" =~ ^[1-9][0-9]{0,2}$ ]] && (( value <= 231 )) ||
@@ -165,8 +163,13 @@ docker_cmd() {
             ;;
     esac
     local -a profiles=(--profile "${mode:-*}")
-    if [[ "$(perception_source)" == camera ]]; then
+    # camera: objects from the camera (pkg_camera_perception) instead of the sim world
+    if [[ "$(env_setting GEORG_PERCEPTION)" == camera ]]; then
         profiles+=(--profile camera)
+    fi
+    # splat: sim camera images from 3D Gaussian Splatting scenes on the GPU (PLAN P6)
+    if [[ "$(env_setting GEORG_CAMERA)" == splat ]]; then
+        files+=(-f compose.splat.yaml)
     fi
     GEORG_PROFILE="$mode" GEORG_SIM_MODE="$sim_mode" ROS_DOMAIN_ID="$domain" \
         PIB_BACKEND_DOMAIN_ID="$pib_domain" GEORG_LOCAL_AUDIO="$local_audio" \
