@@ -1,7 +1,8 @@
 """Worlds of the simulation: the map YAMLs in GEORG_MAP_DIR and their camera visuals.
 
 A world is a map YAML (pkg_slam/maps) with walls/obstacles; optional ``<name>_visuals.xml``
-next to it holds furniture meshes for the camera (pkg_sim/tools). Switching the world at
+next to it holds furniture meshes for the camera (pkg_sim/tools), or the YAML names a complete
+camera scene under ``camera_scene`` (MolmoSpaces houses, georg_sim.molmo_world). Switching the world at
 runtime: publish the file name on ``/sim/set_world`` (std_msgs/String), e.g. from the
 Lichtblick panel; the simulator publishes the current world on ``/sim/world`` and the
 choices on ``/sim/worlds`` (JSON list), both latched.
@@ -9,6 +10,8 @@ choices on ``/sim/worlds`` (JSON list), both latched.
 
 import json
 import os
+
+import yaml
 
 # converted RoboCup@Home arena: meshes are generated and mounted separately (not in git)
 SPECIAL_VISUALS = {"Arena_AtHome.yaml": "/root/arena/arena_visuals.xml"}
@@ -62,6 +65,9 @@ def visuals_for(map_file: str) -> str:
     Returns:
         Scene XML path or an empty string.
     """
+    scene = _camera_scene(map_file)
+    if scene:
+        return scene if os.path.exists(scene) else ""
     special = SPECIAL_VISUALS.get(os.path.basename(map_file))
     if special:
         return special if os.path.exists(special) else ""
@@ -78,3 +84,12 @@ def worlds_json(map_dir: str) -> str:
         JSON array for the world list topic.
     """
     return json.dumps(list_worlds(map_dir))
+
+
+def _camera_scene(map_file: str) -> str:
+    try:
+        with open(map_file, encoding="utf-8") as fh:
+            data = yaml.safe_load(fh) or {}
+    except OSError:
+        return ""
+    return str(data.get("camera_scene") or "")
