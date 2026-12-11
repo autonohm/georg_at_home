@@ -42,6 +42,7 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 | O17 | Schlafzimmertür der Arena 0,69 m (Türpfosten aus `Arena_AtHome.yaml`) < Georg 0,70 m (Arme) → Bett und Kleiderschrank unerreichbar (`p4_arena_4` 10/12). Wie Q5: Arm-Fahrhaltung 0,60 m löst das, Nav2-Tuning separat; P4 trotzdem gemergt | entschieden | P4 |
 | O18 | Orte `Kleiderschrank` (0,18 m) und `Tuer1` (0,34 m) liegen schon in `Arena_AtHome.yaml` näher an der Außenwand als Georgs halbe Breite; Tuer1 klappt mit Nav2-Toleranz, Kleiderschrank nicht. Quelle unverändert gelassen – Orte nur nach Messung in der echten Arena verschieben | Befund | P4 |
 | O19 | P4 klein entschieden: THOR-Prefab je Möbelstück nach Form/Größe (Tabelle, Couchtisch oval wie in der Arena), PC-Turm ohne THOR-Modell weggelassen, Türpfosten als Wandstücke 1,25 m, Ort-Prüfung mit Radius 0,35 m (`FIT_RADIUS_M`), Personen und Greifen nur Analyse | entschieden | P4 |
+| Q7 | Zwei Claude-Sitzungen (d58968, 175c3d) arbeiteten ab ~08:00 parallel am Plan; Nachrichten zwischen ihnen wurden zurückgehalten. Empfehlung: d58968 pausiert, 175c3d macht P4 fertig. Push an Lenny 2026-12-11 10:50 → **Review: ohne Antwort von Lenny entschieden** (so geschehen). Doppelt: `4a2b038` (Tour fragt Nav2 mit Zeitlimit nach; Diagnose „verlorene Antwort“ war falsch, Ursache O16) bleibt als harmlose Absicherung neben `1ca744d` | entschieden | P4 |
 | O2 | Habitat 3 (Personen-Avatare) als Idee für I22 in P4 merken; HSSD/SMPL-X-Lizenzen nicht-kommerziell (ungeprüft) | offen | P4 |
 
 ## P0 Bestandsaufnahme und Recherche
