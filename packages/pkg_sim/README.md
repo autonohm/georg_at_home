@@ -1,5 +1,5 @@
 # pkg_sim
-Simulates Georg's mobile base, lidars and head camera in a polygon map.
+Simulates Georg's mobile base, lidars, head camera and chest RGB-D camera in a polygon map or a MolmoSpaces house.
 Owner: Lenny Kossyk · Status: in progress
 
 ## Flow
@@ -11,6 +11,8 @@ flowchart LR
     base -->|sim/ground_truth| camera[sim_camera]
     model[robot_state_publisher] -->|tf| camera
     camera -->|compressed image| vision[Perception]
+    base -->|sim/ground_truth| chest[sim_chest_camera]
+    chest -->|colour, depth, camera_info| vision
     base -->|sim/ground_truth| perception[sim_perception]
     perception -->|perception/detect, locate_object| stack
     bridge[pib_bridge] -->|domain +1: speech| fake[fake_pib_backend]
@@ -187,6 +189,8 @@ classDiagram
 | `sim/reset` | georg_sim_msgs/action/ResetSim | action |
 | `sim/set_world`, `sim/world`, `sim/worlds` | std_msgs/String | in, out, out |
 | `oak/rgb/image_raw/compressed` | sensor_msgs/CompressedImage | out |
+| `chest_camera/color/image_raw/compressed`, `…/color/camera_info` | CompressedImage, CameraInfo | out, opt-in |
+| `chest_camera/depth/image_raw` | sensor_msgs/Image 16UC1 [mm] | out, opt-in |
 | `perception/detect` | georg_perception_msgs/srv/Detect | service: scene objects in view |
 | `perception/locate_object` | georg_perception_msgs/action/LocateObject | action |
 | `perception/detections` | vision_msgs/msg/Detection3DArray | out, 2 Hz: scene objects in view (map) |
@@ -201,6 +205,8 @@ classDiagram
 | `cmd_timeout_s`, `cmd_latency_s` | 0.5, 0 | Simulated controller timing |
 | `odom_noise`, `lidar_noise_m`, `random_seed` | 0, 0.02, 7 | Repeatable sensor noise |
 | `width`, `height`, `hfov_deg`, `rate_hz` | 640, 360, 69, 10 | Head camera settings |
+| `image_topic`, `depth_topic`, `info_topic` | head: OAK topic, off, off | Camera outputs |
+| `mount_frames`, `mount_xyz`, `mount_rpy` | chest: base_link, 1.15 m, 29° down | Camera mount (TF) |
 | `range_m`, `occlusion_margin_m` | 4.0, 0.8 | What sim_perception detects |
 | `stream_period_s` | 0.5 | Period of perception/detections [s] |
 | `listen_replies` | see params.yaml | Scripted answers of the fake pib-backend |
@@ -209,5 +215,6 @@ classDiagram
 
 ```bash
 ./projectctl.bash up sim
-GEORG_SIMULATOR=simmj ./projectctl.bash up sim
+docker run --rm -v $PWD/packages/pkg_sim/assets/molmo:/root/molmo -v $PWD/packages/pkg_slam/maps:/root/georg_maps sim python3 -m georg_sim.molmo_world fetch /root/molmo  # then: build /root/molmo /root/georg_maps --seed 1
+GEORG_MAP=Molmo_val_10_s1.yaml GEORG_CHEST_CAMERA=true ./projectctl.bash up sim
 ```
