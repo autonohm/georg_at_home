@@ -26,6 +26,15 @@ def test_footprints_keep_only_geoms_in_the_height_band():
     assert xs[0] == pytest.approx(0.975) and xs[-1] == pytest.approx(1.025)
 
 
+def test_footprints_inside_a_bigger_one_are_dropped():
+    table_top = box((1.2, 1.2, 0.73), (1.0, 0.6, 0.04))
+    cup = box((1.0, 1.1, 0.8), (0.08, 0.08, 0.1))
+    chair = box((2.2, 1.2, 0.45), (0.4, 0.4, 0.9))
+    polygons = footprint.footprints([cup, table_top, chair], band=(0.05, 1.0), min_area_m2=1e-4)
+    assert len(polygons) == 2
+    assert sorted(round(max(x for x, _ in p), 2) for p in polygons) == [1.7, 2.4]
+
+
 def test_footprints_skip_slivers():
     sliver = box((1.0, 1.0, 0.3), (0.001, 0.001, 0.4))
     assert not footprint.footprints([sliver], band=(0.05, 0.5), min_area_m2=1e-4)

@@ -36,7 +36,8 @@ SHARDS = {
     ),
 }
 HOUSE_DIR = "scenes/procthor-10k-val"
-LIDAR_BAND_M = (0.03, 0.45)  # the lidars sit 0.24 m above the floor
+# everything below 1 m blocks, like the arena: table tops hit the body and arms, not the lidar
+BLOCKING_BAND_M = (0.03, 1.0)
 MIN_FOOTPRINT_M2 = 2e-4
 PLACE_CLEARANCE_M = 0.5
 # half of Georg's 0.70 m width (arms) + 0.10 m for the controller: doors under 0.90 m are closed
@@ -88,7 +89,7 @@ def build(assets: Path, maps: Path, house: str, seed: int, container_assets: str
     collision = [
         i for i in range(model.ngeom) if model.geom_contype[i] or model.geom_conaffinity[i]
     ]
-    polygons = footprints(_vertex_sets(model, data, collision), LIDAR_BAND_M, MIN_FOOTPRINT_M2)
+    polygons = footprints(_vertex_sets(model, data, collision), BLOCKING_BAND_M, MIN_FOOTPRINT_M2)
     world = World([], polygons, [], {})
     places = molmo.room_places(plan["rooms"], world, PLACE_CLEARANCE_M)
     start = next((n for n in places if n.startswith("LivingRoom")), next(iter(places)))
