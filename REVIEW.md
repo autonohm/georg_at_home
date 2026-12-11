@@ -5,12 +5,12 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 
 ## Übergabe
 
-- Agent: Claude Code · Zeit: 2026-12-11 03:55 · Branch: `sva/p1-sim` (von `sim_vision_arm`)
-- Phase und Schritt: P1 – Konverter fertig (`molmo.py`, `footprint.py`, `molmo_world.py`)
-- Fertig: Welt `val_10` mit Seeds 1/2 lokal gebaut (593 Hindernisse, 5 Orte, 62 Objekte)
-- Nächster Schritt: Kamera lädt volle MJCF (`camera_scene` in der YAML), Brust-RGB-D, Mount
-  `assets/molmo` → `/root/molmo`, dann Welt-YAMLs committen und Tour-Gate
-- Annahmen: Assets (~3 GB) nicht in git, `molmo_world fetch` lädt sie gepinnt (SHA-256)
+- Agent: Claude Code · Zeit: 2026-12-11 04:35 · Branch: `sva/p1-sim` (von `sim_vision_arm`)
+- Phase und Schritt: P1 – Konverter + Kameras (volle MJCF, Brust-RGB-D opt-in) committet
+- Fertig: Welt `val_10` Seeds 1/2 lokal gebaut; Gate-Skripte `check_molmo.bash`/`check_cameras.py`
+  geschrieben (noch nicht committet, erst nach Lauf)
+- Nächster Schritt: `sim`-Image neu bauen (läuft), `fetch`+`build` → YAMLs committen, Gate laufen
+- Annahmen: Brustkamera-Montage geschätzt (base_link +1,15 m, 29° nach unten), siehe O3
 
 ## Offene Punkte
 
@@ -18,6 +18,9 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 |---|---|---|---|
 | Q1 | Welt aus **MolmoSpaces** statt RoboCasa? Lenny 03:20/03:50: „Ja, wenn es damit nicht geht, dann schau dir RoboCasa an … für die Arena mit fotorealistischen Modellen wie RoboCasa, für unser Wohnzimmer" → MolmoSpaces jetzt; RoboCasa Ersatz; Arena-Nachbau (P4) im RoboCasa-Stil. Beide sind kein MuJoCo (SAPIEN bzw. Bullet) → Simulatorwechsel | entschieden | P1 |
 | O1 | P0 direkt auf `sim_vision_arm` (nur `REVIEW.md`), kein Phasen-Branch – laut Übergabe erlaubt | entschieden | P0 |
+| O3 | Brustkamera: Modell und Montage am Roboter offen → Sim nimmt generische RGB-D (86° hfov, 0,2–6 m, base_link +1,15 m, 29° nach unten) | angenommen | P1 |
+| O4 | Sim-Container rendert ohne GPU (Mesa llvmpipe): Haus 62 ms/Bild ohne Schatten → Schatten aus, Brust 5 Hz. GPU-EGL in WSL2-Docker später prüfen | entschieden | P1 |
+| O5 | P2-Kandidat gefunden: `mgonzs13/yolo_ros` (MIT, Jazzy, C++/ONNX Runtime, 3D aus Tiefe, Posen) | Recherche | P2 |
 | O2 | Habitat 3 (Personen-Avatare) als Idee für I22 in P4 merken; HSSD/SMPL-X-Lizenzen nicht-kommerziell (ungeprüft) | offen | P4 |
 
 ## P0 Bestandsaufnahme und Recherche
