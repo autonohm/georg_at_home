@@ -190,8 +190,8 @@ def _free_spot(polygon: list[Point], world: World, clearance_m: float) -> Point 
         for x in np.arange(min(xs), max(xs), PLACE_GRID_M)
         for y in np.arange(min(ys), max(ys), PLACE_GRID_M)
     ]
-    free = [p for p in grid if _inside(p, polygon) and world.is_free(p, clearance_m)]
-    return min(free, key=lambda p: math.hypot(p[0] - cx, p[1] - cy), default=None)
+    grid.sort(key=lambda p: math.hypot(p[0] - cx, p[1] - cy))  # nearest free point wins
+    return next((p for p in grid if _inside(p, polygon) and world.is_free(p, clearance_m)), None)
 
 
 def _xy(p: Sequence[float]) -> list[float]:
