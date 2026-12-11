@@ -90,20 +90,3 @@ Klammern.
   RAX ist nicht darunter, siehe I12.
 - I17 · KI-Hinweise in Commits: neue Commits ohne; ob die alten umgeschrieben werden, entscheidet
   Lenny beim Merge nach `main` (Squash-Nachricht oder Rewrite).
-
-## Agent-Lauf
-- I18 · Watchdog / Neustart zu aggressiv: Windows-Aufgabe „Georg Agent-Waechter“ (alle 15 min)
-  startet georg-relay neu, sobald es fehlt – auch nach bewusstem Stopp (10.12. 22:10 und 23:25).
-  Braucht einen Pause-Schalter. Aufgabe ist gerade deaktiviert.
-- I19 · Wechsel Claude → Codex klappt nicht zuverlässig: laut `.tasuki/session.json` nur ein
-  Wechsel (08.12. 20:57–23:02), seitdem keiner. Prüfen, warum (`switch_threshold: 100`?).
-- I20 · Agent hing 10.12. 17:25–19:10 an einer Bestätigung, ohne dass es jemand gemerkt hat.
-  **Beschluss:** Wichtige Entscheidungen (Architektur, Paketwahl wie RAI-Integration vs. Eigenbau,
-  Abweichung vom Plan, schwer Umkehrbares) fragt der Agent per Push in Lennys Claude-App (Remote
-  Control). Bis zur Antwort macht er mit unabhängigen Schritten weiter; gibt es keine, wartet er
-  höchstens ~30 min und nimmt dann seine Empfehlung, markiert für den Review. Kleine Entscheidungen
-  trifft er selbst und notiert sie unter Offene Punkte. Codex kann nicht in die Claude-App pushen → notiert
-  wichtige Fragen unter Offene Punkte; Claude liest sie nach dem Rückwechsel zuerst und pusht sie.
-  Wächter: Dialoge genauer erkennen (kein Fehlalarm bei beliebigem „Allow“).
-- I21 · Abgebrochener Lauf `results/2026-12-10/p9_explore_frontier` (nur Logs) – im Plan als
-  abgebrochen vermerken, nicht löschen. **Erledigt:** REVIEW.md N27 und Übergabe-Block.
