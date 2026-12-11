@@ -20,6 +20,14 @@ Hier sammeln wir beschlossene Änderungen in der Form **Commit → Änderung →
     `README.md`; `templates/README_template.md`. AGENTS.md §8 „Names“ ist schon angepasst (11.12.).
   - Abnahme: `check_container.bash` grün (Reichweite 0,42 kommt an), `grep -rn '/georg/'` leer.
 
+- **023 `c5c02f4` → Durcharbeiten-Regel in PLAN.md um die Frageregel ergänzen** (ISSUES I20). Ersetzt
+  auch „Du musst nicht nachfragen“ (P0). Auflösung des Widerspruchs AGENTS.md §14 („nach 2 Runden
+  stoppen“) gegen PLAN.md („nie anhalten“): Qualitätsfehler im eigenen Code → eintragen, weiter;
+  wichtige Entscheidung (z. B. fremden Code trotz Regelverstoß übernehmen, Paketwahl, Abweichung
+  vom Plan) → per Push fragen, unabhängig weiterarbeiten, max. ~30 min warten.
+  - Abnahme: PLAN.md und Startauftrag von `georg-relay` sagen dasselbe (zweiter Chat).
+  - Später, keine Priorität: AGENTS.md §14 Punkt 3 schärfen oder streichen.
+
 ## Commit-Liste
 
 ### P0 · Bestandsaufnahme (4 Commits)
@@ -50,13 +58,13 @@ Hier sammeln wir beschlossene Änderungen in der Form **Commit → Änderung →
 - [x] 018 `326ba22` feat(interfaces): import simulator reset action from Burr → behalten
 - [x] 019 `0a328e3` docs(rai): record phase two integration steps → behalten
 - [x] 020 `1b3b78c` feat(slam): import simulator worlds from Burr → behalten (Arena in RoboCasa: ISSUES I1b)
-- [ ] 021 `1d01954` docs(rai): record imported simulator worlds
-- [ ] 022 `82ad980` docs(rai): hand off phase two pre-commit findings
-- [ ] 023 `c5c02f4` docs(plan): add continuous execution rules
-- [ ] 024 `7d1e1d8` docs(rai): resume phase two adaptation
-- [ ] 025 `321102e` feat(interfaces): import pib pose action for simulated motors
-- [ ] 026 `7faac9c` docs(rai): record simulated motor interface dependency
-- [ ] 027 `7f53a1d` wip(pib_model): preserve adapted Burr model and simulated motors
+- [x] 021 `1d01954` docs(rai): record imported simulator worlds → behalten
+- [x] 022 `82ad980` docs(rai): hand off phase two pre-commit findings → behalten
+- [x] 023 `c5c02f4` docs(plan): add continuous execution rules → ändern (Folgeplan)
+- [x] 024 `7d1e1d8` docs(rai): resume phase two adaptation → behalten
+- [x] 025 `321102e` feat(interfaces): import pib pose action for simulated motors → behalten
+- [x] 026 `7faac9c` docs(rai): record simulated motor interface dependency → behalten
+- [x] 027 `7f53a1d` wip(pib_model): preserve adapted Burr model and simulated motors → behalten (Kommentar „ungeprüft“ in `pib_poses.yaml` prüfen: Posen laut Lenny aus erprobtem Code)
 - [ ] 028 `97aeeaa` feat(sim): port Burr world geometry and MuJoCo scene tests
 - [ ] 029 `df69b7a` feat(sim): port planar dynamics and command timeout to ROS-free core
 - [ ] 030 `72e1131` feat(sim): port MuJoCo dynamics and lidar backend

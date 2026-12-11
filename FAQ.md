@@ -134,3 +134,14 @@ README, I14). Pro Frage: kurze Antwort, Beleg im Repo.
   Betrieb nicht nötig: Sim, Taskmanager und Tests lesen nur die YAML; Weltvarianten für den
   Nachtlauf erzeugt `pkg_sim/georg_sim/worlds.py` (im Repo). Die YAML ist die Quelle.
 - Beleg: Commit 020 `1b3b78c` (Import aus Burr).
+
+## RAI
+
+**Wie soll RAI später den Arm benutzen – ein allgemeines „Pose“-Werkzeug oder mehrere?**
+- Mehrere klar benannte Werkzeuge. Das LLM versteht nur Namen und Beschreibungen, keine
+  Geometrie. RAI wählt (`grasp_object("Tasse")`), die Fähigkeit führt aus (Greifpose D(R,O),
+  IK/cuRobo, Erreichbarkeit), pib-backend bzw. Fake-Motoren bewegen.
+- Heute: Werkzeug `gesture(name)` mit `wave`, `offer_hand`, `rest`; `PibPose` (benannte Posen)
+  ist die untere Ebene für Sim und Tests, RAI nutzt sie nicht.
+- Beleg: `pkg_task_manager/.../agent_tools.py` (`TOOL_INTERFACES`, `gesture`), Commit 025
+  `321102e`. Plan: ISSUES I11.

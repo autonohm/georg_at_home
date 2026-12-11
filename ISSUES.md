@@ -56,7 +56,11 @@ Klammern.
   - Erreichbarkeit: `reachability_model`-Plugin oder `ros2_reach` – lieber das erste, ggf. beide
     einplanen. Ziel: in Lichtblick / RViz jederzeit sehen, was Georg gerade erreichen kann, und RAI
     mitteilen, ob ein Objekt schon in Greifweite ist.
-- I11 · Inverse Kinematik und RAI gemeinsam testen.
+- I11 · Inverse Kinematik und RAI gemeinsam testen. Prinzip: RAI wählt nur Fähigkeiten mit klarem
+  Namen (`grasp_object`, `place_object`, `hand_over`, `point_at`), die Fähigkeit macht Greifpose, IK
+  und Bahn; Erreichbarkeit kommt als Antwort zurück („außer Reichweite, näher heranfahren“). Erst
+  RAIs eigene Manipulations-Werkzeuge prüfen (I5). Heute: ein Werkzeug `gesture` (wave, offer_hand,
+  rest); `PibPose` nutzt RAI nicht. Zeitpunkt: nach Autonomie und Wahrnehmung.
 
 ## Abnahme und Auswertung
 - I12 · RAX (`robot-agent-exploration/rax`, Paper „Scaling Online Exploration for Robot Agents“):
