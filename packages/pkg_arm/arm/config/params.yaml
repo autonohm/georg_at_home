@@ -11,3 +11,12 @@ arm:
     move_timeout_s: 10.0                   # longest wait for the motors to arrive [s]
     arrive_tolerance_rad: 0.02             # motors closer than this to the target have arrived
 
+arm_footprint:
+  ros__parameters:
+    use_sim_time: false                    # launch argument from the profile
+    base_frame: base_footprint             # frame of the Nav2 footprint
+    arm_root_frame: pib_waist_link         # every TF frame below it belongs to pib (arms, hands)
+    body_m: [-0.30, 0.30, -0.20, 0.20]     # base without arms: x min/max (old footprint, lidars), y min/max (Basis.obj)
+    margin_m: 0.04                         # arm shells around the frame origins (forearm ~0.08 m thick)
+    footprint_topics: [local_costmap/footprint, global_costmap/footprint]  # Nav2 costmaps (geometry_msgs/Polygon)
+    rate_hz: 2.0                           # footprint updates per second [Hz]
