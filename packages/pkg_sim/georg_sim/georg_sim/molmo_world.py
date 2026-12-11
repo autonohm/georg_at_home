@@ -106,6 +106,8 @@ def _randomize(spec: mujoco.MjSpec, plan: dict, metadata: dict, rng: random.Rand
         added = spec.worldbody.add_light()
         added.type = mujoco.mjtLightType.mjLIGHT_POINT
         added.pos, added.diffuse = light.pos, light.diffuse
+    for light in spec.lights:
+        light.castshadow = False  # shadows triple the render time without a GPU (llvmpipe)
     spec.visual.headlight.ambient = [rng.uniform(0.15, 0.35)] * 3
     for material in spec.materials:
         material.rgba = molmo.tint(material.rgba, rng, MATERIAL_SPREAD)
