@@ -6,6 +6,7 @@ include:
   - packages/pkg_sim/docker-compose.yaml
   - packages/pkg_urdf/docker-compose.yaml
   - packages/pkg_pib_model/docker-compose.yaml
+  - packages/pkg_arm/docker-compose.yaml
   - packages/pkg_pib_bridge/docker-compose.yaml
   - packages/pkg_safety/docker-compose.yaml
   - packages/pkg_perception/docker-compose.yaml

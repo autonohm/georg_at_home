@@ -1,0 +1,30 @@
+# Arm capability (P3): reachability and palm poses with the pib-sdk IK. Sim only for now: on the
+# robot the motor targets must go through pkg_pib_bridge (other ROS domain, allowlist).
+name: georg
+
+services:
+  arm:
+    profiles: [sim]
+    image: arm
+    container_name: arm
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    networks:
+      - pib-network
+    volumes:
+      - ../pkg_pib_model/pib_model/config:/config:ro
+    environment:
+      # explicit on purpose: 0 = real robot only (AGENTS.md section 9)
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
+    init: true
+    stop_signal: SIGINT
+    stop_grace_period: 5s
+    command: >
+      ros2 launch arm arm.launch.py use_sim_time:=${GEORG_SIM_MODE:?set GEORG_SIM_MODE}
+
+networks:
+  # shared with pib-backend: the ROS domain alone separates sim (30) from the robot (0)
+  pib-network:
+    name: pib-network
+    driver: bridge

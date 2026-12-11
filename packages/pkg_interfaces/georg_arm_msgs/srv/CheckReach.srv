@@ -1,0 +1,6 @@
+# Is a palm pose reachable for one arm? Fast (< 1 s), moves nothing.
+string arm                         # "left" or "right"
+geometry_msgs/PoseStamped target   # palm position; orientation only used if use_orientation
+bool use_orientation
+---
+georg_arm_msgs/Reach reach

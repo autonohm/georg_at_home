@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!-- MoveIt groups of pib's arms on the pib-3d URDF of pkg_pib_model (for reachability_map) -->
+<robot name="pib">
+  <group name="right_arm">
+    <chain base_link="root" tip_link="d01_r_palm_right"/>
+  </group>
+  <group name="left_arm">
+    <chain base_link="root" tip_link="d01_l_palm_left"/>
+  </group>
+</robot>
