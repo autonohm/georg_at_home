@@ -14,10 +14,12 @@ from pathlib import Path
 import rclpy
 import yaml
 from geometry_msgs.msg import PoseStamped
+from lifecycle_msgs.srv import GetState
 from nav2_simple_commander.robot_navigator import BasicNavigator, TaskResult
 from nav_msgs.msg import Odometry
 
 MAX_END_ERROR_M = 0.3  # Nav2 goal tolerance 0.25 m plus margin
+REPLY_TIMEOUT_S = 5.0  # a lost get_state reply is asked again after this
 
 
 class Tour(BasicNavigator):
@@ -35,6 +37,29 @@ class Tour(BasicNavigator):
             message: Simulated true odometry in the world frame.
         """
         self.truth = (message.pose.pose.position.x, message.pose.pose.position.y)
+
+    def wait_active(self, nodes: list[str]) -> None:
+        """Wait until lifecycle nodes are active, asking again when a reply is lost.
+
+        BasicNavigator.waitUntilNav2Active waits forever for one reply (p4_arena_2 hung).
+
+        Args:
+            nodes: Lifecycle node names, e.g. ``slam_toolbox`` and ``bt_navigator``.
+        """
+        for node in nodes:
+            client = self.create_client(GetState, f"{node}/get_state")
+            state = ""
+            while state != "active":
+                future = client.call_async(GetState.Request())
+                rclpy.spin_until_future_complete(self, future, timeout_sec=REPLY_TIMEOUT_S)
+                if not future.done():
+                    client.remove_pending_request(future)
+                    self.get_logger().warning(f"no reply from {node}/get_state, asking again")
+                    continue
+                state = future.result().current_state.label
+                rclpy.spin_once(self, timeout_sec=1.0)  # ask about once a second
+            self.destroy_client(client)
+        self.get_logger().info(f"active: {', '.join(nodes)}")
 
     def visit(self, name: str, goal: tuple[float, float, float], timeout_s: float) -> dict:
         """Drive to one goal and describe the outcome.
@@ -118,7 +143,7 @@ def main() -> None:
     args = parser.parse_args()
     rclpy.init()
     tour = Tour()
-    tour.waitUntilNav2Active(localizer="slam_toolbox")
+    tour.wait_active(["slam_toolbox", "bt_navigator"])
     goals = tour_poses(args.world_file, args.places)
     visits = [tour.visit(n, g, args.timeout_s) for n, g in zip(args.places, goals)]
     report = {"world": args.world_file.name, "ok": all(v["ok"] for v in visits), "visits": visits}
