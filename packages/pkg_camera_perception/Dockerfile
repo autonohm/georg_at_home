@@ -1,16 +1,18 @@
 # Stage 1: export our YOLO model (pkg_object_detection/Modell/best.pt) to ONNX for yolo_ros.
 FROM georg-ros:jazzy AS model
 
-RUN apt-get update && apt-get install -y --no-install-recommends python3-pip libgl1 libglib2.0-0 \
+# own venv: pip must not touch Debian's numpy of the ROS image
+RUN apt-get update && apt-get install -y --no-install-recommends python3-venv libgl1 libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/* \
-    && python3 -m pip install --no-cache-dir --break-system-packages \
+    && python3 -m venv /opt/export \
+    && /opt/export/bin/pip install --no-cache-dir \
        --extra-index-url https://download.pytorch.org/whl/cpu \
        torch==2.15.0+cpu torchvision==0.29.2+cpu ultralytics==8.4.233 onnx==1.23.2 onnxslim==0.1.99
 
 WORKDIR /export
 COPY --from=model_src best.pt georg_yolov8n_26.pt
 # class names go into the ONNX metadata; yolo_ros reads them from there
-RUN yolo export model=georg_yolov8n_26.pt format=onnx imgsz=640 opset=17 simplify=True
+RUN /opt/export/bin/yolo export model=georg_yolov8n_26.pt format=onnx imgsz=640 opset=17 simplify=True
 
 # Stage 2: yolo_ros (MIT, C++ with ONNX Runtime) and the perception adapter.
 FROM georg-ros:jazzy
