@@ -216,5 +216,5 @@ classDiagram
 ```bash
 ./projectctl.bash up sim
 docker run --rm -v $PWD/packages/pkg_sim/assets/molmo:/root/molmo -v $PWD/packages/pkg_slam/maps:/root/georg_maps sim python3 -m georg_sim.molmo_world fetch /root/molmo  # then: build /root/molmo /root/georg_maps --seed 1
-GEORG_MAP=Molmo_val_10_s1.yaml GEORG_CHEST_CAMERA=true ./projectctl.bash up sim
+GEORG_MAP=Molmo_val_10_s1.yaml GEORG_CHEST_CAMERA=true ./projectctl.bash up sim  # arena with THOR furniture: after fetch, sim python3 -m georg_sim.arena_world /root/molmo /root/georg_maps /ws/install/georg_sim/share/georg_sim/config/arena_furniture.yaml, then GEORG_MAP=Arena_AtHome_thor.yaml
 ```
