@@ -184,8 +184,9 @@ Exceptions only with a reason in a comment and in the PR.
   constants, not free text.
 - **Messages:** standard types first (`geometry_msgs`, `sensor_msgs`, `nav_msgs`,
   `vision_msgs`). No `std_msgs/String` for structured data. Own types only in `pkg_interfaces`.
-- **Names:** relative topic names in code (`"object_position"`); the launch file sets the
-  namespace (`/georg/<package>`). Unique node names.
+- **Names:** ROS standard topics keep their usual global names (`/cmd_vel`, `/scan`, `/odom`,
+  `/tf`). Own topics, services and actions start with their capability (`perception/detect`,
+  `examples/grasp_hand`) – no `/georg` prefix, no further namespaces. Unique node names.
 - **Parameters** in `config/params.yaml`, never hard-coded or in the launch file. No absolute
   paths like `/home/<user>/...`.
 - **Logging** only via `self.get_logger()`, never `print()`. `throttle_duration_sec` in fast
