@@ -2,7 +2,8 @@
 """Object memory: remembers every object seen on perception/detections, answers list_objects.
 
 - ObjectMemory: subscribes to perception/detections, serves perception/list_objects and
-  perception/forget (empties the memory, e.g. between evaluation runs)
+  perception/forget (empties the memory, e.g. between evaluation runs), publishes the objects
+  as a point cloud for the Nav2 costmap
 - main: entry point
 """
 
@@ -11,6 +12,8 @@ from georg_perception_msgs.srv import ListObjects
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.time import Time
+from sensor_msgs.msg import PointCloud2
+from sensor_msgs_py.point_cloud2 import create_cloud_xyz32
 from std_srvs.srv import Trigger
 from vision_msgs.msg import Detection3D, Detection3DArray, ObjectHypothesisWithPose
 
@@ -31,6 +34,7 @@ class ObjectMemory(Node):
         self.create_subscription(Detection3DArray, "perception/detections", self.on_detections, 10)
         self.create_service(ListObjects, "perception/list_objects", self.on_list_objects)
         self.create_service(Trigger, "perception/forget", self.on_forget)
+        self.cloud = self.create_publisher(PointCloud2, "perception/objects_cloud", 10)
 
     def on_detections(self, msg: Detection3DArray) -> None:
         """Merges detections in the map frame into the memory.
@@ -50,6 +54,7 @@ class ObjectMemory(Node):
         merge(self.memory, seen, self.radius_m)
         for item in self.memory[known:]:
             self.get_logger().info(f"new object {item.class_id} at ({item.x:.2f}, {item.y:.2f})")
+        self.cloud.publish(create_cloud_xyz32(msg.header, [(i.x, i.y, i.z) for i in self.memory]))
 
     def on_list_objects(
         self, request: ListObjects.Request, response: ListObjects.Response

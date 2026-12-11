@@ -5,11 +5,12 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 
 ## Übergabe
 
-- Agent: Claude Code · Zeit: 2026-12-11 07:45 · Branch: `sva/p1-sim` (von `sim_vision_arm`)
-- Phase und Schritt: P1 – Gate gelaufen (`p1_molmo_5`), Abschnitt P1 geschrieben; Merge wartet auf Q5 (bis ~08:05)
-- Fertig: Sensoren/Bilder beide Seeds grün, Tour 2/3; P2-Image `perception` neu gebaut
-- Nächster Schritt: Q5 entscheiden → P1 mergen (Tag `sva-p1`); dann P2-Gate (`sva/p2-yolo`),
-  P3-Gate nach Arm-Build (läuft, ~50 min). Gates nie parallel zu Builds (O11)
+- Agent: Claude Code · Zeit: 2026-12-11 10:08 · Branch: `sim_vision_arm` (P1, P2, P3 gemergt, Tags `sva-p1`…`sva-p3`)
+- Phase und Schritt: P2 gemergt (Q6 ohne Antwort entschieden, im Merge-Commit von `sva/p2-yolo` 6f48d9c);
+  P4-Gate `p4_arena` läuft auf `sva/p4-arena` (Arena mit Türpfosten, Lampe/Monitor auf dem Schreibtisch)
+- Fertig: P2, P3 gemergt; P4-Arena gebaut, Bilder geprüft (keine roten Flächen)
+- Nächster Schritt: P4-Gate auswerten; Basis-Image `georg-ros:jazzy` neu bauen (nach dem Gate, O11);
+  Code-Bericht (desloppify, debtmap) über die neuen Pakete; P4-Abschnitt, Merge, Tag `sva-p4`
 - Annahmen: Brustkamera-Montage geschätzt (base_link +1,15 m, 29° nach unten), siehe O3
 
 ## Offene Punkte
@@ -23,13 +24,18 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 | Q2 | P2: YOLO über `mgonzs13/yolo_ros` (MIT, Jazzy, 3D aus Tiefe, Posen) + kleiner Adapter auf `perception/detections` statt eigenem Knoten? Empfehlung: yolo_ros. Push an Lenny 2026-12-11 → **Review: ohne Antwort von Lenny entschieden** (yolo_ros) | entschieden | P2 |
 | O6 | pib-sdk-FK = pib-3d-URDF-FK (300 Zufallsposen je Arm): rechts 0,0 mm; links nur mit `sdkSign: -1` aus `mapping.json` (`upper_arm_left_rotation`, `lower_arm_left_rotation`), sonst bis 385 mm daneben → P3 rechnet IK→Motor mit `sdkSign`; SDK-Basis = pib-3d `root` + 0,7731 m in z | Befund | P3 |
 | Q3 | P4-Arena: Möbel aus **MolmoSpaces-THOR** (schon geladen, MJCF mit Texturen, CC BY 4.0) auf die Grundrisse von `Arena_AtHome.yaml` statt RoboCasa-Assets? THOR deckt Sofa, Stuhl, Tisch, Bett, Kühlschrank, Spüle, Regal, Lampe, Pflanze, Mülleimer ab; fehlt: Spülmaschine. Empfehlung: THOR, RoboCasa nur für Fehlendes. Push an Lenny 2026-12-11 → **Review: ohne Antwort von Lenny entschieden** (THOR) | entschieden | P4 |
-| Q4 | P4-Arena: `Competition_Arena_AtHome.usdc` (und `generated/`) liegen nicht auf dieser Maschine; `Arena_AtHome.yaml` hat nur Möbel-Grundrisse und die Außenbox, **keine Innenwände** (auch heute in `sim2d` nicht). Bitte USD nach `pkg_sim/assets/arena/` legen? Sonst Wände aus Türen/Möbeln schätzen und in die YAML schreiben (als Annahme markiert). Push an Lenny 2026-12-11 | offen | P4 |
-| Q5 | P1-Gate: Sensoren + Bilder grün (2 Seeds), Tour 2/3 – Küche nur durch 0,9-m-Engstelle zwischen Esstisch und Theke, Georg 0,70 m breit (Arme) → Nav2 hängt. Empfehlung: P1 mergen, Küche als offener Punkt, Nav2-Tuning (Planer meidet Engstellen, Arm-Fahrhaltung 0,60 m) separat. Push an Lenny 2026-12-11 07:35 | offen | P1 |
+| Q4 | P4-Arena: `Competition_Arena_AtHome.usdc` (und `generated/`) liegen nicht auf dieser Maschine; `Arena_AtHome.yaml` hat nur Möbel-Grundrisse und die Außenbox, **keine Innenwände** (auch heute in `sim2d` nicht). Bitte USD nach `pkg_sim/assets/arena/` legen? Sonst Wände aus Türen/Möbeln schätzen und in die YAML schreiben (als Annahme markiert). Push an Lenny 2026-12-11 06:11 → **Review: ohne Antwort von Lenny entschieden** (Wände schätzen, nur wo Möbel und Türpfosten sie klar zeigen; `assets/README.md`: Wände 1,25 m hoch, drei Türen) | entschieden | P4 |
+| Q5 | P1-Gate: Sensoren + Bilder grün (2 Seeds), Tour 2/3 – Küche nur durch 0,9-m-Engstelle zwischen Esstisch und Theke, Georg 0,70 m breit (Arme) → Nav2 hängt. Empfehlung: P1 mergen, Küche als offener Punkt, Nav2-Tuning (Planer meidet Engstellen, Arm-Fahrhaltung 0,60 m) separat. Push an Lenny 2026-12-11 07:35 → **Review: ohne Antwort von Lenny entschieden** (P1 gemergt, Küche offen, Nav2-Tuning separat) | entschieden | P1 |
 | O7 | Bad in `val_10` gestrichen: Tür 0,85 m < 0,90 m (Georg 0,70 m + 0,10 m je Seite, `DOOR_RADIUS_M` 0,45) | entschieden | P1 |
 | O8 | MolmoSpaces-Welten: alles unter 1 m blockiert (wie Arena; Tischplatten treffen Körper/Arme, nicht den Lidar); Grundrisse, die in einem größeren liegen, fallen weg (Tasse auf Tisch) → 519 statt 1426 Polygone | entschieden | P1 |
 | O9 | Seeds ändern Farben/Licht/Objektlage nur mild (Bilder s1/s2 ähnlich) – stärkere Randomisierung bei Bedarf in P2 | Befund | P1 |
 | O10 | Alter Container `recorder` (2026-12-10 23:29, nie gestartet, Image nav2) blockierte den Namen → stehen gelassen, Gates nutzen `p1_/p2_/p3_recorder` | entschieden | P1 |
 | O11 | Gates nie parallel zu Docker-Builds: CPU-Last ließ die Sim-Uhr springen, Nav2-Acks liefen ab (`p1_molmo_4`) | Befund | alle |
+| Q6 | P2-Gate: Kamera → YOLO → Tiefe → `map` → Costmap läuft (Tasse 3,5 cm neben der Wahrheit), aber Recall nur 0,14 auf THOR-Renders (Modell = ~925 echte Fotos) → Gate-Skript rot (Grenze 0,5). Empfehlung: P2 mergen, Nachtrainieren mit Sim-Bildern (Labels aus der Sim-Wahrheit) als eigener Schritt. Push an Lenny 2026-12-11 09:33 → **Review: ohne Antwort von Lenny entschieden** (P2 gemergt, Nachtrainieren als eigener Schritt; bis dahin `GEORG_PERCEPTION=world` Standard) | entschieden | P2 |
+| O12 | Worktrees der Phasen haben keine Assets (nicht in git) → Kamera renderte nur Polygone (`p2_camera_perception_4`). `pkg_sim/assets/molmo` in jedem Worktree als Symlink; Gates P1/P2/P4 brechen ab, wenn die Kamera-Szene fehlt | entschieden | alle |
+| O13 | Images driften zwischen Phasen-Ständen (`sim` war vom P1-Stand, `nav2` älter als `ListObjects`) → vor jedem Gate die Images aus dem Phasen-Stand bauen; Gate-Skripte prüfen die Quelle der Daten | Befund | alle |
+| O14 | P3-Gate maß die Handfläche direkt nach „angekommen“ (0,02 rad je Motor) → Arm noch in Bewegung, Fehler bis 51 mm (`p3_arm_2`). Prüfung wartet jetzt auf 5 `joint_states` ohne Bewegung; Grenzen (10 mm, 0,05 rad) unverändert | entschieden | P3 |
+| O15 | `arm/check_reach` braucht bei TOO_FAR, BEHIND_BODY und NO_SOLUTION ~0,5 s (IK mit Neustarts, bevor der Grund feststeht), sonst 3–49 ms → unter der 1-s-Grenze für Services, für viele Abfragen (Greifplanung) aber langsam | Befund | P3 |
 | O2 | Habitat 3 (Personen-Avatare) als Idee für I22 in P4 merken; HSSD/SMPL-X-Lizenzen nicht-kommerziell (ungeprüft) | offen | P4 |
 
 ## P0 Bestandsaufnahme und Recherche
@@ -133,3 +139,145 @@ molmospaces `8ac5710`, reachability_map `690f93a`, curobo `8cc4de4`.
 - `git revert -m 1 <Merge-Commit>` (Tag `sva-p1`).
 
 **Offene Punkte:** Q5, O3, O4, O7–O11.
+
+## P2 YOLO in der Sim und am Roboter (I2, I3, I23, I27)
+
+**Was**
+- Neues Paket `pkg_camera_perception`: unser YOLOv8n (26 Klassen, aus `pkg_object_detection/Modell/best.pt`
+  beim Image-Bau nach ONNX) über **yolo_ros** (`mgonzs13/yolo_ros`, Q2) auf der Brust-RGB-D; 3D-Position aus der
+  Tiefe. Adapter bedient dieselben Schnittstellen wie `sim_perception` (`perception/detections`,
+  `perception/detect`, `perception/locate_object`).
+- Umschalter `GEORG_PERCEPTION=world|camera` (Standard `world` = Sim-Wissen); `camera` schaltet `sim_perception` ab
+  und startet den Container `camera_perception`.
+- Objektgedächtnis veröffentlicht `perception/objects_cloud`; Nav2 trägt die Objekte als `objects_layer` in die
+  globale Costmap ein.
+
+**Warum**
+- Plan P2: echte Erkennung statt Sim-Wissen, gleiche Schnittstelle nach oben; Bericht zu I27/I23.
+
+**Beweis**
+- `packages/pkg_camera_perception/check_camera_perception.bash results/2026-12-11/p2_camera_perception_5`
+  (Haus `Molmo_val_10_s1`, Küche, 2 Wegpunkte, beide SUCCEEDED):
+  - Quelle von `perception/detections` nur `camera_perception` (kein Sim-Wissen).
+  - Gefunden 1 von 7 Objekten unserer Klassen (Tasse, **3,5 cm** neben der Wahrheit), 7 Fehltreffer
+    → **Recall 0,14** < Prüfgrenze 0,5 → Gate-Skript rot (Q6).
+  - Bilder `p2_boxes_w1.jpg` (Box „cup 0.86“), `p2_boxes_w2.jpg`, Costmap `p2_costmap.png`
+    (grün wahr, rot gefunden), MCAP `p2_camera_perception.mcap`.
+- Unit-Tests `pytest camera_perception` im Image: 7 grün.
+- Läufe `_1` bis `_4` zeigen die gefundenen Fehler: Adapter-Absturz (`with rclpy.init()` gibt es in Jazzy nicht),
+  Prüfung im falschen Image, **`_3` falsch grün** (sim-Image ohne Umschalter → Sim-Wissen; Republisher
+  „reliable“ gegen „best effort“ → YOLO ohne Bild), `_4` ohne Assets im Worktree (Kamera rendert Polygone).
+  Das Gate prüft jetzt alle drei Fälle.
+
+**Warum der Recall niedrig ist (Bericht statt Herumprobieren)**
+- Ursache: das Modell kennt ~925 eigene Fotos echter Objekte; THOR-Renders (Seife, Schwamm, Messer, Löffel
+  klein und glatt) sehen anders aus. Die Kette Kamera → YOLO → Tiefe → `map` → Costmap stimmt (3,5 cm).
+- Optionen: Schwelle 0,5 → 0,25 (mehr Fehltreffer) · Nachtrainieren mit Sim-Bildern, Labels automatisch aus der
+  Sim-Wahrheit (Objekt-Boxen + Kameraprojektion) und Seeds als Domain Randomization · größeres Modell (v8s) ·
+  am Roboter nur echte Bilder messen.
+- Empfehlung: Sim-Datensatz aus den MolmoSpaces-Häusern erzeugen und gemischt mit den Fotos nachtrainieren
+  (eigener Schritt); bis dahin bleibt `world` der Standard für Aufgaben-Tests.
+
+**Bericht: eigene Modelle am echten Roboter (I27, I23)**
+- Heute (Kopf, OAK-D Lite): pib-backend `ros-camera` baut das Netz auf der Kamera. *Welche* Modelle
+  es gibt, steht in `manifest.yaml`; *wie* ein Modell gebaut und beschriftet wird, steht im Code
+  (`oak_d_lite/task_archives.py`, nur `yolov6n_coco_640x640`). Darum geht ein Datei-Tausch nicht
+  (26 statt 80 Klassen, andere Ausgänge, Superblob) und unser Modell kommt nur über den Image-Aufsatz
+  `install_into_pib_backend.sh`. `docker compose pull` oder `setup-pib.sh --models` ersetzen Image
+  bzw. Manifest → Modell weg.
+- „Warum nicht einfach pinnen?" – Geht und ist richtig: festes Image-Tag/Digest statt `:develop`
+  verhindert, dass ein unbeabsichtigtes `pull` das Modell löscht. Bleibt aber: jedes gewollte Update
+  braucht wieder das Skript; der Aufsatz hängt an Interna (`_ARCHIVE_BUILDERS`, `_MODEL_LABELS`), die
+  sich ändern können (das Dockerfile prüft das und bricht laut ab); `setup-pib.sh --models`
+  überschreibt das Manifest trotz Pin; der Pin ist eine Änderung im Roboter-Setup des pib-backends.
+- Wege: (A) Pin + Skript – klein, hält bis zum nächsten Update · (B) eigenes Kamera-Image (Fork) –
+  hält, driftet von pib weg · (C) PR ans pib-backend: generischer Archiv-Bauer liest Klassen aus der
+  `config.json` des NN-Archivs → nur noch Manifest-Eintrag · (D) YOLO auf dem Jetson statt auf der
+  Kamera – derselbe Knoten wie in der Sim (`pkg_camera_perception`, yolo_ros mit TensorRT), Kamera
+  liefert nur Bild und Tiefe, keine pib-Abhängigkeit.
+- Brust-RGB-D (I23): Modell offen (O3). Kandidaten mit Jazzy-Treiber und auf Farbe ausgerichteter
+  Tiefe: RealSense D435i/D455 (`realsense-ros`), Orbbec Gemini 330 (`OrbbecSDK_ROS2`), OAK-D Pro
+  (`depthai-ros`). Treiber-Topics wie in der Sim (`chest_camera/color/image_raw`,
+  `…/depth/image_raw`, `…/color/camera_info`) → `pkg_camera_perception` unverändert,
+  `republish_compressed:=false`. Erkennung auf dem Jetson. Tiefe → Position: yolo_ros nimmt die
+  Tiefe in der Box (Hintergrund verworfen), projiziert mit `camera_info` und transformiert per TF
+  nach `map`; Montage als `chest_camera_link` ins URDF (`georg_description`).
+- Empfehlung: D für die Brustkamera (läuft ohnehin am Jetson), C als PR für die Kopf-OAK, bis dahin
+  A. Vorbereitet: `pkg_camera_perception` (Sim = Roboter), Umschalter `GEORG_PERCEPTION`.
+
+**Lenny prüft**
+- `p2_boxes_w1.jpg`, `p2_costmap.png`, JSON `p2_camera_perception.json` in `results/2026-12-11/p2_camera_perception_5/`.
+
+**Am Roboter testen**
+- Nichts ausgeführt. Vorbereitet: `GEORG_PERCEPTION=camera` mit echtem Brustkamera-Treiber,
+  `republish_compressed:=false`; Montage-TF `chest_camera_link` messen (O3).
+
+**Berührt Bestehendes**
+- `pkg_nav2/config/parameters/nav2_params.yaml` (`objects_layer`), `pkg_perception` (`objects_cloud`),
+  `pkg_sim` (Startargument `perception`, Compose), `projectctl.bash` (Profil `camera`), `compose.yaml`, `.env.example`.
+
+**Für Owner**
+- pkg_nav2: nur eine neue Schicht in der globalen Costmap. pkg_perception: neuer Ausgang `perception/objects_cloud`.
+
+**Rückgängig**
+- `git revert -m 1 <Merge-Commit>` (Tag `sva-p2`).
+
+**Offene Punkte:** Q6, O12.
+
+## P3 Arm: Kinematik und Reichweite (I10)
+
+**Was**
+- Neues Paket `pkg_arm` (Knoten `arm`): Service `arm/check_reach` (erreichbar? sonst Grund TOO_FAR,
+  JOINT_LIMIT, BEHIND_BODY, NO_SOLUTION, NO_TRANSFORM) und Action `arm/move_to_pose` (Handfläche an eine
+  Pose, Ziel in beliebigem TF-Frame, Orientierung optional). Motorziele gehen an `apply_joint_trajectory`
+  (Sim: Fake-Motoren von `pkg_pib_model`), Ankunft über `joint_states`; beim Beenden hält der Arm.
+- IK: **pib-sdk 0.9.1** (gepinnt, dieselbe IK wie das pib-backend, P0), Gelenkgrenzen auf die Motorgrenzen
+  aus `pib_limits.yaml` eingeengt → 92 statt 40 von 100 zufälligen erreichbaren Zielen je Arm gefunden.
+  Linker Arm mit `sdkSign` (O6).
+- Reichweitenkarte je Arm: **DLR-MO/reachability_map** (`690f93a`, MoveIt 2) mit kleiner MoveIt-Config
+  (SRDF + kinematics.yaml), `reach_map.launch.py`, Marker `arm/reach_map_<side>`, PCD-Export.
+- Schnittstellen in `pkg_interfaces/georg_arm_msgs`: `Reach.msg`, `CheckReach.srv`, `MoveArm.action`.
+
+**Warum**
+- Plan P3 (I10): „Arm zu einer Pose“ als Action, „erreichbar?“ mit Grund, Reichweite sichtbar.
+
+**Beweis**
+- `packages/pkg_arm/check_arm.bash results/2026-12-11/p3_arm_3` → `p3_arm.json` **ok true**, 11/11:
+  - 6 erreichbare Ziele (beide Arme, vorn/seitlich, eins mit Orientierung, eins im Frame `pib_waist_link`):
+    Handfläche aus TF **< 0,1 mm** am Ziel, Winkel 0,000 rad (Grenzen 10 mm / 0,05 rad).
+  - 5 unerreichbare mit dem erwarteten Grund (Service und Action gleich), kein Motor bewegt (0,0 rad).
+  - `check_reach` 3–49 ms, bei TOO_FAR, BEHIND_BODY und NO_SOLUTION ~0,5 s (O15).
+- Bilder `p3_arm_poses.png` (Armketten aus TF + Ziel), `p3_reach_map.png` (Karte oben/vorn je Arm mit
+  den Zielen), PCD `reach_map_{right,left}.pcd`, MCAP `p3_arm.mcap` (TF, Motoren, Action-Status, Karten).
+- Unit-Tests `pytest arm` im arm-Image: 9 grün.
+- Läufe `p3_arm` (Knoten-Absturz: `reach_map`-Block ohne `ros__parameters` brach `--params-file`,
+  `with rclpy.init()` gibt es in Jazzy nicht) und `p3_arm_2` (gemessen vor Stillstand, O14) zeigen die
+  gefundenen Fehler.
+
+**Lenny prüft**
+- `p3_arm_poses.png` (Armhaltungen plausibel?), `p3_reach_map.png` (Arbeitsraum vor pib: y bis −0,4 m,
+  z −0,15 … −0,75 m unter `root`) in `results/2026-12-11/p3_arm_3/`; MCAP in Lichtblick (Marker der Karte).
+
+**Am Roboter testen**
+- Nichts ausgeführt. Motorziele müssten über `pkg_pib_bridge` (Domain 0, Allowlist) laufen; vorher die
+  Vorzeichen `upper_arm_left_rotation`/`lower_arm_left_rotation` (O6) am echten Arm prüfen, erst kleine
+  Ziele vor dem Körper.
+
+**Berührt Bestehendes**
+- `pkg_interfaces`: neues Unterpaket `georg_arm_msgs`, README-Zeile → Basis-Image `georg-ros:jazzy` neu bauen.
+- `compose.yaml`: Include `pkg_arm`.
+
+**Für Owner**
+- pkg_pib_model: `arm` liest `pib_limits.yaml` (gemountet) und nutzt die Fake-Motoren und
+  `apply_joint_trajectory`; nichts daran geändert.
+
+**Rückgängig**
+- `git revert -m 1 <Merge-Commit>` (Tag `sva-p3`), danach Basis-Image neu bauen.
+
+**Offene Punkte (P3)**
+- ~8 % erreichbarer Ziele bleiben JOINT_LIMIT (lokaler Löser); ein Löser mit Grenzen als Nebenbedingung
+  (QP, TRAC-IK) würde das schließen.
+- Kein Kollisionscheck: pib-3d-URDF ohne Kollisionsgeometrie; Bewegung = direkte Gelenkinterpolation.
+- reachability_map-Patch (Frame `link1` → Planungsframe) als Upstream-PR möglich.
+- Durchlaufende Gelenke im URDF bekommen für die Karte die Motorgrenzen.
+- O6, O14, O15.
