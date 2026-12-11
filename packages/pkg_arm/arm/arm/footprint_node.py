@@ -39,7 +39,15 @@ class ArmFootprint(Node):
 
     def on_timer(self) -> None:
         """Measure the arms and publish the footprint (the costmaps take only new messages)."""
-        corners = footprint(self._arm_points(), self.body, self.margin_m)
+        points = self._arm_points()
+        if not points:
+            # without the arm frames the base alone would look narrower than Georg: keep the old one
+            self.get_logger().warn(
+                f"no TF for the frames below {self.arm_root}: footprint unchanged",
+                throttle_duration_sec=10.0,
+            )
+            return
+        corners = footprint(points, self.body, self.margin_m)
         polygon = Polygon(points=[Point32(x=float(x), y=float(y)) for x, y in corners])
         for publisher in self.publishers_:
             publisher.publish(polygon)
@@ -50,6 +58,7 @@ class ArmFootprint(Node):
             self.get_logger().info(f"footprint {length_m:.2f} m long, {width_m:.2f} m wide")
 
     def _arm_points(self) -> list[tuple[float, float]]:
+        """x, y of every frame below the arm root; empty if any of them is missing in TF."""
         tree = yaml.safe_load(self.tf_buffer.all_frames_as_yaml()) or {}
         parents = {frame: entry["parent"] for frame, entry in tree.items()}
         points = []
@@ -57,7 +66,7 @@ class ArmFootprint(Node):
             try:
                 t = self.tf_buffer.lookup_transform(self.base_frame, frame, Time()).transform
             except TransformException:
-                continue  # frame not yet in the buffer; the next tick has it
+                return []  # one missing arm frame could be the widest one
             points.append((t.translation.x, t.translation.y))
         return points
 
