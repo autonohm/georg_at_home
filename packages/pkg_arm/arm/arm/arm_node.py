@@ -16,7 +16,8 @@ from geometry_msgs.msg import PoseStamped
 from georg_arm_msgs.action import MoveArm
 from georg_arm_msgs.msg import Reach
 from georg_arm_msgs.srv import CheckReach
-from pib_sdk.kinematics import ArmKinematics
+from pib_sdk.kinematics import ChainKinematics
+from pib_sdk.robot_model import get_arm_model
 from rclpy.action import ActionServer
 from rclpy.action.server import ServerGoalHandle
 from rclpy.node import Node
@@ -28,7 +29,7 @@ from tf2_geometry_msgs import do_transform_pose
 from tf2_ros import Buffer, TransformException, TransformListener
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
-from arm.core import Code, Motors, ik_target_mm, solve
+from arm.core import Motors, bounded_arm, ik_target_mm, solve
 
 NODE_NAME = "arm"
 CENTIDEG_PER_RAD = 18000.0 / math.pi  # joint_states of pib-backend are in centidegrees
@@ -149,16 +150,15 @@ class ArmNode(Node):
         return max(abs(self.motor_rad.get(n, math.inf) - v) for n, v in targets.items())
 
 
-def _arm(side: str, flipped: set[str], limits: dict) -> tuple[ArmKinematics, Motors]:
-    kinematics = ArmKinematics(side)
-    names = tuple(kinematics.motor_names)
+def _arm(side: str, flipped: set[str], limits: dict) -> tuple[ChainKinematics, Motors]:
+    names = tuple(get_arm_model(side).motor_names)
     default = (limits["default_min"], limits["default_max"])
     motors = Motors(
         names=names,
         limits=tuple(tuple(limits.get("motors", {}).get(n, default)) for n in names),
         signs=tuple(-1.0 if n in flipped else 1.0 for n in names),
     )
-    return kinematics, motors
+    return bounded_arm(side, motors), motors
 
 
 def _trajectory(targets: dict[str, float]) -> ApplyJointTrajectory.Request:

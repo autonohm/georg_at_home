@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 from pib_sdk.kinematics import InverseKinematicsBehindBodyError, InverseKinematicsWorkspaceError
 
-from arm.core import Code, Motors, ik_target_mm, solve
+from arm.core import Code, Motors, bounded_arm, ik_target_mm, solve
 
 
 def _fake_arm(answers):
@@ -58,3 +58,18 @@ def test_solver_errors_become_reasons(error, code):
 def test_ik_target_shifts_into_the_model_frame_in_millimetres():
     assert ik_target_mm((0.3, -0.2, 0.1), (0.0, 0.0, 0.7731)) == pytest.approx((300, -200, 873.1))
     assert math.isclose(ik_target_mm((0, 0, 0), (0, 0, 0))[2], 0.0)
+
+
+def test_bounded_arm_solves_inside_the_motor_limits_with_signs():
+    # motor = -joint for the second motor: its motor range -0.5..1.0 is joint range -1.0..0.5
+    limits = ((-1.5, 1.5), (-0.5, 1.0), (-1.5, 1.5), (-1.1, 1.1), (-1.5, 1.5), (-1.5, 1.5))
+    motors = Motors(names=("m",) * 6, limits=limits, signs=(1.0, -1.0, 1.0, 1.0, 1.0, 1.0))
+    arm = bounded_arm("right", motors)
+    lower, upper = arm.joint_limits_rad
+    assert lower[1] == pytest.approx(-1.0) and upper[1] == pytest.approx(0.5)
+    assert lower[5] == pytest.approx(-1.5) and upper[5] == pytest.approx(1.5)
+    palm = arm.forward([0.3, -0.4, -0.4, 0.6, 0.2, 1.2]).translation
+    solution = solve(arm, (tuple(palm), None), motors, [])
+    assert solution.code == Code.REACHABLE
+    joints = [s * q for s, q in zip(motors.signs, solution.motor_positions)]
+    assert arm.forward(joints).translation == pytest.approx(palm, abs=1.0)  # mm
