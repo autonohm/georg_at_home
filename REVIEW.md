@@ -5,11 +5,12 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 
 ## Übergabe
 
-- Agent: Claude Code · Zeit: 2026-12-11 09:05 · Branch: `sim_vision_arm` (P1 gemergt, Tag `sva-p1`)
-- Phase und Schritt: P1 fertig (Q5 ohne Antwort entschieden); P4-Arena-Builder in Arbeit auf `sva/p4-arena`
-- Fertig: Images `perception` (P2) und `arm` (P3, mit reachability_map-Patch) gebaut
-- Nächster Schritt: P2-Gate auf `sva/p2-yolo` (nach Merge von `sim_vision_arm`), dann P3-Gate;
-  dazwischen P4: rote Möbel-Oberseiten im Render, Innenwände (Q4) in `Arena_AtHome.yaml`
+- Agent: Claude Code · Zeit: 2026-12-11 09:50 · Branch: `sim_vision_arm` (P1, P3 gemergt, Tags `sva-p1`, `sva-p3`)
+- Phase und Schritt: P3 fertig (Gate `p3_arm_3` grün); P2 wartet auf Q6 (bis 10:03, sonst Empfehlung);
+  P4-Arena-Builder committet auf `sva/p4-arena` (4dc0fa2), Szene noch neu zu bauen
+- Fertig: P2-Gate gelaufen (`p2_camera_perception_5`, Recall 0,14 → Q6), P3 gemergt
+- Nächster Schritt: Q6 entscheiden und P2 mergen; Basis-Image `georg-ros:jazzy` mit `georg_arm_msgs` neu
+  bauen; P4: Arena bauen, Bilder prüfen, `check_arena.bash`, Analysen + Code-Bericht in REVIEW
 - Annahmen: Brustkamera-Montage geschätzt (base_link +1,15 m, 29° nach unten), siehe O3
 
 ## Offene Punkte
