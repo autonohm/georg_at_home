@@ -5,17 +5,12 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 
 ## Übergabe
 
-- Agent: Claude Code · Zeit: 2026-12-11 15:24 · Branch: `sim_vision_arm` (P1–P5 gemergt, Tags `sva-p1`…`sva-p5`)
-- **Gestoppt von Lenny (16:45): keine weiteren Schritte ohne neuen Auftrag.**
-- Phase und Schritt: **Plan P1–P4 fertig, P5 Arm-Fahrhaltung (Q8) fertig**. Gates: P1 `p1_molmo_5` (Tour
-  2/3, Q5), P2 `p2_camera_perception_5` (Recall 0,14, Q6), P3 `p3_arm_3` (11/11), P4 `p4_arena_4` (Tour
-  10/12, O17), P5 `p5_drive_pose_3` (Footprint 1,39 → 0,59 m; Arena 10/11, Haus 2/3 – Bett/Küche an
-  Nav2-Engstellen, Q9)
-- Nächster Schritt (Lenny): REVIEW lesen, Entscheidungen „ohne Antwort“ (Q2–Q9) bestätigen oder kippen;
-  vor dem Merge nach `main` `PLAN.md`/`REVIEW.md` in eigenem Commit löschen; Images aller Pakete aus
-  `sim_vision_arm` neu bauen (O13). Folgeschritte: Nav2-Engstellen-Tuning (Q9, Owner pkg_nav2), YOLO mit
-  Sim-Bildern nachtrainieren (Q6), `fahren` am echten pib prüfen (O22), Nav2-Start nach SLAM (O16),
-  Personen, Greifen
+- Agent: Claude Code · Zeit: 2026-12-11 17:41 · Branch: `sim_vision_arm` (P1–P5 gemergt, Tags `sva-p1`…`sva-p5`)
+- Stopp von 16:45 durch Lennys neuen Auftrag 17:35 aufgehoben („nächster Schritt laut Übergabe“)
+- Phase und Schritt: **Merge-Vorbereitung** – (1) Karten-YAML kompakt (O23, 26 000 von 32 000 Zeilen),
+  (2) Images aller Pakete aus `sim_vision_arm` neu bauen (O13), (3) Unit-Tests + Sim-Rauchtest damit
+- Fertig: Gates P1–P5 wie zuvor (`p1_molmo_5`, `p2_…_5`, `p3_arm_3`, `p4_arena_4`, `p5_drive_pose_3`)
+- Nächster Schritt: O23 umsetzen; P6 (YOLO nachtrainieren) nur nach Lennys OK (Q11)
 - Annahmen: Brustkamera-Montage geschätzt (O3); Pose `fahren` nur am Modell (O22)
 
 ## Offene Punkte
@@ -52,6 +47,8 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 | O21 | P5 klein entschieden: Footprint aus TF-Frame-Ursprüngen + 0,04 m (pib-Meshes `.glb` nicht ladbar), Basis x ±0,30 / y ±0,20; Knoten aus per Standard (`GEORG_ARM_FOOTPRINT`), weil die Fake-Motoren bei 0 starten und niemand `fahren` sendet (Task-Manager unberührt); `fahren` mit Händen 0,20 m vor der Brust behalten – kürzere Varianten (0,56 × 0,60 m, Hände 0,17 m vor, z 1,30 m) nutzen Motoren bis 1,562 rad und bringen die Finger bis 5 cm vor die Hüftachse, Brust-Kollision ohne Meshes nicht prüfbar | entschieden | P5 |
 | O22 | Pose `fahren` nur am Modell: am echten pib langsam prüfen (Hände/Brust, Motorgrenzen), Breite nachmessen; Hände vor der Brust verdecken vermutlich die Brustkamera (Montage O3) | offen | P5 |
 | Q10 | P5 fertig; weitere Schritte liegen außerhalb des Plans. Empfehlung: **P6 YOLO mit Sim-Bildern nachtrainieren** (Q6; Labels aus der Sim-Wahrheit, nur `pkg_camera_perception`), Nav2-Engstellen bleiben beim Owner (Q9). Push an Lenny 2026-12-11 15:55 → **Lenny 16:45: Arbeiten abbrechen** – kein P6 | gestoppt | P6 |
+| Q11 | Neuer Auftrag 17:35 nach Stopp 16:45 („kein P6“). Frage im Chat 17:40 (Push nicht zugestellt, Terminal aktiv): P6 YOLO nachtrainieren jetzt starten? Empfehlung: erst Merge-Vorbereitung (O23, O13), P6 nur mit ausdrücklichem OK | offen | P6 |
+| O23 | Lenny 17:20: „Wie kommen wir auf 22 000 neue Zeilen?“ → 26 262 der 32 265 Zeilen sind erzeugte Karten-YAML (`Molmo_val_10_s1/_s2`, `Arena_AtHome_thor`), eine Koordinate pro Zeile. Klein entschieden: Punkte als `[x, y]` in einer Zeile (`default_flow_style=None` in beiden Erzeugern), Karten umschreiben, Inhalt per `yaml.safe_load` gleich geprüft | in Arbeit | Merge |
 | O2 | Habitat 3 (Personen-Avatare) als Idee für I22 in P4 merken; HSSD/SMPL-X-Lizenzen nicht-kommerziell (ungeprüft) | offen | P4 |
 
 ## P0 Bestandsaufnahme und Recherche
