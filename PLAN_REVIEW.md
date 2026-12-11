@@ -9,6 +9,17 @@
 3. Änderungen erst als Diff zeigen, nach OK ein Commit pro Thema.
 4. Am Ende: neuer Plan für den Wochenend-Lauf.
 
+**Ab P2 (Lenny, 11.12.): nicht mehr jeden Commit, sondern nach Priorität.** Doku-Commits überspringen.
+Fremde Pakete: Taskmanager, `pkg_examples`, `pkg_slam`, `pkg_nav2` sind ok.
+
+1. Fremde Pakete prüfen: `pkg_face_ui`, `pkg_urdf`, `pkg_drive`
+2. Sicherheit: 053 `5b6578f`, 064 `879452b`, 122 `db2568c`
+3. Verdächtiger Fix: 046 `e1bee2e`
+4. Sim: 031 `7eb6cac`
+5. Auswertung: 160 `e9542f9`, 161 `b3d25f4`
+6. RAI: 125 `5627f6c`, 128 `6241963`, 129 `27b125b`
+7. Später: Wahrnehmung (138, 141), Exploration `c798e37`
+
 ## Beschlossener Folgeplan
 
 Hier sammeln wir beschlossene Änderungen in der Form **Commit → Änderung → Abnahme**.
@@ -27,6 +38,13 @@ Hier sammeln wir beschlossene Änderungen in der Form **Commit → Änderung →
   vom Plan) → per Push fragen, unabhängig weiterarbeiten, max. ~30 min warten.
   - Abnahme: PLAN.md und Startauftrag von `georg-relay` sagen dasselbe (zweiter Chat).
   - Später, keine Priorität: AGENTS.md §14 Punkt 3 schärfen oder streichen.
+
+- **027/028 (`pkg_pib_model`, `pkg_sim`, Burr-Übernahmen) → auf die Vorlage bringen** (Lenny, 11.12.).
+  Pylint 10/10, aber AGENTS.md §5 nur teilweise: Kopf ohne 3–5 Stichpunkte, Logik in `__init__`,
+  Callbacks `_on_…` statt `on_<event>`, Node-Name ohne `NODE_NAME`, Standardwerte im Code. Beispiel:
+  `pkg_pib_model/.../fake_motors_node.py`.
+  - Dazu pre-commit-Prüfung für Kopf-Stichpunkte und `on_`-Namen, damit es künftig auffällt.
+  - Abnahme: Prüfung grün über alle Pakete; Gates unverändert grün.
 
 ## Commit-Liste
 
@@ -65,9 +83,9 @@ Hier sammeln wir beschlossene Änderungen in der Form **Commit → Änderung →
 - [x] 025 `321102e` feat(interfaces): import pib pose action for simulated motors → behalten
 - [x] 026 `7faac9c` docs(rai): record simulated motor interface dependency → behalten
 - [x] 027 `7f53a1d` wip(pib_model): preserve adapted Burr model and simulated motors → behalten (Kommentar „ungeprüft“ in `pib_poses.yaml` prüfen: Posen laut Lenny aus erprobtem Code)
-- [ ] 028 `97aeeaa` feat(sim): port Burr world geometry and MuJoCo scene tests
-- [ ] 029 `df69b7a` feat(sim): port planar dynamics and command timeout to ROS-free core
-- [ ] 030 `72e1131` feat(sim): port MuJoCo dynamics and lidar backend
+- [x] 028 `97aeeaa` feat(sim): port Burr world geometry and MuJoCo scene tests → behalten (Vorlage: Folgeplan)
+- [x] 029 `df69b7a` feat(sim): port planar dynamics and command timeout to ROS-free core → behalten
+- [x] 030 `72e1131` feat(sim): port MuJoCo dynamics and lidar backend → behalten
 - [ ] 031 `7eb6cac` feat(sim): connect simulated drive, lidars and head camera to ROS
 - [ ] 032 `1af1df9` fix(sim): take the world file only from parameters, not from GEORG_MAP_DIR
 - [ ] 033 `27c7d74` feat(projectctl): start the stack with profiles mock, sim and real
