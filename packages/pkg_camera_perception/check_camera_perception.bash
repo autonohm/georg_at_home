@@ -16,7 +16,7 @@ domain=${GEORG_SIM_DOMAIN_ID:-30}
 export GEORG_MAP=$world.yaml GEORG_CHEST_CAMERA=true GEORG_PERCEPTION=camera
 
 stop_all() {
-    docker stop recorder >/dev/null 2>&1 || true
+    docker stop p2_recorder >/dev/null 2>&1 || true
     for container in sim slam nav2 perception camera_perception; do
         docker logs "$container" >"$output_dir/$container.log" 2>&1 || true
     done
@@ -25,7 +25,7 @@ stop_all() {
 trap stop_all EXIT
 
 "$repo/projectctl.bash" up sim
-docker run -d --name recorder --rm --init --stop-signal SIGINT --stop-timeout 10 \
+docker run -d --name p2_recorder --rm --init --stop-signal SIGINT --stop-timeout 10 \
     --network pib-network -e "ROS_DOMAIN_ID=$domain" -v "$output_dir:/proof" nav2 \
     ros2 bag record -s mcap -o /proof/bag --topics /tf /tf_static /odom /sim/ground_truth \
     /cmd_vel /map /plan /merged_scan /global_costmap/costmap /chest_camera/color/image_raw/compressed \
