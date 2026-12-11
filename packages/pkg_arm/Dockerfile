@@ -19,14 +19,18 @@ RUN source /ws/install/setup.bash && apt-get update \
     && python3 -m pip install --no-cache-dir --break-system-packages --no-deps \
        "pib-sdk @ git+https://github.com/pib-rocks/pib-sdk@${PIB_SDK_COMMIT}"
 
-# DLR-MO/reachability_map (MIT, MoveIt 2): voxel map of what a palm can reach. Its markers name
-# the frame "link1" (marked "todo hack" upstream); patched to the planning frame (root).
+# DLR-MO/reachability_map (MIT, MoveIt 2): voxel map of what a palm can reach. Two patches:
+# its markers name the frame "link1" (marked "todo hack" upstream) -> planning frame (root);
+# its argument parser rejects the ROS arguments of a launch file -> they are removed first.
 ARG REACHABILITY_MAP_COMMIT=690f93a5a0876b90c6b31805853a51a0c4b983d8
+ARG REACHABILITY_MAP_SRC=/ws/reachability_map_src/src/reachability_map_moveit.cpp
 RUN git clone https://github.com/DLR-MO/reachability_map.git /ws/reachability_map_src \
     && git -C /ws/reachability_map_src checkout -q "$REACHABILITY_MAP_COMMIT" \
     && sed -i 's|marker.header.frame_id = "link1";|marker.header.frame_id = planning_scene_->getPlanningFrame();|' \
-       /ws/reachability_map_src/src/reachability_map_moveit.cpp \
-    && grep -q getPlanningFrame /ws/reachability_map_src/src/reachability_map_moveit.cpp
+       "$REACHABILITY_MAP_SRC" \
+    && sed -i 's|args.parse_args(argc, argv);|args.parse_args(rclcpp::remove_ros_arguments(argc, argv));|' \
+       "$REACHABILITY_MAP_SRC" \
+    && grep -q getPlanningFrame "$REACHABILITY_MAP_SRC" && grep -q remove_ros_arguments "$REACHABILITY_MAP_SRC"
 RUN source /ws/install/setup.bash && apt-get update \
     && rosdep install --from-paths /ws/reachability_map_src --ignore-src -r -y \
     && rm -rf /var/lib/apt/lists/* \
