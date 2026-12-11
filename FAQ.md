@@ -135,6 +135,21 @@ README, I14). Pro Frage: kurze Antwort, Beleg im Repo.
   Nachtlauf erzeugt `pkg_sim/georg_sim/worlds.py` (im Repo). Die YAML ist die Quelle.
 - Beleg: Commit 020 `1b3b78c` (Import aus Burr).
 
+## Wahrnehmung
+
+**Warum pinnen wir das pib-backend nicht einfach, damit unser YOLO-Modell auf der Kamera bleibt?**
+- Die Kamera-Software des pib-backends hat YOLOv6 fest eingebaut (80 COCO-Klassennamen,
+  Ausgangsnamen, `.blob`). Unser YOLOv8n hat 26 Klassen und ein anderes Archiv → ein einfacher
+  Dateitausch wird abgelehnt oder beschriftet falsch. Deshalb baut unser Skript das Kamera-Image um.
+- Das Problem ist kein pip-Paket, sondern das Docker-Image: Das Skript gibt dem Umbau **denselben
+  Namen** wie dem Original (`…-ros-camera:develop`). Jedes `docker compose pull` holt das Original
+  zurück und überschreibt ihn; `setup-pib.sh --models` setzt zusätzlich die `manifest.yaml` zurück.
+- Pinnen hilft also, reicht allein aber nicht: Auch eine feste Version holt beim Pull das Original.
+  Sauber wäre eigener Image-Name + feste Upstream-Version + gezieltes Update mit erneutem Skript.
+  Weitere Wege (Änderung im pib-backend, YOLO auf dem Jetson) vergleicht der Bericht (ISSUES I27).
+- Beleg: `pkg_object_detection/pib_backend/README.md` („Why a plain file swap does not work"),
+  `install_into_pib_backend.sh` (`CAMERA_IMAGE`, `UPSTREAM_TAG`).
+
 ## RAI
 
 **Wie soll RAI später den Arm benutzen – ein allgemeines „Pose“-Werkzeug oder mehrere?**

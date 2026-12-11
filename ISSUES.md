@@ -29,6 +29,11 @@ Klammern.
 - I4 · → in I5 (VLM gehört zu RAI).
 - I22 · Body Pose Estimation: Körperhaltung von Personen erkennen (#44).
 - I23 · RGB-D-Kamera in der Brust schon jetzt einplanen (Tiefe für Objektpositionen und Greifen).
+  Am echten Roboter ein eigenes Thema wie I27: welche Kamera, welcher Treiber, wo läuft YOLO.
+- I27 · Eigene YOLO-Modelle auf der OAK-D Lite: Die Kamera-Software des pib-backends hat YOLOv6
+  (80 COCO-Klassen) fest eingebaut; unser Modell kommt nur über `install_into_pib_backend.sh`
+  hinein und ist nach jedem pib-backend-Update weg. Frage: Warum nicht einfach die Version pinnen
+  und gezielt updaten? Bericht mit Optionen und Empfehlung.
 
 ## RAI und Taskmanager
 - I5 · RAI-Sachen nicht richtig übernommen: wir nutzen RAI, aber kaum die dafür vorgesehenen
@@ -53,8 +58,8 @@ Klammern.
   zu alt, Jetson Thor ok; prüfen.
   - Zuerst das pib-backend nach IK und Armplanung durchsuchen; nur wenn dort nichts ist, cuRobo.
   - Frage: Bietet cuRobo Planer wie STOMP oder RRT* fertig an?
-  - Erreichbarkeit: `reachability_model`-Plugin oder `ros2_reach` – lieber das erste, ggf. beide
-    einplanen. Ziel: in Lichtblick / RViz jederzeit sehen, was Georg gerade erreichen kann, und RAI
+  - Erreichbarkeit: `DLR-MO/reachability_map` oder REACH (`reach_ros2`) – lieber das erste, ggf.
+    beide einplanen. Ziel: in Lichtblick / RViz jederzeit sehen, was Georg gerade erreichen kann, und RAI
     mitteilen, ob ein Objekt schon in Greifweite ist.
 - I11 · Inverse Kinematik und RAI gemeinsam testen. Prinzip: RAI wählt nur Fähigkeiten mit klarem
   Namen (`grasp_object`, `place_object`, `hand_over`, `point_at`), die Fähigkeit macht Greifpose, IK
