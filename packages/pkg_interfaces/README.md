@@ -7,6 +7,7 @@ Owner: Lenny Kossyk
 
 | ROS package | Content | Used by |
 |---|---|---|
+| `georg_arm_msgs` | `Reach.msg`, `CheckReach.srv`, `MoveArm.action` | `pkg_arm` |
 | `georg_examples_msgs` | `Countdown.action` | `pkg_examples` |
 | `georg_gesture_msgs` | `PibGesturesInterface`, `PibFaceFollowInterface`, `PibPose` actions | `pkg_task_manager`, `pkg_pib_model` |
 | `georg_safety_msgs` | `ConfirmMotion.srv`, `MotionDecision.msg` | `pkg_safety`, `pkg_task_manager` |

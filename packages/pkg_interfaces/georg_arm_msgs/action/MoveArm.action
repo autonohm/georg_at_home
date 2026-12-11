@@ -1,0 +1,11 @@
+# Move one palm to a pose; rejects unreachable targets with the reason, moves nothing then.
+string arm                         # "left" or "right"
+geometry_msgs/PoseStamped target   # palm position; orientation only used if use_orientation
+bool use_orientation
+---
+georg_arm_msgs/Reach reach
+bool success                       # reachable, and the motors arrived within the timeout
+float64 max_motor_error_rad        # largest difference between commanded and reached motor angle
+string message
+---
+string state
