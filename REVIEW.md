@@ -5,11 +5,11 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 
 ## Übergabe
 
-- Agent: Claude Code · Zeit: 2026-12-11 04:35 · Branch: `sva/p1-sim` (von `sim_vision_arm`)
-- Phase und Schritt: P1 – Konverter + Kameras (volle MJCF, Brust-RGB-D opt-in) committet
-- Fertig: Welt `val_10` Seeds 1/2 lokal gebaut; Gate-Skripte `check_molmo.bash`/`check_cameras.py`
-  geschrieben (noch nicht committet, erst nach Lauf)
-- Nächster Schritt: `sim`-Image neu bauen (läuft), `fetch`+`build` → YAMLs committen, Gate laufen
+- Agent: Claude Code · Zeit: 2026-12-11 04:45 · Branch: `sva/p1-sim` (von `sim_vision_arm`)
+- Phase und Schritt: P1 – Welten `Molmo_val_10_s1/s2` committet (pkg_slam/maps)
+- Fertig: Assets per `fetch` (SHA-256 geprüft), Download/Entpacken in `shards.py` (200-Zeilen-Grenze)
+- Nächster Schritt: `sim`-Image neu bauen (läuft, ~30 min: neue pip-Zeile baut rosdep-Schicht neu),
+  dann Gate `packages/pkg_sim/check_molmo.bash results/2026-12-11/p1_molmo`
 - Annahmen: Brustkamera-Montage geschätzt (base_link +1,15 m, 29° nach unten), siehe O3
 
 ## Offene Punkte
@@ -20,7 +20,7 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 | O1 | P0 direkt auf `sim_vision_arm` (nur `REVIEW.md`), kein Phasen-Branch – laut Übergabe erlaubt | entschieden | P0 |
 | O3 | Brustkamera: Modell und Montage am Roboter offen → Sim nimmt generische RGB-D (86° hfov, 0,2–6 m, base_link +1,15 m, 29° nach unten) | angenommen | P1 |
 | O4 | Sim-Container rendert ohne GPU (Mesa llvmpipe): Haus 62 ms/Bild ohne Schatten → Schatten aus, Brust 5 Hz. GPU-EGL in WSL2-Docker später prüfen | entschieden | P1 |
-| O5 | P2-Kandidat gefunden: `mgonzs13/yolo_ros` (MIT, Jazzy, C++/ONNX Runtime, 3D aus Tiefe, Posen) | Recherche | P2 |
+| Q2 | P2: YOLO über `mgonzs13/yolo_ros` (MIT, Jazzy, 3D aus Tiefe, Posen) + kleiner Adapter auf `perception/detections` statt eigenem Knoten? Empfehlung: yolo_ros. Push an Lenny 2026-12-11 | gefragt | P2 |
 | O2 | Habitat 3 (Personen-Avatare) als Idee für I22 in P4 merken; HSSD/SMPL-X-Lizenzen nicht-kommerziell (ungeprüft) | offen | P4 |
 
 ## P0 Bestandsaufnahme und Recherche
