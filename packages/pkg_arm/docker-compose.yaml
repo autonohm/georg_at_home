@@ -22,6 +22,7 @@ services:
     stop_grace_period: 5s
     command: >
       ros2 launch arm arm.launch.py use_sim_time:=${GEORG_SIM_MODE:?set GEORG_SIM_MODE}
+      footprint:=${GEORG_ARM_FOOTPRINT:-false}
 
 networks:
   # shared with pib-backend: the ROS domain alone separates sim (30) from the robot (0)

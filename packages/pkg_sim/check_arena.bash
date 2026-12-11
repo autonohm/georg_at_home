@@ -31,19 +31,7 @@ stop_all() {
 }
 trap stop_all EXIT
 
-# Nav2 aborts its bringup when the map frame of SLAM comes late (O16): restart it once
-nav2_up() {
-    local since=0 line
-    for attempt in 1 2; do
-        line=$(timeout 300 bash -c "until docker logs --since $since nav2 2>&1 |
-            grep -o -m1 'Managed nodes are active\|Aborting bringup'; do sleep 2; done") || true
-        [[ $line == "Managed nodes are active" ]] && return 0
-        echo "nav2 bringup ${line:-silent} (attempt $attempt)" | tee -a "$output_dir/nav2_restarts.log"
-        since=$(date +%s)
-        docker restart nav2 >/dev/null
-    done
-    return 1
-}
+source "$repo/packages/pkg_sim/nav2_up.bash"
 
 docker run --rm -e MUJOCO_GL=egl -v "$output_dir:/proof" -v "$repo/packages/pkg_slam/maps:/maps:ro" \
     -v "$repo/packages/pkg_sim:/checks:ro" -v "$repo/packages/pkg_sim/assets/molmo:/root/molmo:ro" \
@@ -51,7 +39,7 @@ docker run --rm -e MUJOCO_GL=egl -v "$output_dir:/proof" -v "$repo/packages/pkg_
 "$repo/projectctl.bash" up sim
 status=0
 "${ros_run[@]}" sim python3 /checks/check_cameras.py /proof "$world" || status=$?
-nav2_up
+nav2_up "$output_dir/nav2_restarts.log"
 docker run -d --name p4_recorder --rm --init --stop-signal SIGINT --stop-timeout 10 \
     --network pib-network -e "ROS_DOMAIN_ID=$domain" -v "$output_dir:/proof" nav2 \
     ros2 bag record -s mcap -o /proof/bag --topics /tf /tf_static /odom /sim/ground_truth \

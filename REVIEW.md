@@ -5,15 +5,17 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 
 ## Übergabe
 
-- Agent: Claude Code · Zeit: 2026-12-11 11:00 · Branch: `sim_vision_arm` (P1–P4 gemergt, Tags `sva-p1`…`sva-p4`)
-- Phase und Schritt: **alle Phasen fertig**. Gates: P1 `p1_molmo_5` (Tour 2/3, Q5), P2
-  `p2_camera_perception_5` (Recall 0,14, Q6), P3 `p3_arm_3` (11/11 grün), P4 `p4_arena_4` (Tour 10/12, O17)
-- Fertig: Basis-Image `georg-ros:jazzy` mit `georg_arm_msgs` neu gebaut
-- Nächster Schritt (Lenny): REVIEW lesen, Entscheidungen „ohne Antwort“ (Q2–Q6) bestätigen oder kippen;
+- Agent: Claude Code · Zeit: 2026-12-11 15:24 · Branch: `sim_vision_arm` (P1–P5 gemergt, Tags `sva-p1`…`sva-p5`)
+- Phase und Schritt: **Plan P1–P4 fertig, P5 Arm-Fahrhaltung (Q8) fertig**. Gates: P1 `p1_molmo_5` (Tour
+  2/3, Q5), P2 `p2_camera_perception_5` (Recall 0,14, Q6), P3 `p3_arm_3` (11/11), P4 `p4_arena_4` (Tour
+  10/12, O17), P5 `p5_drive_pose_3` (Footprint 1,39 → 0,59 m; Arena 10/11, Haus 2/3 – Bett/Küche an
+  Nav2-Engstellen, Q9)
+- Nächster Schritt (Lenny): REVIEW lesen, Entscheidungen „ohne Antwort“ (Q2–Q9) bestätigen oder kippen;
   vor dem Merge nach `main` `PLAN.md`/`REVIEW.md` in eigenem Commit löschen; Images aller Pakete aus
-  `sim_vision_arm` neu bauen (O13). Eigene Folgeschritte: YOLO mit Sim-Bildern nachtrainieren (Q6),
-  Arm-Fahrhaltung/Nav2 für 0,69–0,9-m-Engstellen (Q5, O17), Nav2-Start nach SLAM (O16), Personen, Greifen
-- Annahmen: Brustkamera-Montage geschätzt (base_link +1,15 m, 29° nach unten), siehe O3
+  `sim_vision_arm` neu bauen (O13). Folgeschritte: Nav2-Engstellen-Tuning (Q9, Owner pkg_nav2), YOLO mit
+  Sim-Bildern nachtrainieren (Q6), `fahren` am echten pib prüfen (O22), Nav2-Start nach SLAM (O16),
+  Personen, Greifen
+- Annahmen: Brustkamera-Montage geschätzt (O3); Pose `fahren` nur am Modell (O22)
 
 ## Offene Punkte
 
@@ -43,7 +45,11 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 | O18 | Orte `Kleiderschrank` (0,18 m) und `Tuer1` (0,34 m) liegen schon in `Arena_AtHome.yaml` näher an der Außenwand als Georgs halbe Breite; Tuer1 klappt mit Nav2-Toleranz, Kleiderschrank nicht. Quelle unverändert gelassen – Orte nur nach Messung in der echten Arena verschieben | Befund | P4 |
 | O19 | P4 klein entschieden: THOR-Prefab je Möbelstück nach Form/Größe (Tabelle, Couchtisch oval wie in der Arena), PC-Turm ohne THOR-Modell weggelassen, Türpfosten als Wandstücke 1,25 m, Ort-Prüfung mit Radius 0,35 m (`FIT_RADIUS_M`), Personen und Greifen nur Analyse | entschieden | P4 |
 | Q7 | Zwei Claude-Sitzungen (d58968, 175c3d) arbeiteten ab ~08:00 parallel am Plan; Nachrichten zwischen ihnen wurden zurückgehalten. Empfehlung: d58968 pausiert, 175c3d macht P4 fertig. Push an Lenny 2026-12-11 10:50 → **Review: ohne Antwort von Lenny entschieden** (so geschehen). Doppelt: `4a2b038` (Tour fragt Nav2 mit Zeitlimit nach; Diagnose „verlorene Antwort“ war falsch, Ursache O16) bleibt als harmlose Absicherung neben `1ca744d` | entschieden | P4 |
-| Q8 | Plan P1–P4 fertig; Folgeschritte liegen außerhalb des Plans. Empfehlung: **P5 Arm-Fahrhaltung** (Arme angelegt, Breite 0,60 m statt 0,70 m; Nav2-Footprint dazu) → Küche (Q5) und Schlafzimmer (O17) erreichbar. Offen dabei: wer die Haltung auslöst – Containerstart darf nichts bewegen (AGENTS §9), `pkg_task_manager` bleibt unberührt. Danach YOLO mit Sim-Bildern nachtrainieren (Q6). Push an Lenny 2026-12-11 12:30 | offen | P5 |
+| Q8 | Plan P1–P4 fertig; Folgeschritte liegen außerhalb des Plans. Empfehlung: **P5 Arm-Fahrhaltung** (Arme angelegt, Breite 0,60 m statt 0,70 m; Nav2-Footprint dazu) → Küche (Q5) und Schlafzimmer (O17) erreichbar. Offen dabei: wer die Haltung auslöst – Containerstart darf nichts bewegen (AGENTS §9), `pkg_task_manager` bleibt unberührt. Danach YOLO mit Sim-Bildern nachtrainieren (Q6). Push an Lenny 2026-12-11 12:30 → **Review: ohne Antwort von Lenny entschieden** (P5 auf `sva/p5-drive-pose`) | entschieden | P5 |
+| Q9 | P5-Gate: Footprint folgt den Armen (1,39 → 0,58 m), Planer findet jetzt Wege durch Schlafzimmertür (0,68 m) und Küchenengstelle (~0,7 m in der Costmap), aber MPPI kommt mit 5 cm Luft je Seite nicht durch; Tür1 je nach Anfahrt (Arme vorn: Footprint 0,71 statt 0,60 m lang). Empfehlung: P5 mergen (Knoten aus per Standard, nichts Bestehendes ändert sich), Engstellen-Tuning in pkg_nav2 (Owner AndiFunk: lokale Costmap 2,5 cm, MPPI-Rauschen) als eigener Schritt nach OK. Push an Lenny 2026-12-11 14:56 → **Review: ohne Antwort von Lenny entschieden** (P5 gemergt, Tuning offen für Owner pkg_nav2) | entschieden | P5 |
+| O20 | Statischer Footprint 0,60 × 0,70 (pkg_nav2) deckt pibs echte Armhaltungen nicht: Start (alle Motoren 0) 1,39 m, `ruhe` 0,82 m breit. Sim merkt das nicht: `sim2d` kollidiert als Kreis r = 0,2 m | Befund | P5 |
+| O21 | P5 klein entschieden: Footprint aus TF-Frame-Ursprüngen + 0,04 m (pib-Meshes `.glb` nicht ladbar), Basis x ±0,30 / y ±0,20; Knoten aus per Standard (`GEORG_ARM_FOOTPRINT`), weil die Fake-Motoren bei 0 starten und niemand `fahren` sendet (Task-Manager unberührt); `fahren` mit Händen 0,20 m vor der Brust behalten – kürzere Varianten (0,56 × 0,60 m, Hände 0,17 m vor, z 1,30 m) nutzen Motoren bis 1,562 rad und bringen die Finger bis 5 cm vor die Hüftachse, Brust-Kollision ohne Meshes nicht prüfbar | entschieden | P5 |
+| O22 | Pose `fahren` nur am Modell: am echten pib langsam prüfen (Hände/Brust, Motorgrenzen), Breite nachmessen; Hände vor der Brust verdecken vermutlich die Brustkamera (Montage O3) | offen | P5 |
 | O2 | Habitat 3 (Personen-Avatare) als Idee für I22 in P4 merken; HSSD/SMPL-X-Lizenzen nicht-kommerziell (ungeprüft) | offen | P4 |
 
 ## P0 Bestandsaufnahme und Recherche
@@ -386,3 +392,67 @@ molmospaces `8ac5710`, reachability_map `690f93a`, curobo `8cc4de4`.
 - `git revert -m 1 <Merge-Commit>` (Tag `sva-p4`); Szene `assets/molmo/arena/` löschen.
 
 **Offene Punkte:** O2, O16–O19; Personen und Greifen als eigene Schritte (siehe oben).
+
+## P5 Arm-Fahrhaltung und Nav2-Footprint (Q8; Q5, O17)
+
+**Was**
+- Pose `fahren` in `pib_poses.yaml` (pkg_pib_model): Arme vor der Brust verschränkt (Handflächen 0,20 m
+  vor, 0,07 m neben der Mitte, 1,18 m hoch; Winkel aus der pib-sdk-IK, alle in ±1,5708 rad).
+- Neuer Knoten `arm_footprint` (pkg_arm, Logik in `core_footprint.py` ohne ROS): Rechteck um Basis
+  (x ±0,30, y ±0,20) und alle TF-Frames unter `pib_waist_link` + 0,04 m, 2 Hz an
+  `local_costmap/footprint` und `global_costmap/footprint`. Nav2 übernimmt ihn, der Collision Monitor
+  über `published_footprint` mit. Fehlen pib-Frames in TF, bleibt der Footprint unverändert (fail-closed).
+  Aus per Standard, `GEORG_ARM_FOOTPRINT=true` schaltet ihn ein.
+- Gate `packages/pkg_arm/check_drive_pose.bash`: je Welt Footprint vor/nach `pib/pose fahren`, dann Tour
+  durch die Engstellen (Arena-Schlafzimmertür 0,68 m, Küche im P1-Haus), MCAP mit Footprint und Costmap.
+
+**Warum**
+- Q8: Küche (Q5) und Bett (O17) scheiterten an Georgs Breite.
+
+**Beweis**
+- `packages/pkg_arm/check_drive_pose.bash results/2026-12-11/p5_drive_pose_3` (finaler Code):
+  - Footprint (Länge × Breite): vorher **0,62 × 1,39 m** (Arme seitlich, Motoren 0), nach `fahren`
+    **0,71–0,72 × 0,58–0,59 m**, Pose erreicht (beide Welten).
+  - Arena, Tour wie P4 ohne Kleiderschrank (O18): **10/11** SUCCEEDED (Sofa … Tür2, Tür1; 0,09–0,25 m
+    am Ziel). **Bett CANCELED** nach 120 s – P4 FAILED ohne Weg, jetzt plant Nav2 durch die Tür, MPPI
+    kommt nicht durch.
+  - Haus `Molmo_val_10_s1`: Schlafzimmer, Wohnzimmer SUCCEEDED; **Küche CANCELED** wie in P1.
+  - MCAP `p5_Arena_AtHome_thor.mcap`, `p5_Molmo_val_10_s1.mcap` (Footprint, Costmap, `cmd_vel/nav`,
+    Action-Status); JSON `*_drive_pose.json`, `*_tour.json`.
+- Ursache Bett/Küche (Costmap-Bilder aus dem MCAP von `p5_drive_pose`, `p5_costmap_*.png`): Tür 0,68 m −
+  Georg 0,58 m = 5 cm je Seite → in der Costmap (5-cm-Zellen, Inflation ab 0,29 m Innenradius) bleibt für
+  die Mitte ein Korridor von 1–2 Zellen; MPPI dreht vor der Tür, „Failed to make progress“, Spin/Backup
+  „Collision Ahead“. Küchenengstelle in der Costmap nur ~0,7 m (P1 schätzte 0,86–0,94 m aus den Polygonen).
+- Läufe davor: `p5_drive_pose` (Tour ab Mitte: Bett und Tür1 CANCELED – Tür1-Ziel 0,34 m vor der Wand,
+  Arme vorn machen Georg vorn 0,41 statt 0,30 m lang; in `_3` aus anderer Richtung erreicht) und `_2`
+  (Tür2/Bett sofort FAILED: Ziel außerhalb der noch kleinen SLAM-Karte → Gate fährt jetzt die P4-Tour).
+- Fail-closed: Knoten ohne pib-Frames in TF warnt und veröffentlicht nichts (arm-Image, Domain 37).
+- Unit-Tests `pytest arm` im arm-Image: 13 grün (4 neu in `test_core_footprint.py`).
+
+**Lenny prüft**
+- `p5_costmap_bedroom_door.png`, `p5_costmap_kitchen_gap.png`, `p5_costmap_tuer1.png` in
+  `results/2026-12-11/p5_drive_pose/`; MCAP aus `p5_drive_pose_3` in Lichtblick
+  (`/local_costmap/published_footprint` wird beim Senden von `fahren` schmal). Q9 bestätigen oder kippen.
+
+**Am Roboter testen**
+- Nichts ausgeführt. Pose `fahren` nur am Modell berechnet (O22): langsam am echten pib über den
+  pose_server (`PIB_POSE_ENABLE`, `pib_limits.yaml`), Hände dürfen Brust und einander nicht treffen,
+  Breite mit Maßband nachmessen.
+
+**Berührt Bestehendes**
+- `pkg_pib_model/config/pib_poses.yaml`: neue Pose → Image `pib_model` neu bauen.
+- `pkg_arm`: `setup.py`, `config/params.yaml`, `launch/arm.launch.py` (Argument `footprint`),
+  `docker-compose.yaml`, README; `.env.example` (`GEORG_ARM_FOOTPRINT=false`).
+- `pkg_sim/check_arena.bash`: `nav2_up` nach `pkg_sim/nav2_up.bash` verschoben (zweite Nutzung, Code
+  gleich; nur Syntax geprüft, P4-Gate nicht neu gelaufen).
+- Nicht geändert: statischer Footprint in pkg_nav2 (gilt weiter, wenn der Knoten aus ist).
+
+**Für Owner**
+- pkg_nav2 (AndiFunk): O20; Engstellen unter ~0,8 m brauchen Tuning (Q9).
+- pkg_task_manager: vor dem Fahren `pib/pose fahren` senden, sonst bleibt Georg breit.
+- pkg_pib_model: Pose `fahren` neu, am echten pib prüfen (O22).
+
+**Rückgängig**
+- `git revert -m 1 <Merge-Commit>` (Tag `sva-p5`), Images `arm` und `pib_model` neu bauen.
+
+**Offene Punkte:** Q9, O20–O22.

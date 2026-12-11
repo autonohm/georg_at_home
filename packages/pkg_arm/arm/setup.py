@@ -21,5 +21,10 @@ setup(
     maintainer="Lenny Kossyk",
     description="Arm capability: reachability of a palm pose and moving a palm there.",
     license="Apache-2.0",
-    entry_points={"console_scripts": [f"arm_node = {PACKAGE}.arm_node:main"]},
+    entry_points={
+        "console_scripts": [
+            f"arm_node = {PACKAGE}.arm_node:main",
+            f"footprint_node = {PACKAGE}.footprint_node:main",
+        ]
+    },
 )

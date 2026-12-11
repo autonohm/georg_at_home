@@ -16,6 +16,22 @@ poses:
     elbow_right: -1.5
     turn_head_motor: 0.0
     tilt_forward_motor: 0.0
+  # Arms folded in front of the chest for driving: Georg 0.57 m wide instead of 0.82 m (ruhe)
+  # or 1.27 m (all motors 0). From the pib-sdk IK (palms 0.20 m ahead, 0.07 m beside the
+  # centre, 1.18 m above base_footprint), measured on the TF frames + 0.04 m for the shells.
+  fahren:
+    shoulder_vertical_left: -1.434
+    shoulder_horizontal_left: 1.419
+    upper_arm_left_rotation: 0.706
+    elbow_left: 0.737
+    lower_arm_left_rotation: -1.224
+    wrist_left: -1.046
+    shoulder_vertical_right: -1.485
+    shoulder_horizontal_right: 1.486
+    upper_arm_right_rotation: 0.659
+    elbow_right: 0.623
+    lower_arm_right_rotation: 0.907
+    wrist_right: -1.387
   arm_hoch:
     shoulder_vertical_right: 1.45
     shoulder_horizontal_right: 1.29
