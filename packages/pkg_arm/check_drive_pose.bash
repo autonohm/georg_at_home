@@ -6,8 +6,10 @@
 set -euo pipefail
 
 output_dir=${1:?Usage: check_drive_pose.bash results/YYYY-MM-DD/run}
-# Kleiderschrank stays out: its place is 0.18 m from the wall, less than half of any footprint
-arena_places=(Mitte Tuer2 Bett Tuer1)
+# the P4 tour (the SLAM map grows on the way, a goal outside it fails at once) without Kleiderschrank:
+# its place is 0.18 m from the wall, less than half of any footprint
+arena_places=(Sofa Wohnzimmertisch Esstisch Kuehlschrank Waschmaschine Spuelmaschine Spuele Mitte
+    Tuer2 Bett Tuer1)
 house_places=(Kitchen Bedroom LivingRoom)
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 mkdir -p "$(dirname "$output_dir")"
@@ -42,7 +44,7 @@ drive_world() {
         /navigate_to_pose/_action/status >/dev/null
     "${ros_run[@]}" -v "$repo/packages/pkg_arm:/checks:ro" arm python3 /checks/check_drive_pose.py \
         "/proof/${world}_drive_pose.json" >"$output_dir/${world}_drive_pose.log" 2>&1 || status=$?
-    timeout 1200 "${ros_run[@]}" -v "$repo/packages/pkg_sim:/checks:ro" nav2 python3 \
+    timeout 2400 "${ros_run[@]}" -v "$repo/packages/pkg_sim:/checks:ro" nav2 python3 \
         /checks/check_tour.py "/maps/$world.yaml" "/proof/${world}_tour.json" "$@" \
         >"$output_dir/${world}_tour.log" 2>&1 || status=$?
     stop_all "$world"
