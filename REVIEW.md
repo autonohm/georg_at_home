@@ -6,6 +6,7 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 ## Übergabe
 
 - Agent: Claude Code · Zeit: 2026-12-11 15:24 · Branch: `sim_vision_arm` (P1–P5 gemergt, Tags `sva-p1`…`sva-p5`)
+- **Gestoppt von Lenny (16:45): keine weiteren Schritte ohne neuen Auftrag.**
 - Phase und Schritt: **Plan P1–P4 fertig, P5 Arm-Fahrhaltung (Q8) fertig**. Gates: P1 `p1_molmo_5` (Tour
   2/3, Q5), P2 `p2_camera_perception_5` (Recall 0,14, Q6), P3 `p3_arm_3` (11/11), P4 `p4_arena_4` (Tour
   10/12, O17), P5 `p5_drive_pose_3` (Footprint 1,39 → 0,59 m; Arena 10/11, Haus 2/3 – Bett/Küche an
@@ -50,7 +51,7 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 | O20 | Statischer Footprint 0,60 × 0,70 (pkg_nav2) deckt pibs echte Armhaltungen nicht: Start (alle Motoren 0) 1,39 m, `ruhe` 0,82 m breit. Sim merkt das nicht: `sim2d` kollidiert als Kreis r = 0,2 m | Befund | P5 |
 | O21 | P5 klein entschieden: Footprint aus TF-Frame-Ursprüngen + 0,04 m (pib-Meshes `.glb` nicht ladbar), Basis x ±0,30 / y ±0,20; Knoten aus per Standard (`GEORG_ARM_FOOTPRINT`), weil die Fake-Motoren bei 0 starten und niemand `fahren` sendet (Task-Manager unberührt); `fahren` mit Händen 0,20 m vor der Brust behalten – kürzere Varianten (0,56 × 0,60 m, Hände 0,17 m vor, z 1,30 m) nutzen Motoren bis 1,562 rad und bringen die Finger bis 5 cm vor die Hüftachse, Brust-Kollision ohne Meshes nicht prüfbar | entschieden | P5 |
 | O22 | Pose `fahren` nur am Modell: am echten pib langsam prüfen (Hände/Brust, Motorgrenzen), Breite nachmessen; Hände vor der Brust verdecken vermutlich die Brustkamera (Montage O3) | offen | P5 |
-| Q10 | P5 fertig; weitere Schritte liegen außerhalb des Plans. Empfehlung: **P6 YOLO mit Sim-Bildern nachtrainieren** (Q6; Labels aus der Sim-Wahrheit, nur `pkg_camera_perception`), Nav2-Engstellen bleiben beim Owner (Q9). Push an Lenny 2026-12-11 15:55 | offen | P6 |
+| Q10 | P5 fertig; weitere Schritte liegen außerhalb des Plans. Empfehlung: **P6 YOLO mit Sim-Bildern nachtrainieren** (Q6; Labels aus der Sim-Wahrheit, nur `pkg_camera_perception`), Nav2-Engstellen bleiben beim Owner (Q9). Push an Lenny 2026-12-11 15:55 → **Lenny 16:45: Arbeiten abbrechen** – kein P6 | gestoppt | P6 |
 | O2 | Habitat 3 (Personen-Avatare) als Idee für I22 in P4 merken; HSSD/SMPL-X-Lizenzen nicht-kommerziell (ungeprüft) | offen | P4 |
 
 ## P0 Bestandsaufnahme und Recherche
