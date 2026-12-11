@@ -1,7 +1,8 @@
-# THOR furniture for the RoboCup@Home arena (python3 -m georg_sim.arena_world build, P4).
+# THOR furniture for the RoboCup@Home arena (python3 -m georg_sim.arena_world, P4).
 # Key = piece in pkg_slam/maps/Arena_AtHome.yaml (polygon name without "#n"). prefab = THOR
 # asset id (MolmoSpaces objects), faces = map direction of its front (0 = +x, 90 = +y,
-# 180 = -x, 270 = -y), height = metres (else scaled like the footprint), on = piece it stands on.
+# 180 = -x, 270 = -y), height = metres (else scaled like the footprint), stands_on = piece it
+# stands on ("on" would be read as true by YAML 1.1).
 # Not placed: the PC tower under the desk (no THOR model) and the door frames.
 floor_texture: CrossHatchWood
 wall_texture: WallDrywallWhite
@@ -21,8 +22,8 @@ furniture:
   Minimalist_Gold_Standing_Lamp: {prefab: Floor_Lamp_17, faces: 0}
   Minimalist_Gold_Standing_Lamp_001: {prefab: Floor_Lamp_17, faces: 0}
   Ikea_Desk_With_two_Drawer: {prefab: Desk_323_1, faces: 90, height: 0.75}
-  Minimalist_LED_Desk_Lamp_black: {prefab: Desk_Lamp_4, faces: 90, on: Ikea_Desk_With_two_Drawer}
-  Office_monitor_hp_32_inch_black: {prefab: Television_16, faces: 90, on: Ikea_Desk_With_two_Drawer}
+  Minimalist_LED_Desk_Lamp_black: {prefab: Desk_Lamp_4, faces: 90, stands_on: Ikea_Desk_With_two_Drawer}
+  Office_monitor_hp_32_inch_black: {prefab: Television_16, faces: 90, stands_on: Ikea_Desk_With_two_Drawer}
   Ikea_Markus_Chair_Black_Fabric: {prefab: Armchair_205_2_1, faces: 270}
   Office_trash_bin: {prefab: bin_7, faces: 0}
   Modern_King_Bed: {prefab: Bed_22, faces: 270}

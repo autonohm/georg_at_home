@@ -1,8 +1,10 @@
 import math
+from pathlib import Path
 
 import mujoco
 import numpy as np
 import pytest
+import yaml
 
 from georg_sim import arena
 
@@ -68,3 +70,12 @@ def test_frame_walls_surround_the_floor_with_inner_faces_on_its_edges():
     assert len(walls) == 4
     assert (-0.1, 0.0, -0.1, 3.1) in inner  # west wall: inner face x = 0, overlaps the corners
     assert (-0.1, 4.1, 3.0, 3.1) in inner  # north wall: inner face y = 3
+
+
+def test_furniture_table_uses_only_known_keys():
+    # YAML 1.1 reads a bare "on" as true: a desk lamp then stood on the floor
+    table = Path(__file__).parents[1] / "config" / "arena_furniture.yaml"
+    furniture = yaml.safe_load(table.read_text(encoding="utf-8"))["furniture"]
+    for entry in furniture.values():
+        assert set(entry) <= {"prefab", "faces", "height", "stands_on"}
+        assert entry.get("stands_on", next(iter(furniture))) in furniture

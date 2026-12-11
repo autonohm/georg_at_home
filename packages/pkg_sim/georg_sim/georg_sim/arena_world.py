@@ -116,7 +116,7 @@ def _furnish(spec: mujoco.MjSpec, boxes: dict, furniture: dict, thor: Path) -> N
     tops: dict[str, float] = {}
     for name, entry in furniture.items():
         child = _prefab(prefabs[entry["prefab"]])
-        base = tops[entry["on"]] if "on" in entry else 0.0
+        base = tops[entry["stands_on"]] if "stands_on" in entry else 0.0
         pos, quat, height = _fit(child, boxes[name], entry, base)
         frame = spec.worldbody.add_frame(pos=pos, quat=quat)
         frame.attach_body(child.worldbody.first_body(), f"{name}/", "")
