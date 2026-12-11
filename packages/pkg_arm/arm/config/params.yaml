@@ -1,0 +1,12 @@
+arm:
+  ros__parameters:
+    use_sim_time: false                    # launch argument from the profile
+    base_frame: root                       # root link of the pib-3d URDF (pkg_pib_model) in TF
+    # origin of base_frame in the pib-sdk model frame [m]: the SDK model starts 0.7731 m lower;
+    # both models give the same palm positions otherwise (REVIEW O6)
+    ik_base_offset_m: [0.0, 0.0, 0.7731]
+    # motors whose angle is the negative SDK joint angle (sdkSign -1 in pib-3d mapping.json)
+    flipped_motors: [upper_arm_left_rotation, lower_arm_left_rotation]
+    limits_file: /config/pib_limits.yaml   # motor limits of pkg_pib_model (mounted)
+    move_timeout_s: 10.0                   # longest wait for the motors to arrive [s]
+    arrive_tolerance_rad: 0.02             # motors closer than this to the target have arrived
