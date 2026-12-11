@@ -7,6 +7,7 @@
 
 import argparse
 import json
+import math
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -14,6 +15,7 @@ from pathlib import Path
 import rclpy
 from geometry_msgs.msg import PolygonStamped
 from georg_gesture_msgs.action import PibPose
+from nav_msgs.msg import Odometry
 from rclpy.action import ActionClient
 from rclpy.node import Node
 
@@ -27,19 +29,31 @@ class FootprintCheck(Node):
     def __init__(self) -> None:
         super().__init__("drive_pose_check")
         self.size: tuple[float, float] | None = None  # length, width [m]
+        self.yaw_rad = 0.0
+        self.create_subscription(Odometry, "odom", self.on_odom, 10)
         self.create_subscription(
             PolygonStamped, "local_costmap/published_footprint", self.on_footprint, 10
         )
         self.pose_client = ActionClient(self, PibPose, "pib/pose")
 
-    def on_footprint(self, message: PolygonStamped) -> None:
-        """Store length and width of the footprint.
+    def on_odom(self, message: Odometry) -> None:
+        """Store the heading of the robot in the odom frame.
 
         Args:
-            message: Footprint the local costmap works with, in base_footprint.
+            message: Odometry of the base.
         """
-        xs = [p.x for p in message.polygon.points]
-        ys = [p.y for p in message.polygon.points]
+        q = message.pose.pose.orientation
+        self.yaw_rad = math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y**2 + q.z**2))
+
+    def on_footprint(self, message: PolygonStamped) -> None:
+        """Store length and width of the footprint along the robot axes.
+
+        Args:
+            message: Footprint the local costmap works with, turned with the robot into odom.
+        """
+        c, s = math.cos(self.yaw_rad), math.sin(self.yaw_rad)
+        xs = [c * p.x + s * p.y for p in message.polygon.points]
+        ys = [-s * p.x + c * p.y for p in message.polygon.points]
         self.size = (round(max(xs) - min(xs), 3), round(max(ys) - min(ys), 3))
 
     def wait_for(self, done: Callable[[], bool], timeout_s: float) -> bool:

@@ -36,8 +36,8 @@ drive_world() {
     nav2_up "$output_dir/nav2_restarts.log"
     docker run -d --name p5_recorder --rm --init --stop-signal SIGINT --stop-timeout 10 \
         --network pib-network -e "ROS_DOMAIN_ID=$domain" -v "$output_dir:/proof" nav2 \
-        ros2 bag record -s mcap -o "/proof/bag_$world" --topics /tf /tf_static /odom \
-        /sim/ground_truth /cmd_vel /map /plan /merged_scan /joint_states \
+        ros2 bag record -s mcap -o "/proof/bag_$world" --include-hidden-topics --topics /tf \
+        /tf_static /odom /sim/ground_truth /cmd_vel/nav /map /plan /merged_scan /joint_states \
         /local_costmap/published_footprint /local_costmap/costmap \
         /navigate_to_pose/_action/status >/dev/null
     "${ros_run[@]}" -v "$repo/packages/pkg_arm:/checks:ro" arm python3 /checks/check_drive_pose.py \
