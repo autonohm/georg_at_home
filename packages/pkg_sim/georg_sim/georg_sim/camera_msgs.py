@@ -1,22 +1,42 @@
-"""ROS messages of a simulated RGB-D camera: calibration, depth image and mount transforms.
+"""ROS messages of a simulated RGB-D camera: colour and depth image, calibration, mount.
 
+- compressed_image: JPEG of the rendered colour image
 - camera_info: pinhole calibration of the rendered image
 - depth_image: 16UC1 depth in millimetres (REP 118, like RGB-D drivers)
 - mount_transforms: base -> camera link -> optical frame, as a driver and the URDF publish them
 """
 
+import io
 import math
 from collections.abc import Sequence
 
 import mujoco
 import numpy as np
+import PIL.Image
 from geometry_msgs.msg import TransformStamped
-from sensor_msgs.msg import CameraInfo, Image
+from sensor_msgs.msg import CameraInfo, CompressedImage, Image
 
 from georg_sim.camera_scene import intrinsics
 
 # camera link (x forward, z up, REP 103) -> optical frame (z forward, x right, y down)
 OPTICAL_RPY = (-math.pi / 2, 0.0, -math.pi / 2)
+
+
+def compressed_image(pixels: np.ndarray, frame: str, quality: int) -> CompressedImage:
+    """JPEG message of a colour image (PIL by module name: sensor_msgs has an Image too).
+
+    Args:
+        pixels: RGB image, height x width x 3, uint8.
+        frame: Optical frame id.
+        quality: JPEG quality 1-95.
+    Returns:
+        The compressed image message without stamp.
+    """
+    buf = io.BytesIO()
+    PIL.Image.fromarray(pixels).save(buf, format="JPEG", quality=quality)
+    msg = CompressedImage(format="jpeg", data=buf.getvalue())
+    msg.header.frame_id = frame
+    return msg
 
 
 def camera_info(frame: str, width: int, height: int, hfov_rad: float) -> CameraInfo:

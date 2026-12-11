@@ -5,7 +5,6 @@
   depth topic and its own mount (base_link -> link -> optical frame, published here)
 """
 
-import io
 import math
 import os
 
@@ -13,7 +12,6 @@ import mujoco
 import numpy as np
 import tf2_ros
 from nav_msgs.msg import Odometry
-from PIL import Image
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from rclpy.time import Time
@@ -21,7 +19,7 @@ from sensor_msgs.msg import CameraInfo, CompressedImage, Image
 from std_msgs.msg import String
 
 from georg_sim import worlds
-from georg_sim.camera_msgs import camera_info, depth_image, mount_transforms
+from georg_sim.camera_msgs import camera_info, compressed_image, depth_image, mount_transforms
 from georg_sim.camera_scene import (
     add_meshes,
     add_visuals,
@@ -165,11 +163,8 @@ class SimCamera(Node):
         self.camera.elevation = elevation
         self.renderer.update_scene(self.data, camera=self.camera)
         pixels = self.renderer.render()
-        buf = io.BytesIO()
-        Image.fromarray(pixels).save(buf, format="JPEG", quality=self.quality)
-        msg = CompressedImage(format="jpeg", data=buf.getvalue())
+        msg = compressed_image(pixels, self.frame, self.quality)
         msg.header.stamp = self.get_clock().now().to_msg()
-        msg.header.frame_id = self.frame
         self.pub.publish(msg)
         if self.info_pub:
             info = camera_info(self.frame, self.width, self.height, self.hfov)

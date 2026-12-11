@@ -3,7 +3,7 @@ import math
 import numpy as np
 import pytest
 
-from georg_sim.camera_msgs import camera_info, depth_image, mount_transforms
+from georg_sim.camera_msgs import camera_info, compressed_image, depth_image, mount_transforms
 
 
 def test_optical_frame_looks_along_the_camera_x_axis():
@@ -27,3 +27,9 @@ def test_camera_info_projection_matches_intrinsics():
     info = camera_info("cam_optical", 640, 360, math.radians(90))
     assert info.k[0] == pytest.approx(320) and info.p[2] == pytest.approx(320)
     assert info.header.frame_id == "cam_optical"
+
+
+def test_compressed_image_is_a_jpeg_of_the_pixels():
+    msg = compressed_image(np.zeros((4, 6, 3), dtype=np.uint8), "cam_optical", 80)
+    assert (msg.format, msg.header.frame_id) == ("jpeg", "cam_optical")
+    assert bytes(msg.data[:2]) == b"\xff\xd8"

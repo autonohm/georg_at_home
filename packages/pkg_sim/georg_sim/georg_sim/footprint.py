@@ -3,7 +3,8 @@
 No MuJoCo and nothing about Georg in here: geometry comes in as vertex arrays.
 
 - convex_hull: 2D hull of points (monotone chain)
-- footprints: floor-plan polygons of the geoms that reach into a height band
+- footprints: floor-plan polygons of the geoms that reach into a height band, without the
+  ones inside a bigger polygon (things on a table)
 - bounds: axis-aligned box of several vertex arrays
 - centroid: area centroid of a polygon
 """
@@ -40,7 +41,7 @@ def footprints(
         band: Lowest and highest z in metres that the lidar and the base can touch.
         min_area_m2: Smaller footprints are dropped.
     Returns:
-        Convex footprint polygons in metres.
+        Convex footprint polygons in metres, largest first.
     """
     polygons = []
     for vertices in vertex_sets:
@@ -50,7 +51,12 @@ def footprints(
         hull = convex_hull(vertices[:, :2].tolist())
         if len(hull) >= 3 and _area(hull) >= min_area_m2:
             polygons.append(hull)
-    return polygons
+    polygons.sort(key=_area, reverse=True)
+    kept: list[list[Point]] = []
+    for polygon in polygons:
+        if not any(_covers(bigger, polygon) for bigger in kept):
+            kept.append(polygon)
+    return kept
 
 
 def bounds(vertex_sets: Sequence[np.ndarray]) -> tuple[tuple, tuple]:
@@ -88,6 +94,15 @@ def _signed_area(polygon: Sequence[Point]) -> float:
     return 0.5 * sum(
         x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(polygon, [*polygon[1:], polygon[0]])
     )
+
+
+def _covers(hull: list[Point], polygon: list[Point]) -> bool:
+    # every vertex left of every edge of the counter-clockwise hull
+    a = np.asarray(hull)
+    b = np.roll(a, -1, axis=0)
+    p = np.asarray(polygon)[:, None, :]
+    cross = (b - a)[None, :, 0] * (p - a)[..., 1] - (b - a)[None, :, 1] * (p - a)[..., 0]
+    return bool((cross >= 0).all())
 
 
 def _area(polygon: Sequence[Point]) -> float:
