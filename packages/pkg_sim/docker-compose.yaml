@@ -9,6 +9,8 @@ services:
       # GEORG_SIM_WORLDS_DIR: world variants of the evaluation night run (pkg_eval), else the maps
       - ${GEORG_SIM_WORLDS_DIR:-../pkg_slam/maps}:/root/georg_maps:ro
       - ./assets/arena/generated:/root/arena:ro
+      # MolmoSpaces houses and THOR objects (georg_sim.molmo_world fetch), not in git
+      - ./assets/molmo:/root/molmo:ro
     environment:
       ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
       MUJOCO_GL: egl
@@ -19,6 +21,7 @@ services:
       ros2 launch georg_sim georg_sim.launch.py
       map_file:=/root/georg_maps/${GEORG_MAP:-Arena.yaml}
       simulator:=${GEORG_SIMULATOR:-sim2d}
+      chest_camera:=${GEORG_CHEST_CAMERA:-false}
       pib_backend_domain_id:=${PIB_BACKEND_DOMAIN_ID:?set PIB_BACKEND_DOMAIN_ID}
 
 networks:

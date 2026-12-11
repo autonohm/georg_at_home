@@ -1,8 +1,15 @@
-"""Build the lit camera scene and transform optical poses for the renderer."""
+"""Build the lit camera scene and transform optical poses for the renderer.
+
+- add_visuals, add_meshes: light a world built from a map and load its furniture meshes
+- is_full_model: a complete MJCF scene (MolmoSpaces) instead of a furniture snippet
+- free_camera, rotation_matrix: camera pose for the renderer
+- intrinsics, depth_mm: pinhole parameters and depth image of an RGB-D camera
+"""
 
 import math
 import os
 import re
+import xml.etree.ElementTree as ET
 
 import numpy as np
 
@@ -98,3 +105,44 @@ def free_camera(position: np.ndarray, forward: np.ndarray) -> tuple:
     distance = 1.0
     lookat = np.asarray(position, dtype=float) + f * distance
     return lookat, distance, azimuth, elevation
+
+
+def is_full_model(path: str) -> bool:
+    """Tell a complete MJCF scene from a ``<mujocoinclude>`` furniture snippet.
+
+    Args:
+        path: Scene file.
+    Returns:
+        True if the root element is ``<mujoco>``.
+    """
+    for _event, element in ET.iterparse(path, events=("start",)):
+        return element.tag == "mujoco"
+    return False
+
+
+def intrinsics(width: int, height: int, hfov_rad: float) -> tuple[float, float, float, float]:
+    """Pinhole parameters of a rendered image with square pixels.
+
+    Args:
+        width: Image width in pixels.
+        height: Image height in pixels.
+        hfov_rad: Horizontal field of view in radians.
+    Returns:
+        fx, fy, cx, cy in pixels.
+    """
+    f = width / 2 / math.tan(hfov_rad / 2)
+    return f, f, width / 2, height / 2
+
+
+def depth_mm(depth_m: np.ndarray, min_m: float, max_m: float) -> np.ndarray:
+    """Convert a rendered depth image to millimetres like RGB-D camera drivers (REP 118).
+
+    Args:
+        depth_m: Distance along the optical axis in metres.
+        min_m: Closest valid distance in metres.
+        max_m: Farthest valid distance in metres.
+    Returns:
+        uint16 image in millimetres, 0 where the distance is out of range.
+    """
+    valid = (depth_m >= min_m) & (depth_m <= max_m)
+    return np.where(valid, np.floor(np.where(valid, depth_m, 0) * 1000), 0).astype(np.uint16)

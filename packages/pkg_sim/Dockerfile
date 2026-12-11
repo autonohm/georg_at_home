@@ -5,7 +5,7 @@ WORKDIR /ws
 
 RUN apt-get update && apt-get install -y --no-install-recommends python3-pip \
     && rm -rf /var/lib/apt/lists/* \
-    && python3 -m pip install --no-cache-dir --break-system-packages mujoco==3.16.0
+    && python3 -m pip install --no-cache-dir --break-system-packages mujoco==3.16.0 zstandard==0.23.0
 
 COPY georg_sim/package.xml /tmp/georg_sim/package.xml
 RUN source /ws/install/setup.bash && apt-get update \

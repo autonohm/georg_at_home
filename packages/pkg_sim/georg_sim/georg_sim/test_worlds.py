@@ -21,3 +21,13 @@ def test_resolve_accepts_names_and_rejects_unknown_worlds():
 def test_visuals_next_to_the_map():
     assert worlds.visuals_for(os.path.join(MAPS, "Wohnung.yaml")).endswith("Wohnung_visuals.xml")
     assert worlds.visuals_for(os.path.join(MAPS, "Nav_Test.yaml")) == ""
+
+
+def test_camera_scene_named_in_the_world_file(tmp_path):
+    scene = tmp_path / "house_s1.xml"
+    scene.write_text("<mujoco/>", encoding="utf-8")
+    world = tmp_path / "House.yaml"
+    world.write_text(f"camera_scene: {scene}\npolygons: []\n", encoding="utf-8")
+    assert worlds.visuals_for(str(world)) == str(scene)
+    world.write_text("camera_scene: /missing/house.xml\npolygons: []\n", encoding="utf-8")
+    assert worlds.visuals_for(str(world)) == ""

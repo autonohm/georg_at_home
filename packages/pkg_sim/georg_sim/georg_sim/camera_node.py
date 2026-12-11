@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Render the head camera from the true base pose and its TF mount."""
+"""Render a camera (head RGB or chest RGB-D) from the true base pose and its TF mount.
 
-import io
+- SimCamera: one node per camera; the head camera is the default, the chest camera sets a
+  depth topic and its own mount (base_link -> link -> optical frame, published here)
+"""
+
 import math
 import os
 
@@ -9,15 +12,22 @@ import mujoco
 import numpy as np
 import tf2_ros
 from nav_msgs.msg import Odometry
-from PIL import Image
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from rclpy.time import Time
-from sensor_msgs.msg import CompressedImage
+from sensor_msgs.msg import CameraInfo, CompressedImage, Image
 from std_msgs.msg import String
 
 from georg_sim import worlds
-from georg_sim.camera_scene import add_meshes, add_visuals, free_camera, rotation_matrix
+from georg_sim.camera_msgs import camera_info, compressed_image, depth_image, mount_transforms
+from georg_sim.camera_scene import (
+    add_meshes,
+    add_visuals,
+    depth_mm,
+    free_camera,
+    is_full_model,
+    rotation_matrix,
+)
 from georg_sim.mjcf import build_mjcf
 from georg_sim.sim2d_node import run_node
 from georg_sim.world import World
@@ -35,7 +45,7 @@ class SimCamera(Node):
         map_file = p("map_file", DEFAULT_MAP).value
         self.width = p("width", 640).value
         self.height = p("height", 360).value
-        hfov = math.radians(p("hfov_deg", 69.0).value)  # OAK-D colour camera
+        self.hfov = math.radians(p("hfov_deg", 69.0).value)  # OAK-D colour camera
         rate = p("rate_hz", 10.0).value  # like the real camera
         self.frame = p("camera_frame", "oak_rgb_camera_optical_frame").value
         self.base_frame = p("base_frame", "base_footprint").value
@@ -43,7 +53,17 @@ class SimCamera(Node):
         # MJCF snippet with the real furniture meshes (pkg_sim/tools/arena_convert.py); the
         # box walls of the map are hidden then. Empty: <map>_visuals.xml next to the map
         visuals = p("visuals_file", "").value or worlds.visuals_for(map_file)
-        self.vfov = math.degrees(2 * math.atan(math.tan(hfov / 2) * self.height / self.width))
+        self.vfov = math.degrees(2 * math.atan(math.tan(self.hfov / 2) * self.height / self.width))
+        self.depth_range = p("depth_range_m", [0.2, 6.0]).value
+        mount = p("mount_frames", [""]).value  # parent, link (optical frame = camera_frame)
+        if mount[0]:
+            self.static_tf = tf2_ros.StaticTransformBroadcaster(self)
+            transforms = mount_transforms(
+                (*mount, self.frame),
+                p("mount_xyz", [0.0] * 3).value,
+                p("mount_rpy", [0.0] * 3).value,
+            )
+            self.static_tf.sendTransform(transforms)
 
         self.renderer = None
         self._build(map_file, visuals)
@@ -60,23 +80,26 @@ class SimCamera(Node):
         self.create_subscription(Odometry, "sim/ground_truth", self._on_truth, 10)
         self.tf_buffer = tf2_ros.Buffer()
         self.tf_listener = tf2_ros.TransformListener(self.tf_buffer, self)
-        self.pub = self.create_publisher(
-            CompressedImage, "oak/rgb/image_raw/compressed", qos_profile_sensor_data
-        )
+        topic = p("image_topic", "oak/rgb/image_raw/compressed").value
+        self.pub = self.create_publisher(CompressedImage, topic, qos_profile_sensor_data)
+        self.info_pub = self._optional(CameraInfo, p("info_topic", "").value)
+        self.depth_pub = self._optional(Image, p("depth_topic", "").value)
         self.create_timer(1.0 / rate, self._render)
         self._warned = False
         self.get_logger().info(
             f"sim camera ready: {self.width}x{self.height} @ {rate} Hz, hfov "
-            f"{math.degrees(hfov):.0f} deg, frame {self.frame}, map {map_file}"
+            f"{math.degrees(self.hfov):.0f} deg, frame {self.frame}, map {map_file}"
         )
 
     def _build(self, map_file: str, visuals: str) -> None:
         """MuJoCo scene and renderer for a map (and its furniture meshes, if any)."""
-        world = World.from_yaml(map_file)
-        xml = add_visuals(build_mjcf(world, (0.0, 0.0, 0.0), 0.2))
-        if visuals and os.path.exists(visuals):
-            xml = add_meshes(xml, visuals)
-        model = mujoco.MjModel.from_xml_string(xml)
+        if visuals and os.path.exists(visuals) and is_full_model(visuals):
+            model = mujoco.MjModel.from_xml_path(visuals)  # complete house scene (MolmoSpaces)
+        else:
+            xml = add_visuals(build_mjcf(World.from_yaml(map_file), (0.0, 0.0, 0.0), 0.2))
+            if visuals and os.path.exists(visuals):
+                xml = add_meshes(xml, visuals)
+            model = mujoco.MjModel.from_xml_string(xml)
         data = mujoco.MjData(model)
         # the robot's own simulated body is not part of the camera image
         base = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, "base")
@@ -140,14 +163,23 @@ class SimCamera(Node):
         self.camera.elevation = elevation
         self.renderer.update_scene(self.data, camera=self.camera)
         pixels = self.renderer.render()
-        buf = io.BytesIO()
-        Image.fromarray(pixels).save(buf, format="JPEG", quality=self.quality)
-        msg = CompressedImage()
+        msg = compressed_image(pixels, self.frame, self.quality)
         msg.header.stamp = self.get_clock().now().to_msg()
-        msg.header.frame_id = self.frame
-        msg.format = "jpeg"
-        msg.data = buf.getvalue()
         self.pub.publish(msg)
+        if self.info_pub:
+            info = camera_info(self.frame, self.width, self.height, self.hfov)
+            info.header.stamp = msg.header.stamp
+            self.info_pub.publish(info)
+        if self.depth_pub:
+            self.renderer.enable_depth_rendering()
+            depth = self.renderer.render()
+            self.renderer.disable_depth_rendering()
+            image = depth_image(depth_mm(depth, *self.depth_range), self.frame)
+            image.header.stamp = msg.header.stamp
+            self.depth_pub.publish(image)
+
+    def _optional(self, kind: type, topic: str):
+        return self.create_publisher(kind, topic, qos_profile_sensor_data) if topic else None
 
     def destroy_node(self) -> None:
         """Release the OpenGL context before shutting down ROS."""
