@@ -2,7 +2,8 @@
 
 A world is a map YAML (pkg_slam/maps) with walls/obstacles; optional ``<name>_visuals.xml``
 next to it holds furniture meshes for the camera (pkg_sim/tools), or the YAML names a complete
-camera scene under ``camera_scene`` (MolmoSpaces houses, georg_sim.molmo_world). Switching the world at
+camera scene under ``camera_scene`` (MolmoSpaces houses, georg_sim.molmo_world) or a 3D Gaussian
+Splatting scene under ``camera_splat`` (georg_sim.splat). Switching the world at
 runtime: publish the file name on ``/sim/set_world`` (std_msgs/String), e.g. from the
 Lichtblick panel; the simulator publishes the current world on ``/sim/world`` and the
 choices on ``/sim/worlds`` (JSON list), both latched.
@@ -65,7 +66,7 @@ def visuals_for(map_file: str) -> str:
     Returns:
         Scene XML path or an empty string.
     """
-    scene = _camera_scene(map_file)
+    scene = _map_entry(map_file, "camera_scene")
     if scene:
         return scene if os.path.exists(scene) else ""
     special = SPECIAL_VISUALS.get(os.path.basename(map_file))
@@ -73,6 +74,18 @@ def visuals_for(map_file: str) -> str:
         return special if os.path.exists(special) else ""
     path = map_file[: -len(".yaml")] + "_visuals.xml" if map_file.endswith(".yaml") else ""
     return path if path and os.path.exists(path) else ""
+
+
+def splat_for(map_file: str) -> str:
+    """Locate the 3D Gaussian Splatting scene a map names under ``camera_splat``.
+
+    Args:
+        map_file: World YAML filename.
+    Returns:
+        Path of the splat file (.ply) or an empty string if none is named or it is missing.
+    """
+    splat = _map_entry(map_file, "camera_splat")
+    return splat if splat and os.path.exists(splat) else ""
 
 
 def worlds_json(map_dir: str) -> str:
@@ -86,10 +99,10 @@ def worlds_json(map_dir: str) -> str:
     return json.dumps(list_worlds(map_dir))
 
 
-def _camera_scene(map_file: str) -> str:
+def _map_entry(map_file: str, key: str) -> str:
     try:
         with open(map_file, encoding="utf-8") as fh:
             data = yaml.safe_load(fh) or {}
     except OSError:
         return ""
-    return str(data.get("camera_scene") or "")
+    return str(data.get(key) or "")

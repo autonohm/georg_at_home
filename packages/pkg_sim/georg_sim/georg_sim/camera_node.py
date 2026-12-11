@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Render a camera (head RGB or chest RGB-D) from the true base pose and its TF mount.
 
+The image comes from the world's 3D Gaussian Splatting scene if its map names one
+(``camera_splat``, splat image with GPU only), else from the MuJoCo scene of the map.
+
 - SimCamera: one node per camera; the head camera is the default, the chest camera sets a
   depth topic and its own mount (base_link -> link -> optical frame, published here)
 """
@@ -20,17 +23,9 @@ from std_msgs.msg import String
 
 from georg_sim import worlds
 from georg_sim.camera_msgs import camera_info, compressed_image, depth_image, mount_transforms
-from georg_sim.camera_scene import (
-    add_meshes,
-    add_visuals,
-    depth_mm,
-    free_camera,
-    is_full_model,
-    rotation_matrix,
-)
-from georg_sim.mjcf import build_mjcf
+from georg_sim.camera_scene import depth_mm, optical_pose, rotation_matrix
+from georg_sim.mujoco_camera import MujocoScene
 from georg_sim.sim2d_node import run_node
-from georg_sim.world import World
 
 DEFAULT_MAP = "/root/georg_maps/Arena.yaml"  # overridden by config/params.yaml
 
@@ -65,10 +60,8 @@ class SimCamera(Node):
             )
             self.static_tf.sendTransform(transforms)
 
-        self.renderer = None
+        self.scene = None
         self._build(map_file, visuals)
-        self.camera = mujoco.MjvCamera()
-        self.camera.type = mujoco.mjtCamera.mjCAMERA_FREE
         self.create_subscription(
             String,
             "sim/world",
@@ -92,27 +85,20 @@ class SimCamera(Node):
         )
 
     def _build(self, map_file: str, visuals: str) -> None:
-        """MuJoCo scene and renderer for a map (and its furniture meshes, if any)."""
-        if visuals and os.path.exists(visuals) and is_full_model(visuals):
-            model = mujoco.MjModel.from_xml_path(visuals)  # complete house scene (MolmoSpaces)
+        """Splat scene of a map if it names one, else its MuJoCo scene (furniture meshes)."""
+        size, splat = (self.width, self.height), worlds.splat_for(map_file)
+        if splat:
+            # torch and gsplat exist only in the splat image; the MuJoCo camera needs neither
+            from georg_sim.splat import SplatScene  # pylint: disable=import-outside-toplevel
+
+            scene = SplatScene(splat, size, self.vfov)
         else:
-            xml = add_visuals(build_mjcf(World.from_yaml(map_file), (0.0, 0.0, 0.0), 0.2))
-            if visuals and os.path.exists(visuals):
-                xml = add_meshes(xml, visuals)
-            model = mujoco.MjModel.from_xml_string(xml)
-        data = mujoco.MjData(model)
-        # the robot's own simulated body is not part of the camera image
-        base = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, "base")
-        if base >= 0:
-            model.geom_rgba[base][3] = 0.0
-        model.vis.global_.fovy = self.vfov
-        mujoco.mj_forward(model, data)
-        renderer = mujoco.Renderer(model, self.height, self.width)
-        if self.renderer is not None:
-            self.renderer.close()
-        self.model, self.data = model, data
-        self.renderer = renderer
+            scene = MujocoScene(map_file, visuals, size, self.vfov)
+        if self.scene is not None:
+            self.scene.close()
+        self.scene = scene
         self.map_file = map_file
+        self.get_logger().info(f"camera scene: {splat or 'MuJoCo'}")
 
     def _on_world(self, msg: String) -> None:
         """World switch of the simulator: rebuild the scene."""
@@ -144,12 +130,8 @@ class SimCamera(Node):
                 self._warned = True
             return None
         t, r = tf.transform.translation, tf.transform.rotation
-        cam_pos = np.array([t.x, t.y, t.z])
-        cam_rot = rotation_matrix(r.x, r.y, r.z, r.w)
-        base_pos, base_rot = self.base_pose
-        position = base_pos + base_rot @ cam_pos
-        forward = base_rot @ cam_rot @ np.array([0.0, 0.0, 1.0])  # optical z = viewing axis
-        return position, forward
+        mount = (np.array([t.x, t.y, t.z]), rotation_matrix(r.x, r.y, r.z, r.w))
+        return optical_pose(*self.base_pose, *mount)
 
     def _render(self) -> None:
         if self.base_pose is None:
@@ -157,12 +139,7 @@ class SimCamera(Node):
         pose = self._camera_in_world()
         if pose is None:
             return
-        lookat, distance, azimuth, elevation = free_camera(*pose)
-        self.camera.lookat[:] = lookat
-        self.camera.distance, self.camera.azimuth = distance, azimuth
-        self.camera.elevation = elevation
-        self.renderer.update_scene(self.data, camera=self.camera)
-        pixels = self.renderer.render()
+        pixels, depth = self.scene.render(*pose, with_depth=self.depth_pub is not None)
         msg = compressed_image(pixels, self.frame, self.quality)
         msg.header.stamp = self.get_clock().now().to_msg()
         self.pub.publish(msg)
@@ -171,9 +148,6 @@ class SimCamera(Node):
             info.header.stamp = msg.header.stamp
             self.info_pub.publish(info)
         if self.depth_pub:
-            self.renderer.enable_depth_rendering()
-            depth = self.renderer.render()
-            self.renderer.disable_depth_rendering()
             image = depth_image(depth_mm(depth, *self.depth_range), self.frame)
             image.header.stamp = msg.header.stamp
             self.depth_pub.publish(image)
@@ -182,9 +156,9 @@ class SimCamera(Node):
         return self.create_publisher(kind, topic, qos_profile_sensor_data) if topic else None
 
     def destroy_node(self) -> None:
-        """Release the OpenGL context before shutting down ROS."""
-        if self.renderer is not None:
-            self.renderer.close()
+        """Release the renderer (OpenGL context or GPU memory) before shutting down ROS."""
+        if self.scene is not None:
+            self.scene.close()
         super().destroy_node()
 
 

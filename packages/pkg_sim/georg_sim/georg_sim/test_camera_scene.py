@@ -12,6 +12,7 @@ from georg_sim.camera_scene import (
     free_camera,
     intrinsics,
     is_full_model,
+    optical_pose,
     rotation_matrix,
 )
 from georg_sim.mjcf import build_mjcf
@@ -54,3 +55,14 @@ def test_depth_in_millimetres_with_zero_outside_the_range():
     depth = depth_mm(np.array([[0.1, 1.2345], [7.0, np.inf]]), min_m=0.2, max_m=6.0)
     assert depth.dtype == np.uint16
     assert depth.tolist() == [[0, 1234], [0, 0]]
+
+
+def test_optical_pose_puts_the_mount_on_the_turned_base():
+    base_rot = rotation_matrix(0, 0, 0.5**0.5, 0.5**0.5)  # base yawed 90 deg
+    looking_forward = np.array([[0, 0, 1], [-1, 0, 0], [0, -1, 0]])  # REP 103 optical axes
+    position, rotation = optical_pose(
+        np.array([1.0, 2.0, 0.0]), base_rot, np.array([0.1, 0.0, 1.3]), looking_forward
+    )
+    assert position == pytest.approx([1.0, 2.1, 1.3])
+    assert rotation[:, 2] == pytest.approx([0, 1, 0])  # optical z: world +y
+    assert rotation[:, 1] == pytest.approx([0, 0, -1])  # optical y: down
