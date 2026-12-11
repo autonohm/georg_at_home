@@ -5,19 +5,19 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 
 ## Übergabe
 
-- Agent: Claude Code · Zeit: 2026-12-11 03:10 · Branch: `sim_vision_arm`
-- Phase und Schritt: P0 fertig (nur `REVIEW.md`), Tag `sva-p0`
-- Fertig: Recherche Arm, Sim, Sicht, Kameras → Abschnitt P0
-- Nächster Schritt: P3 (Arm, unabhängig von der Weltwahl) auf `sva/p3-arm`; P1 wartet auf Q1
-- Annahmen: Q1 offen (MolmoSpaces statt RoboCasa), bis ~03:40 ohne Antwort → Empfehlung
+- Agent: Claude Code · Zeit: 2026-12-11 03:25 · Branch: `sim_vision_arm`
+- Phase und Schritt: P0 fertig, Tag `sva-p0`; P1 beginnt auf `sva/p1-sim`
+- Fertig: Recherche; Q1 beantwortet (MolmoSpaces); Ladetest iTHOR `FloorPlan201` in MuJoCo 3.16 ok
+- Nächster Schritt: P1 – MolmoSpaces-Welt als zusätzliche Welt (Konverter, Kamera, Brust-RGB-D)
+- Annahmen: Q1-Antwort war abgeschnitten, gelesen als „MolmoSpaces ja, sonst ManiSkill/Habitat"
 
 ## Offene Punkte
 
 | ID | Punkt | Status | Phase |
 |---|---|---|---|
-| Q1 | Frage an Lenny (Push 03:05): Welt aus **MolmoSpaces** statt RoboCasa? Empfehlung: ja | offen | P1 |
+| Q1 | Welt aus **MolmoSpaces** statt RoboCasa? Lenny 03:20: „Ja, wenn es damit nicht geht, dann" (abgeschnitten) → MolmoSpaces; ManiSkill/Habitat nur als Ersatz. Beide sind kein MuJoCo (SAPIEN bzw. Bullet) → Simulatorwechsel | entschieden | P1 |
 | O1 | P0 direkt auf `sim_vision_arm` (nur `REVIEW.md`), kein Phasen-Branch – laut Übergabe erlaubt | entschieden | P0 |
-| O2 | Reihenfolge: P3 vor P1, solange Q1 offen ist (Plan erlaubt Umsortieren, P1–P3 unabhängig) | entschieden | – |
+| O2 | Habitat 3 (Personen-Avatare) als Idee für I22 in P4 merken; HSSD/SMPL-X-Lizenzen nicht-kommerziell (ungeprüft) | offen | P4 |
 
 ## P0 Bestandsaufnahme und Recherche
 
