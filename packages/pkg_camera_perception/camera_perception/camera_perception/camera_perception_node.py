@@ -6,6 +6,8 @@
 - main: starts the node
 """
 
+import contextlib
+
 import rclpy
 from georg_perception_msgs.action import LocateObject
 from georg_perception_msgs.srv import Detect
@@ -175,12 +177,12 @@ def _resolve(answer: Future, value: Detection3D | None) -> None:
 
 def main() -> None:
     """Runs the camera perception until Ctrl+C or docker stop (SIGINT)."""
-    with rclpy.init():
-        node = CameraPerception()
-        try:
-            rclpy.spin(node)
-        except (KeyboardInterrupt, ExternalShutdownException):
-            pass  # normal end: nothing to save, nothing moves
+    rclpy.init()  # Jazzy's rclpy.init() is no context manager
+    node = CameraPerception()
+    with contextlib.suppress(KeyboardInterrupt, ExternalShutdownException):
+        rclpy.spin(node)  # Ctrl+C or docker stop: nothing to save, nothing moves
+    node.destroy_node()
+    rclpy.try_shutdown()
 
 
 if __name__ == "__main__":

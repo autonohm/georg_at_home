@@ -2,6 +2,7 @@
 # P2 gate: a MolmoSpaces house with GEORG_PERCEPTION=camera. Georg drives two waypoints in the
 # kitchen and finds our objects only with YOLO on the chest camera; JSON with recall and position
 # errors, the image with the most boxes, the costmap with the objects and the MCAP.
+# The check runs in the evaluation image: it has nav2_msgs and georg_perception_msgs/ListObjects.
 set -euo pipefail
 
 output_dir=${1:?Usage: check_camera_perception.bash results/YYYY-MM-DD/run}
@@ -35,7 +36,7 @@ status=0
 docker run --rm --init --network pib-network -e "ROS_DOMAIN_ID=$domain" \
     -e PYTHONPATH=/sim_checks:/checks/camera_perception -v "$output_dir:/proof" \
     -v "$repo/packages/pkg_slam/maps:/maps:ro" -v "$repo/packages/pkg_sim:/sim_checks:ro" \
-    -v "$repo/packages/pkg_camera_perception:/checks:ro" nav2 \
+    -v "$repo/packages/pkg_camera_perception:/checks:ro" evaluation \
     python3 /checks/check_camera_perception.py "/maps/$world.yaml" /proof "${waypoints[@]}" \
     >"$output_dir/survey.log" 2>&1 || status=$?
 stop_all
