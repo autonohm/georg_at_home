@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """P3 gate: palm targets for both arms; reachable ones must be reached, the others rejected.
 
-Runs in the arm image next to the sim stack (fake motors of pkg_pib_model). The palm pose is
-read from TF (pib-3d URDF), so it checks the IK, the motor signs and the base offset together.
+Palm pose from TF (pib-3d URDF): checks IK, motor signs and base offset together (fake motors).
 
 - ArmCheck: node with the arm/check_reach and arm/move_to_pose clients, TF and motor angles
 - main: runs the targets of check_arm_targets.yaml and writes p3_arm.json (see render_arm.py)
@@ -36,6 +35,7 @@ CODES = {getattr(Reach, name): name for name in ANSWERS}
 MAX_POSITION_ERROR_M = 0.01
 MAX_ANGLE_ERROR_RAD = 0.05
 MAX_MOTOR_CHANGE_RAD = 0.01  # a rejected goal must not move any motor
+STILL_MESSAGES = 5  # joint_states in a row without motion: the arm stands (fake motors 10 Hz)
 CENTIDEG_PER_RAD = 18000.0 / math.pi
 
 
@@ -46,6 +46,7 @@ class ArmCheck(Node):
         """Creates the clients, the TF listener and the motor angle subscription."""
         super().__init__("arm_check")
         self.motor_rad: dict[str, float] = {}
+        self.still = 0  # joint_states in a row in which no motor moved
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
         self.reach_client = self.create_client(CheckReach, "arm/check_reach")
@@ -58,8 +59,10 @@ class ArmCheck(Node):
         Args:
             msg: Motor positions in centidegrees (pib-backend convention).
         """
-        for name, centideg in zip(msg.name, msg.position):
-            self.motor_rad[name] = centideg / CENTIDEG_PER_RAD
+        angles = {n: c / CENTIDEG_PER_RAD for n, c in zip(msg.name, msg.position)}
+        moved = any(abs(a - self.motor_rad.get(n, a)) > 1e-4 for n, a in angles.items())
+        self.still = 0 if moved else self.still + 1
+        self.motor_rad.update(angles)
 
     def ready(self, timeout_s: float) -> bool:
         """Waits for the arm node, the motor angles and TF of both palms.
@@ -95,7 +98,7 @@ class ArmCheck(Node):
         before = dict(self.motor_rad)
         handle = self._wait(self.move_client.send_goal_async(MoveArm.Goal(**ask)), 10.0)
         result = self._wait(handle.get_result_async(), 30.0).result
-        self._spin(0.5)  # let TF catch up with the last joint states
+        self._settle(10.0)  # "arrived" comes within 0.02 rad per motor; measure the arm at rest
         entry = dict(
             target,
             check_reach=CODES[reach.code],
@@ -114,18 +117,15 @@ class ArmCheck(Node):
             moved = max(abs(self.motor_rad[n] - v) for n, v in before.items())
             entry["max_motor_change_rad"] = round(moved, 4)
             ok = not result.success and moved <= MAX_MOTOR_CHANGE_RAD
-        same = target["expect"] == entry["check_reach"] == entry["move_answer"]
-        entry["ok"] = bool(ok and same)
+        entry["ok"] = bool(ok and target["expect"] == entry["check_reach"] == entry["move_answer"])
         return entry
 
     def _palm_error(self, arm: str, target: PoseStamped, use_orientation: bool) -> dict:
         wanted = do_transform_pose(target.pose, self._lookup(target.header.frame_id))
         palm = self._lookup(PALMS[arm]).transform
         gap = [getattr(palm.translation, a) - getattr(wanted.position, a) for a in "xyz"]
-        errors = {
-            "target_in_root": [round(getattr(wanted.position, a), 4) for a in "xyz"],
-            "position_error_m": round(math.dist(gap, (0, 0, 0)), 4),
-        }
+        errors = {"target_in_root": [round(getattr(wanted.position, a), 4) for a in "xyz"]}
+        errors["position_error_m"] = round(math.dist(gap, (0, 0, 0)), 4)
         if use_orientation:
             dot = sum(getattr(palm.rotation, a) * getattr(wanted.orientation, a) for a in "xyzw")
             errors["angle_error_rad"] = round(2 * math.acos(min(1.0, abs(dot))), 4)
@@ -142,9 +142,12 @@ class ArmCheck(Node):
     def _lookup(self, frame: str):
         return self.tf_buffer.lookup_transform(BASE, frame, Time())
 
-    def _spin(self, seconds: float) -> None:
-        for _ in range(int(seconds * 20)):
+    def _settle(self, timeout_s: float) -> None:
+        self.still = 0
+        for _ in range(int(timeout_s * 20)):
             rclpy.spin_once(self, timeout_sec=0.05)
+            if self.still >= STILL_MESSAGES:
+                return
 
     def _wait(self, future, timeout_s: float):
         rclpy.spin_until_future_complete(self, future, timeout_sec=timeout_s)
