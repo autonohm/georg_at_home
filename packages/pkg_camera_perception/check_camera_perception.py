@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """P2 gate: Georg drives through a room and finds the objects only with the camera.
 
-Runs in the nav2 image with pkg_sim (check_tour) and this package on PYTHONPATH, see
+Runs in the evaluation image with pkg_sim (check_tour) and this package on PYTHONPATH, see
 check_camera_perception.bash.
 - Survey: Nav2 tour with a pause per waypoint; keeps the image with the most boxes and the costmap
 - survey_room: drives the waypoints and reads the object memory
@@ -120,20 +120,21 @@ def survey_room(survey: Survey, waypoints: list[tuple], pause_s: float) -> tuple
         visits[-1]["boxes_jpg"] = survey.image
     survey.pause(2.0)  # costmap update
     objects = survey.call(survey.list_objects, ListObjects.Request()).objects.detections
-    found = [
-        Placed(d.results[0].hypothesis.class_id, *_xyz(d.results[0].pose.pose.position))
-        for d in objects
-    ]
+    best = [(d.results[0].hypothesis.class_id, d.results[0].pose.pose.position) for d in objects]
+    found = [Placed(class_id, p.x, p.y, p.z) for class_id, p in best]
     return visits, found
 
 
-def gate_report(truth: dict[str, Placed], found: list[Placed], visits: list[dict]) -> dict:
+def gate_report(
+    truth: dict[str, Placed], found: list[Placed], visits: list[dict], sources: list
+) -> dict:
     """Compares found and true objects and decides the gate.
 
     Args:
         truth: True objects by name.
         found: Objects of the object memory.
         visits: Results of the waypoint visits.
+        sources: Nodes that publish perception/detections; only the camera may.
 
     Returns:
         Match report with names, missed objects, visits, limits and ok.
@@ -144,12 +145,13 @@ def gate_report(truth: dict[str, Placed], found: list[Placed], visits: list[dict
         pair["truth"], pair["found"] = names[pair["truth"]], found[pair["found"]].class_id
     report["missed"] = sorted(set(names) - {m["truth"] for m in report["matches"]})
     report["ok"] = (
-        all(v["ok"] for v in visits)
+        all(v["ok"] and v["boxes_jpg"] for v in visits)  # YOLO saw every waypoint
+        and sources == ["camera_perception"]  # no ground truth from sim_perception
         and (report["recall"] or 0.0) >= MIN_RECALL
         and report["mean_error_m"] is not None
         and report["mean_error_m"] <= MAX_MEAN_ERROR_M
     )
-    report.update(visits=visits, found_objects=[vars(f) for f in found])
+    report.update(visits=visits, found_objects=[vars(f) for f in found], detection_sources=sources)
     report["limits"] = {"min_recall": MIN_RECALL, "max_mean_error_m": MAX_MEAN_ERROR_M}
     return report
 
@@ -172,7 +174,9 @@ def main() -> None:
     visits, found = survey_room(survey, waypoints, args.pause_s)
     scene = yaml.safe_load(args.world_file.read_text(encoding="utf-8"))["scene_objects"]
     truth = objects_near(scene, OUR_CLASS, waypoints, NEAR_WAYPOINT_M)
-    report = {"world": args.world_file.name, **gate_report(truth, found, visits)}
+    publishers = survey.get_publishers_info_by_topic("perception/detections")
+    sources = sorted({info.node_name for info in publishers})
+    report = {"world": args.world_file.name, **gate_report(truth, found, visits, sources)}
     out = args.output_dir
     for visit in visits:  # the images go to files, not into the JSON
         out.joinpath(f"p2_boxes_{visit['place']}.jpg").write_bytes(visit.pop("boxes_jpg"))
@@ -183,10 +187,6 @@ def main() -> None:
     survey.destroy_node()
     rclpy.shutdown()
     raise SystemExit(0 if report["ok"] else 1)
-
-
-def _xyz(point) -> tuple[float, float, float]:
-    return (point.x, point.y, point.z)
 
 
 def _costmap_png(grid: OccupancyGrid, truth: dict[str, Placed], found: list[Placed]) -> bytes:

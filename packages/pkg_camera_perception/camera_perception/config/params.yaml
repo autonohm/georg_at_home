@@ -12,3 +12,7 @@ chest_republish:
     use_sim_time: false
     in_transport: compressed          # the sim camera sends JPEG only; yolo_ros needs raw
     out_transport: raw
+    qos_overrides:                    # cameras send best effort; the default reliable gets nothing
+      /chest_camera/color/image_raw/compressed:
+        subscription:
+          reliability: best_effort
