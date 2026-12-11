@@ -36,6 +36,10 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 | O13 | Images driften zwischen Phasen-Ständen (`sim` war vom P1-Stand, `nav2` älter als `ListObjects`) → vor jedem Gate die Images aus dem Phasen-Stand bauen; Gate-Skripte prüfen die Quelle der Daten | Befund | alle |
 | O14 | P3-Gate maß die Handfläche direkt nach „angekommen“ (0,02 rad je Motor) → Arm noch in Bewegung, Fehler bis 51 mm (`p3_arm_2`). Prüfung wartet jetzt auf 5 `joint_states` ohne Bewegung; Grenzen (10 mm, 0,05 rad) unverändert | entschieden | P3 |
 | O15 | `arm/check_reach` braucht bei TOO_FAR, BEHIND_BODY und NO_SOLUTION ~0,5 s (IK mit Neustarts, bevor der Grund feststeht), sonst 3–49 ms → unter der 1-s-Grenze für Services, für viele Abfragen (Greifplanung) aber langsam | Befund | P3 |
+| O16 | Nav2 bricht den Start ab („Failed to activate global_costmap … base_footprint to map“), wenn `slam_toolbox` `map` erst nach Nav2 liefert; die Wartezeit ist dann nur 0,5–1,5 s statt 60 s (vermutlich Sprung der Sim-Uhr) → `p4_arena_2`/`_3` hingen. P4-Gate startet Nav2 dann einmal neu und begrenzt die Tour auf 40 min. Ursache im Stack-Start – für Owner pkg_nav2 (z. B. Start nach SLAM oder Respawn) | Befund | P4 |
+| O17 | Schlafzimmertür der Arena 0,69 m (Türpfosten aus `Arena_AtHome.yaml`) < Georg 0,70 m (Arme) → Bett und Kleiderschrank unerreichbar (`p4_arena_4` 10/12). Wie Q5: Arm-Fahrhaltung 0,60 m löst das, Nav2-Tuning separat; P4 trotzdem gemergt | entschieden | P4 |
+| O18 | Orte `Kleiderschrank` (0,18 m) und `Tuer1` (0,34 m) liegen schon in `Arena_AtHome.yaml` näher an der Außenwand als Georgs halbe Breite; Tuer1 klappt mit Nav2-Toleranz, Kleiderschrank nicht. Quelle unverändert gelassen – Orte nur nach Messung in der echten Arena verschieben | Befund | P4 |
+| O19 | P4 klein entschieden: THOR-Prefab je Möbelstück nach Form/Größe (Tabelle, Couchtisch oval wie in der Arena), PC-Turm ohne THOR-Modell weggelassen, Türpfosten als Wandstücke 1,25 m, Ort-Prüfung mit Radius 0,35 m (`FIT_RADIUS_M`), Personen und Greifen nur Analyse | entschieden | P4 |
 | O2 | Habitat 3 (Personen-Avatare) als Idee für I22 in P4 merken; HSSD/SMPL-X-Lizenzen nicht-kommerziell (ungeprüft) | offen | P4 |
 
 ## P0 Bestandsaufnahme und Recherche
@@ -281,3 +285,100 @@ molmospaces `8ac5710`, reachability_map `690f93a`, curobo `8cc4de4`.
 - reachability_map-Patch (Frame `link1` → Planungsframe) als Upstream-PR möglich.
 - Durchlaufende Gelenke im URDF bekommen für die Karte die Motorgrenzen.
 - O6, O14, O15.
+
+## P4 Arena, Personen, Greif-Analyse, Code-Bericht (I1b, I22)
+
+**Was**
+- `georg_sim.arena_world` baut die @Home-Arena mit THOR-Möbeln (MolmoSpaces, CC BY 4.0, Q3) nach: je
+  Möbelstück aus `Arena_AtHome.yaml` (Polygone gleichen Namens ohne `#n`) ein THOR-Prefab, gedreht
+  (Front laut Tabelle) und in den Grundriss skaliert; Boden und Wände mit THOR-Texturen, Wände und
+  Türpfosten 1,25 m. Ergebnis: Kamera-Szene `assets/molmo/arena/Arena_AtHome.xml` (nicht in git) und
+  Welt `pkg_slam/maps/Arena_AtHome_thor.yaml`, deren Hindernisse die Grundrisse der Szene unter 1 m sind
+  (Lidar sieht, was die Kamera sieht). Orte unverändert aus `Arena_AtHome.yaml`.
+- `config/arena_furniture.yaml`: Tabelle Möbelstück → Prefab, Blickrichtung, Höhe, `stands_on`.
+- `Arena_AtHome.yaml`: Schlafzimmer-Wände geschätzt (Q4); Kopfzeile „edit the script“ entfernt (auch
+  `Wohnung.yaml`). `vertex_sets` nach `georg_sim/scene_vertices.py` (von `molmo_world` und `arena_world`
+  genutzt).
+
+**Warum**
+- Plan P4 (I1b): unsere Arena in RoboCasa-Optik, `Arena_AtHome.yaml` bleibt die Quelle.
+
+**Beweis**
+- `packages/pkg_sim/check_arena.bash results/2026-12-11/p4_arena_4` (Welt `Arena_AtHome_thor`):
+  - Arena-Bilder `Arena_AtHome_thor_top.png`, `…_corner_{45,135,225,315}.png` (THOR-Möbel, keine roten
+    Flächen, Lampe und Monitor auf dem Schreibtisch, Türpfosten).
+  - Sensoren: `merged_scan` 10 Hz, Kopf 10 Hz, Brust Farbe/Info/Tiefe 5 Hz, Bilder `…_head.jpg`,
+    `…_chest_color.jpg`, `…_chest_depth.png` zeigen die THOR-Szene.
+  - Tour **10/12** SUCCEEDED (Ende 0,09–0,24 m am Ziel): Sofa, Wohnzimmertisch, Esstisch, Kühlschrank,
+    Waschmaschine, Spülmaschine, Spüle, Mitte, Tür2, Tür1. **Bett, Kleiderschrank FAILED** (kein Weg):
+    Schlafzimmertür 0,69 m < Georg 0,70 m (O17) → Gate-Skript rot. MCAP `p4_arena_tour.mcap`,
+    `p4_arena_tour.json`.
+- Unit-Tests `pytest georg_sim` im sim-Image: 55 grün (11 neu in `test_arena.py`).
+- Läufe davor zeigen die gefundenen Fehler: `p4_arena` (9/12: rechteckiger THOR-Couchtisch ragte 0,1 m
+  über den ovalen Arena-Tisch → Sofa abgebrochen; ohne Türpfosten war die Tür 0,82 m), `_2` und `_3`
+  (Nav2 bricht den Start ab, wenn SLAM `map` spät liefert → Tour hing; O16). Vorher im Bau: THOR-
+  `ReceptacleCollider` als rote Kästen, `on:` als YAML-`true` (Lampe auf dem Boden) – beide behoben,
+  der zweite mit Test.
+
+**Personen (I22) – nur Analyse**
+- THOR/MolmoSpaces haben keine Menschen. Pose-Erkennung (YOLO-Pose auf der Brustkamera) braucht
+  fotorealistische, gestellte Menschen-Meshes; Kapsel-Humanoide (MuJoCo `humanoid`) erkennt kein Pose-Modell.
+- Quellen: MakeHuman (Export CC0, per Skelett gestellt, OBJ + Textur) · SMPL-X / Habitat-3-Avatare (nur
+  nicht-kommerziell, O2) · Mixamo (Adobe-Lizenz, nicht weitergeben).
+- Empfehlung: 3–5 MakeHuman-Figuren (stehen, sitzen, zeigen, liegen) als statische Meshes in die
+  Arena-Tabelle (`faces`, `stands_on` wie Möbel); YOLOv8n-pose im Container `camera_perception`. Eigener
+  Schritt nach Lenny-OK – darum hier nur Analyse.
+
+**Greifen – nur Analyse**
+- Bestand: Branch `pkg_grasp` – Action `GraspPlanning` ruft D(R,O) `validate.py` (Conda, Isaac Gym, Pfade
+  `/home/athome/...` fest); liefert Fingergelenke + Handgelenk relativ zu einem bekannten Objekt-Mesh
+  (ContactDB).
+- Kette und was fehlt: Objekt-6D-Pose + Mesh aus der Brustkamera (P2 liefert nur Mittelpunkt + Box) →
+  Greifpose Hand←Objekt → Palm-Ziel in `root` → P3 `arm/move_to_pose` (pib-sdk-IK, da) → Vorgreif-Anfahrt
+  und Kollisionsprüfung (pib-3d-URDF ohne Kollisionsgeometrie) → Finger schließen (kein Hand-Interface) →
+  Basisposition (inverse Erreichbarkeit aus der P3-Karte).
+- P3-Befund: Arbeitsraum vor pib klein (y bis −0,4 m, z −0,15 … −0,75 m unter `root`) → Tischhöhe
+  0,75 m nur mit passender Basis-Stellung; `check_reach` bei Ablehnung ~0,5 s (O15) → für viele
+  Kandidaten zu langsam.
+- Empfehlung: zuerst Top-Down-Griff ohne D(R,O) (Palm über Objektmitte, Finger zu) hinter einer
+  Action `arm/grasp`, dann D(R,O) als Planer hinter derselben Action.
+
+**Code-Bericht (desloppify, debtmap) – nur Bericht, nichts geändert**
+- Lauf auf einer Kopie (nicht im Repo) von `pkg_arm`, `pkg_camera_perception`, `pkg_sim` (Stand nach
+  P2/P3/P4): debtmap 0.24.1 (`analyze --top 15`), desloppify `3a7735d` (`scan --profile objective`).
+- debtmap: 172 Punkte, 31 je 1000 Zeilen. Oben: `worlds.list_worlds` (zykl. 9, Tiefe 4) und
+  `World.from_yaml` (12) – beide Bestand vom 08.12.; aus diesem Plan `render_arm.draw_reach_map` (13,
+  kognitiv 31), `molmo_world._randomize` (11); `check_arm.py` und `camera_node.py` an der 200-Zeilen-Grenze
+  („god object“).
+- desloppify objektiv 79/100, 112 Funde. Echt: `CENTIDEG_PER_RAD` doppelt (`arm_node`, `check_arm`) ·
+  zwei stumme `except OSError` in `worlds.py`/`sim2d_node.py` (Bestand, widerspricht AGENTS §1.5) ·
+  `SimCamera` mit 18 Attributen.
+- Fehlalarme (begründet): 39 „verwaiste“ Dateien und 24 „ungetestete Module“ = ROS-Einstiegspunkte,
+  Launch-Dateien und Gate-Skripte (durch Sim-Gates belegt; `core.py`-Tests findet das Tool im
+  verschachtelten Paket nicht) · 11 „unsicheres XML“ = URDF/MJCF aus dem eigenen Repo · 9 „nicht atomare
+  Schreibvorgänge“ = Gate-Ergebnisse · 3 „Dict-Schlüssel nie geschrieben“ = per `dict(...)`/`update` gesetzt ·
+  37 Dateien in einem Ordner = AGENTS §4 (flach).
+- Empfehlung: `draw_reach_map` teilen, `CENTIDEG_PER_RAD` aus einer Quelle, stumme `except` loggen
+  (Owner pkg_sim) – je eigener kleiner Schritt.
+
+**Lenny prüft**
+- Arena-Bilder `Arena_AtHome_thor_{top,corner_*}.png` (Möbelwahl und Blickrichtungen plausibel?),
+  Brustkamera-Bilder, Tour-JSON und MCAP in `results/2026-12-11/p4_arena_4/`; `config/arena_furniture.yaml`.
+
+**Am Roboter testen**
+- Nichts: reine Sim. Am Roboter zählt die echte Arena.
+
+**Berührt Bestehendes**
+- `pkg_slam/maps/Arena_AtHome.yaml` (geschätzte Schlafzimmer-Wände, Kopfzeile), `Wohnung.yaml` (Kopfzeile).
+- `pkg_sim`: `molmo_world` importiert `vertex_sets` aus `scene_vertices.py` (`test_molmo_world.py` →
+  `test_scene_vertices.py`); `check_molmo.bash` (Szenen-Prüfung je Seed); README (Run-Zeile).
+
+**Für Owner**
+- pkg_slam: `Arena_AtHome.yaml` ist jetzt die Quelle (Konverter fehlt im Repo); die Wände `Wand_*`
+  sind geschätzt (Q4) – bitte mit dem echten Grundriss vergleichen.
+- pkg_nav2: Start-Rennen mit SLAM (O16).
+
+**Rückgängig**
+- `git revert -m 1 <Merge-Commit>` (Tag `sva-p4`); Szene `assets/molmo/arena/` löschen.
+
+**Offene Punkte:** O2, O16–O19; Personen und Greifen als eigene Schritte (siehe oben).
