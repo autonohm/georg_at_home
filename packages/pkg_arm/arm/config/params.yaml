@@ -10,3 +10,12 @@ arm:
     limits_file: /config/pib_limits.yaml   # motor limits of pkg_pib_model (mounted)
     move_timeout_s: 10.0                   # longest wait for the motors to arrive [s]
     arrive_tolerance_rad: 0.02             # motors closer than this to the target have arrived
+
+# Settings of launch/reach_map.launch.py (DLR-MO/reachability_map, not a node parameter block)
+reach_map:
+  urdf_file: /ws/model/pib.urdf          # pib-3d URDF, copied from the pib_model image
+  base_link: root
+  tips: {right: d01_r_palm_right, left: d01_l_palm_left}
+  motor_limits_rad: [-1.5708, 1.5708]   # continuous arm joints get the motor limits (pib_limits)
+  voxel_m: 0.05                          # voxel edge of the map [m]
+  step_deg: 15.0                         # joint sampling step [deg]

@@ -13,6 +13,7 @@ flowchart LR
     T[/tf: target frame to root/] --> N
     N -->|apply_joint_trajectory| M(fake motors / pib-backend)
     M -->|joint_states| N
+    U[/pib-3d URDF + config/pib_arms.srdf/] --> R(reachability_map) --> V[/arm/reach_map_right, _left/]
 ```
 
 ## Classes
@@ -66,6 +67,7 @@ classDiagram
 | `arm/move_to_pose` | `georg_arm_msgs/MoveArm` | action | palm to a pose; unreachable = aborted with reason |
 | `apply_joint_trajectory` | `datatypes/ApplyJointTrajectory` | client | motor targets [rad] |
 | `joint_states` | `sensor_msgs/JointState` | in | motor angles [centidegree] |
+| `arm/reach_map_<side>` | `visualization_msgs/MarkerArray` | out | reachable voxels in frame `root` (launch `reach_map`) |
 
 ## Parameters
 
@@ -77,10 +79,12 @@ classDiagram
 | `limits_file` | str | `/config/pib_limits.yaml` | motor limits (pkg_pib_model) |
 | `move_timeout_s` | float | 10.0 | longest wait for arrival [s] |
 | `arrive_tolerance_rad` | float | 0.02 | arrived when all motors are this close [rad] |
+| `reach_map.*` | | | URDF, tips, motor limits, voxel 0.05 m, step 15° of the map |
 
 ## Run
 
 ```bash
 ./projectctl.bash up sim   # arm next to the fake motors
+docker exec arm ros2 launch arm reach_map.launch.py side:=right   # reachability map, transient local
 cd arm && pytest arm
 ```
