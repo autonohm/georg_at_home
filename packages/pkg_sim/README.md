@@ -53,6 +53,10 @@ classDiagram
     rng : Random
     publish(pose: Pose, rays: Raycast, stamp: Time, period: float) None
   }
+  class Light {
+    diffuse : tuple[float, float, float]
+    pos : tuple[float, float, float]
+  }
   class MuJoCoBase {
     base_id
     data
@@ -75,6 +79,10 @@ classDiagram
     truth
     publish(pose: Pose, velocity: Velocity, dt: float, stamp: Time) None
     publish_mounts(mounts: list[Pose], stamp: Time) None
+  }
+  class Placement {
+    faces_deg : int
+    scale : tuple[float, float, float]
   }
   class PlanarBase {
     pose : Pose
@@ -119,13 +127,18 @@ classDiagram
     base_pose : NoneType, tuple
     camera
     data
+    depth_pub
+    depth_range
     frame
     height
+    hfov
+    info_pub
     map_file : str
     model
     pub
     quality
     renderer : NoneType
+    static_tf
     tf_buffer
     tf_listener
     vfov
