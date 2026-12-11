@@ -21,6 +21,7 @@ import yaml
 from georg_sim import molmo, shards
 from georg_sim.footprint import bounds, footprints
 from georg_sim.reach import reachable
+from georg_sim.scene_vertices import vertex_sets
 from georg_sim.world import World
 
 HF = "https://huggingface.co/datasets/allenai/molmospaces/resolve/main/mujoco"
@@ -89,7 +90,7 @@ def build(assets: Path, maps: Path, house: str, seed: int, container_assets: str
     collision = [
         i for i in range(model.ngeom) if model.geom_contype[i] or model.geom_conaffinity[i]
     ]
-    polygons = footprints(_vertex_sets(model, data, collision), BLOCKING_BAND_M, MIN_FOOTPRINT_M2)
+    polygons = footprints(vertex_sets(model, data, collision), BLOCKING_BAND_M, MIN_FOOTPRINT_M2)
     world = World([], polygons, [], {})
     places = molmo.room_places(plan["rooms"], world, PLACE_CLEARANCE_M)
     start = next((n for n in places if n.startswith("LivingRoom")), next(iter(places)))
@@ -132,34 +133,6 @@ def _randomize(spec: mujoco.MjSpec, plan: dict, metadata: dict, rng: random.Rand
         target.quat = quat
 
 
-def _vertex_sets(model: mujoco.MjModel, data: mujoco.MjData, geoms: list[int]) -> list:
-    sets = []
-    for i in geoms:
-        local = _local_vertices(model, i)
-        if local is not None:
-            sets.append(data.geom_xpos[i] + local @ data.geom_xmat[i].reshape(3, 3).T)
-    return sets
-
-
-def _local_vertices(model: mujoco.MjModel, geom: int) -> np.ndarray | None:
-    kind, size = int(model.geom_type[geom]), model.geom_size[geom]  # numpy int, not the enum
-    if kind == mujoco.mjtGeom.mjGEOM_MESH:
-        mesh = model.geom_dataid[geom]
-        start = model.mesh_vertadr[mesh]
-        return model.mesh_vert[start : start + model.mesh_vertnum[mesh]]
-    half = {
-        int(mujoco.mjtGeom.mjGEOM_BOX): size,
-        int(mujoco.mjtGeom.mjGEOM_ELLIPSOID): size,
-        int(mujoco.mjtGeom.mjGEOM_SPHERE): [size[0]] * 3,
-        int(mujoco.mjtGeom.mjGEOM_CYLINDER): [size[0], size[0], size[1]],
-        int(mujoco.mjtGeom.mjGEOM_CAPSULE): [size[0], size[0], size[1] + size[0]],
-    }.get(kind)
-    if half is None:
-        return None  # planes and height fields lie on the floor
-    signs = np.array([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)])
-    return signs * np.asarray(half)
-
-
 def _object_boxes(model: mujoco.MjModel, data: mujoco.MjData, metadata: dict) -> dict:
     boxes = {}
     for body, entry in metadata["objects"].items():
@@ -167,7 +140,7 @@ def _object_boxes(model: mujoco.MjModel, data: mujoco.MjData, metadata: dict) ->
             model.body(name).id for name in entry["name_map"]["bodies"] if _has_body(model, name)
         }
         geoms = [i for i in range(model.ngeom) if model.geom_bodyid[i] in ids]
-        sets = _vertex_sets(model, data, geoms)
+        sets = vertex_sets(model, data, geoms)
         if sets:
             boxes[body] = bounds(sets)
     return boxes

@@ -2,7 +2,7 @@ import mujoco
 import numpy as np
 import pytest
 
-from georg_sim import molmo_world
+from georg_sim.scene_vertices import vertex_sets
 
 SCENE = """<mujoco><worldbody>
   <geom name="table_leg" type="box" pos="1 2 0.35" size="0.02 0.02 0.35"/>
@@ -21,7 +21,7 @@ def scene_fixture():
 
 def test_box_and_sphere_geoms_give_world_vertices(scene):
     model, data = scene
-    sets = molmo_world._vertex_sets(model, data, [0, 1])  # pylint: disable=protected-access
+    sets = vertex_sets(model, data, [0, 1])
     leg, ball = sets[0], sets[1]
     assert leg[:, 0].min() == pytest.approx(0.98) and leg[:, 2].max() == pytest.approx(0.7)
     assert np.ptp(ball[:, 2]) == pytest.approx(0.2)
@@ -29,4 +29,4 @@ def test_box_and_sphere_geoms_give_world_vertices(scene):
 
 def test_planes_have_no_footprint(scene):
     model, data = scene
-    assert not molmo_world._vertex_sets(model, data, [2])  # pylint: disable=protected-access
+    assert not vertex_sets(model, data, [2])
