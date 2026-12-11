@@ -5,11 +5,11 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 
 ## Übergabe
 
-- Agent: Claude Code · Zeit: 2026-12-11 07:45 · Branch: `sva/p1-sim` (von `sim_vision_arm`)
-- Phase und Schritt: P1 – Gate gelaufen (`p1_molmo_5`), Abschnitt P1 geschrieben; Merge wartet auf Q5 (bis ~08:05)
-- Fertig: Sensoren/Bilder beide Seeds grün, Tour 2/3; P2-Image `perception` neu gebaut
-- Nächster Schritt: Q5 entscheiden → P1 mergen (Tag `sva-p1`); dann P2-Gate (`sva/p2-yolo`),
-  P3-Gate nach Arm-Build (läuft, ~50 min). Gates nie parallel zu Builds (O11)
+- Agent: Claude Code · Zeit: 2026-12-11 09:05 · Branch: `sim_vision_arm` (P1 gemergt, Tag `sva-p1`)
+- Phase und Schritt: P1 fertig (Q5 ohne Antwort entschieden); P4-Arena-Builder in Arbeit auf `sva/p4-arena`
+- Fertig: Images `perception` (P2) und `arm` (P3, mit reachability_map-Patch) gebaut
+- Nächster Schritt: P2-Gate auf `sva/p2-yolo` (nach Merge von `sim_vision_arm`), dann P3-Gate;
+  dazwischen P4: rote Möbel-Oberseiten im Render, Innenwände (Q4) in `Arena_AtHome.yaml`
 - Annahmen: Brustkamera-Montage geschätzt (base_link +1,15 m, 29° nach unten), siehe O3
 
 ## Offene Punkte
@@ -24,7 +24,7 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 | O6 | pib-sdk-FK = pib-3d-URDF-FK (300 Zufallsposen je Arm): rechts 0,0 mm; links nur mit `sdkSign: -1` aus `mapping.json` (`upper_arm_left_rotation`, `lower_arm_left_rotation`), sonst bis 385 mm daneben → P3 rechnet IK→Motor mit `sdkSign`; SDK-Basis = pib-3d `root` + 0,7731 m in z | Befund | P3 |
 | Q3 | P4-Arena: Möbel aus **MolmoSpaces-THOR** (schon geladen, MJCF mit Texturen, CC BY 4.0) auf die Grundrisse von `Arena_AtHome.yaml` statt RoboCasa-Assets? THOR deckt Sofa, Stuhl, Tisch, Bett, Kühlschrank, Spüle, Regal, Lampe, Pflanze, Mülleimer ab; fehlt: Spülmaschine. Empfehlung: THOR, RoboCasa nur für Fehlendes. Push an Lenny 2026-12-11 → **Review: ohne Antwort von Lenny entschieden** (THOR) | entschieden | P4 |
 | Q4 | P4-Arena: `Competition_Arena_AtHome.usdc` (und `generated/`) liegen nicht auf dieser Maschine; `Arena_AtHome.yaml` hat nur Möbel-Grundrisse und die Außenbox, **keine Innenwände** (auch heute in `sim2d` nicht). Bitte USD nach `pkg_sim/assets/arena/` legen? Sonst Wände aus Türen/Möbeln schätzen und in die YAML schreiben (als Annahme markiert). Push an Lenny 2026-12-11 06:11 → **Review: ohne Antwort von Lenny entschieden** (Wände schätzen, nur wo Möbel und Türpfosten sie klar zeigen; `assets/README.md`: Wände 1,25 m hoch, drei Türen) | entschieden | P4 |
-| Q5 | P1-Gate: Sensoren + Bilder grün (2 Seeds), Tour 2/3 – Küche nur durch 0,9-m-Engstelle zwischen Esstisch und Theke, Georg 0,70 m breit (Arme) → Nav2 hängt. Empfehlung: P1 mergen, Küche als offener Punkt, Nav2-Tuning (Planer meidet Engstellen, Arm-Fahrhaltung 0,60 m) separat. Push an Lenny 2026-12-11 07:35 | offen | P1 |
+| Q5 | P1-Gate: Sensoren + Bilder grün (2 Seeds), Tour 2/3 – Küche nur durch 0,9-m-Engstelle zwischen Esstisch und Theke, Georg 0,70 m breit (Arme) → Nav2 hängt. Empfehlung: P1 mergen, Küche als offener Punkt, Nav2-Tuning (Planer meidet Engstellen, Arm-Fahrhaltung 0,60 m) separat. Push an Lenny 2026-12-11 07:35 → **Review: ohne Antwort von Lenny entschieden** (P1 gemergt, Küche offen, Nav2-Tuning separat) | entschieden | P1 |
 | O7 | Bad in `val_10` gestrichen: Tür 0,85 m < 0,90 m (Georg 0,70 m + 0,10 m je Seite, `DOOR_RADIUS_M` 0,45) | entschieden | P1 |
 | O8 | MolmoSpaces-Welten: alles unter 1 m blockiert (wie Arena; Tischplatten treffen Körper/Arme, nicht den Lidar); Grundrisse, die in einem größeren liegen, fallen weg (Tasse auf Tisch) → 519 statt 1426 Polygone | entschieden | P1 |
 | O9 | Seeds ändern Farben/Licht/Objektlage nur mild (Bilder s1/s2 ähnlich) – stärkere Randomisierung bei Bedarf in P2 | Befund | P1 |
