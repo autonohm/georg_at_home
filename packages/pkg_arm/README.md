@@ -79,7 +79,7 @@ classDiagram
 | `limits_file` | str | `/config/pib_limits.yaml` | motor limits (pkg_pib_model) |
 | `move_timeout_s` | float | 10.0 | longest wait for arrival [s] |
 | `arrive_tolerance_rad` | float | 0.02 | arrived when all motors are this close [rad] |
-| `reach_map.*` | | | URDF, tips, motor limits, voxel 0.05 m, step 15° of the map |
+| `reach_map.*` (`config/reach_map.yaml`) | | | URDF, tips, motor limits, voxel 0.05 m, step 15° of the map |
 
 ## Run
 

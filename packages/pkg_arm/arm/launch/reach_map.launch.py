@@ -21,7 +21,7 @@ PACKAGE = "arm"
 
 def _reach_map(context: LaunchContext) -> list[Node]:
     config = Path(get_package_share_directory(PACKAGE)) / "config"
-    settings = yaml.safe_load((config / "params.yaml").read_text(encoding="utf-8"))["reach_map"]
+    settings = yaml.safe_load((config / "reach_map.yaml").read_text(encoding="utf-8"))["reach_map"]
     side = LaunchConfiguration("side").perform(context)
     urdf = Path(settings["urdf_file"]).read_text(encoding="utf-8")
     joints = chain_joints(urdf, settings["base_link"], settings["tips"][side])

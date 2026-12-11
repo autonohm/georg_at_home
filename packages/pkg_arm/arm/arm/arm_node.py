@@ -182,12 +182,14 @@ def _resolve(future: Future, value: bool) -> None:
 
 def main() -> None:
     """Runs the arm node; on Ctrl+C or docker stop (SIGINT) a running move is stopped first."""
-    with rclpy.init(signal_handler_options=SignalHandlerOptions.NO):
-        node = ArmNode()
-        try:
-            rclpy.spin(node)
-        except KeyboardInterrupt:
-            node.hold()
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)  # no context manager in Jazzy
+    node = ArmNode()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        node.hold()
+    node.destroy_node()
+    rclpy.try_shutdown()
 
 
 if __name__ == "__main__":
