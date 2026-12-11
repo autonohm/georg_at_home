@@ -238,6 +238,19 @@ hängen kaum voneinander ab: hängt eine, weiter mit der nächsten und später z
 - **Gate:** Georg fährt in der nachgebauten Arena eine Tour über ihre Orte; Bilder der Arena.
   Analysen und Code-Bericht in `REVIEW.md`.
 
+### P6 Fotorealistische Kamera mit 3D Gaussian Splatting (Lennys Auftrag 2026-12-11)
+
+- Kamerabild aus Splats statt aus dem MuJoCo-Raster: `gaussian_renderer` (MIT, der Renderer von
+  DISCOVERSE, gepinnt) im bestehenden Kamera-Knoten. Physik, Lidar, Nav2 und die Topics bleiben.
+- Eigenes GPU-Image (CUDA, PyTorch, gsplat) als eigenes Profil; ohne GPU läuft alles wie heute.
+- Welten: zum Testen die DISCOVERSE-Scans; offen lizenziert selbst gebaut aus Infinigen Indoors
+  (BSD) → Cycles-Bilder → Splat, das Mesh liefert die Physik; Notlösung InteriorGS + SAGE-3D
+  (nur Forschung, nicht weitergeben). Splat-Dateien nie ins Git.
+- Objekte: Google Scanned Objects (CC BY 4.0) über Mesh2Splat (BSD) als Splats.
+- Jetson Thor (aarch64) erst danach prüfen; VLA-Training ist nicht Teil von P6.
+- **Gate:** Georg fährt in einer Splat-Welt eine Tour; Kopf- und Brustkamera liefern Splat-Bilder
+  mit mindestens 10 Hz, YOLO läuft darauf; Bilder und Bildrate im JSON.
+
 ## Definition of Done (jede Phase)
 
 - [ ] Sim-Gate grün, Ergebnis-JSON, Beweis-MCAP und Video/Bilder abgelegt
