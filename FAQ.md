@@ -124,3 +124,13 @@ README, I14). Pro Frage: kurze Antwort, Beleg im Repo.
   (Countdown → `SUCCEEDED`, Abbruch nach 0,5 s → `canceled`) und sauberes Beenden nach
   `docker stop` (alle 3 Nodes). Ergebnis als JSON + MCAP unter `results/`.
 - Beleg: Commit 014 `e5f7e36`, Lauf bestanden laut Commit 015.
+
+## Sim
+
+**Wie ist eine Welt-Datei (`pkg_slam/maps/*.yaml`) aufgebaut, und brauchen wir das Erzeuger-Skript?**
+- `map:` Größe und Auflösung; `objects:` benannte Orte mit Position (`Sofa`, `Kuehlschrank` – daher
+  kennt der Agent „Fahr zum Sofa“); `polygons:` Wände und Möbel, daraus baut die Sim die Hindernisse.
+- Erzeugt einmal von einem KI-gebauten Skript (`pkg_sim/tools/build_world.py`, nur lokal, E4). Zum
+  Betrieb nicht nötig: Sim, Taskmanager und Tests lesen nur die YAML; Weltvarianten für den
+  Nachtlauf erzeugt `pkg_sim/georg_sim/worlds.py` (im Repo). Die YAML ist die Quelle.
+- Beleg: Commit 020 `1b3b78c` (Import aus Burr).

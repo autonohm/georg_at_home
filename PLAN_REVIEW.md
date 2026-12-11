@@ -47,9 +47,9 @@ Hier sammeln wir beschlossene Änderungen in der Form **Commit → Änderung →
 
 ### P2 · Simulation (30 Commits)
 
-- [ ] 018 `326ba22` feat(interfaces): import simulator reset action from Burr
-- [ ] 019 `0a328e3` docs(rai): record phase two integration steps
-- [ ] 020 `1b3b78c` feat(slam): import simulator worlds from Burr
+- [x] 018 `326ba22` feat(interfaces): import simulator reset action from Burr → behalten
+- [x] 019 `0a328e3` docs(rai): record phase two integration steps → behalten
+- [x] 020 `1b3b78c` feat(slam): import simulator worlds from Burr → behalten (Arena in RoboCasa: ISSUES I1b)
 - [ ] 021 `1d01954` docs(rai): record imported simulator worlds
 - [ ] 022 `82ad980` docs(rai): hand off phase two pre-commit findings
 - [ ] 023 `c5c02f4` docs(plan): add continuous execution rules

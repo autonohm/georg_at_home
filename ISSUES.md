@@ -16,6 +16,10 @@ Klammern.
 - I1a · Licht, Texturen und Objekte zufällig variieren (Domain Randomization), damit YOLO nicht nur
   bei einem Licht funktioniert. Neue MuJoCo-Lichteinstellungen nutzen; MuJoCos neuer
   Filament-Renderer (PBR) später prüfen, RoboCasa reicht vermutlich.
+- I1b · Ganz hinten im Plan: unsere @Home-Arena in RoboCasa nachbauen. Grundriss, Orte und Möbel gibt
+  es schon (`pkg_slam/maps/Arena_AtHome.yaml`), nur schlicht – in RoboCasa-Optik wäre sie top.
+  Die YAML ist die Quelle; das alte Erzeuger-Skript (`pkg_sim/tools/`, nur lokal, E4) wird nicht
+  gebraucht. Kopfzeile „edit the script, not this file“ aus den Welt-Dateien entfernen.
 
 ## Wahrnehmung
 - I2 · Unsere YOLO-Modelle direkt auf Sim-Bildern laufen lassen, statt der Weltinformation der Sim.
