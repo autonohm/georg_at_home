@@ -5,11 +5,11 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 
 ## Übergabe
 
-- Agent: Claude Code · Zeit: 2026-12-11 04:45 · Branch: `sva/p1-sim` (von `sim_vision_arm`)
-- Phase und Schritt: P1 – Welten `Molmo_val_10_s1/s2` committet (pkg_slam/maps)
-- Fertig: Assets per `fetch` (SHA-256 geprüft), Download/Entpacken in `shards.py` (200-Zeilen-Grenze)
-- Nächster Schritt: `sim`-Image neu bauen (läuft, ~30 min: neue pip-Zeile baut rosdep-Schicht neu),
-  dann Gate `packages/pkg_sim/check_molmo.bash results/2026-12-11/p1_molmo`
+- Agent: Claude Code · Zeit: 2026-12-11 07:45 · Branch: `sva/p1-sim` (von `sim_vision_arm`)
+- Phase und Schritt: P1 – Gate gelaufen (`p1_molmo_5`), Abschnitt P1 geschrieben; Merge wartet auf Q5 (bis ~08:05)
+- Fertig: Sensoren/Bilder beide Seeds grün, Tour 2/3; P2-Image `perception` neu gebaut
+- Nächster Schritt: Q5 entscheiden → P1 mergen (Tag `sva-p1`); dann P2-Gate (`sva/p2-yolo`),
+  P3-Gate nach Arm-Build (läuft, ~50 min). Gates nie parallel zu Builds (O11)
 - Annahmen: Brustkamera-Montage geschätzt (base_link +1,15 m, 29° nach unten), siehe O3
 
 ## Offene Punkte
@@ -24,6 +24,12 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 | O6 | pib-sdk-FK = pib-3d-URDF-FK (300 Zufallsposen je Arm): rechts 0,0 mm; links nur mit `sdkSign: -1` aus `mapping.json` (`upper_arm_left_rotation`, `lower_arm_left_rotation`), sonst bis 385 mm daneben → P3 rechnet IK→Motor mit `sdkSign`; SDK-Basis = pib-3d `root` + 0,7731 m in z | Befund | P3 |
 | Q3 | P4-Arena: Möbel aus **MolmoSpaces-THOR** (schon geladen, MJCF mit Texturen, CC BY 4.0) auf die Grundrisse von `Arena_AtHome.yaml` statt RoboCasa-Assets? THOR deckt Sofa, Stuhl, Tisch, Bett, Kühlschrank, Spüle, Regal, Lampe, Pflanze, Mülleimer ab; fehlt: Spülmaschine. Empfehlung: THOR, RoboCasa nur für Fehlendes. Push an Lenny 2026-12-11 → **Review: ohne Antwort von Lenny entschieden** (THOR) | entschieden | P4 |
 | Q4 | P4-Arena: `Competition_Arena_AtHome.usdc` (und `generated/`) liegen nicht auf dieser Maschine; `Arena_AtHome.yaml` hat nur Möbel-Grundrisse und die Außenbox, **keine Innenwände** (auch heute in `sim2d` nicht). Bitte USD nach `pkg_sim/assets/arena/` legen? Sonst Wände aus Türen/Möbeln schätzen und in die YAML schreiben (als Annahme markiert). Push an Lenny 2026-12-11 | offen | P4 |
+| Q5 | P1-Gate: Sensoren + Bilder grün (2 Seeds), Tour 2/3 – Küche nur durch 0,9-m-Engstelle zwischen Esstisch und Theke, Georg 0,70 m breit (Arme) → Nav2 hängt. Empfehlung: P1 mergen, Küche als offener Punkt, Nav2-Tuning (Planer meidet Engstellen, Arm-Fahrhaltung 0,60 m) separat. Push an Lenny 2026-12-11 07:35 | offen | P1 |
+| O7 | Bad in `val_10` gestrichen: Tür 0,85 m < 0,90 m (Georg 0,70 m + 0,10 m je Seite, `DOOR_RADIUS_M` 0,45) | entschieden | P1 |
+| O8 | MolmoSpaces-Welten: alles unter 1 m blockiert (wie Arena; Tischplatten treffen Körper/Arme, nicht den Lidar); Grundrisse, die in einem größeren liegen, fallen weg (Tasse auf Tisch) → 519 statt 1426 Polygone | entschieden | P1 |
+| O9 | Seeds ändern Farben/Licht/Objektlage nur mild (Bilder s1/s2 ähnlich) – stärkere Randomisierung bei Bedarf in P2 | Befund | P1 |
+| O10 | Alter Container `recorder` (2026-12-10 23:29, nie gestartet, Image nav2) blockierte den Namen → stehen gelassen, Gates nutzen `p1_/p2_/p3_recorder` | entschieden | P1 |
+| O11 | Gates nie parallel zu Docker-Builds: CPU-Last ließ die Sim-Uhr springen, Nav2-Acks liefen ab (`p1_molmo_4`) | Befund | alle |
 | O2 | Habitat 3 (Personen-Avatare) als Idee für I22 in P4 merken; HSSD/SMPL-X-Lizenzen nicht-kommerziell (ungeprüft) | offen | P4 |
 
 ## P0 Bestandsaufnahme und Recherche
@@ -80,3 +86,50 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 **Beweis:** nur Recherche – Quellen: pib-sdk `f7ad483`, pib-backend `ba7ea994`, robocasa `8471065`,
 molmospaces `8ac5710`, reachability_map `690f93a`, curobo `8cc4de4`.
 **Rückgängig:** `git revert <P0-Commit>` (nur `REVIEW.md`).
+
+## P1 Realistische Sim (MolmoSpaces, Seeds, Brustkamera)
+
+**Was**
+- `georg_sim.molmo_world`: holt ein gepinntes MolmoSpaces-Haus (ProcTHOR `val_10`, SHA-256 geprüft)
+  und baut Welt-YAML (Grundrisse aller Teile unter 1 m, Orte je Raum, Szenen-Objekte) und
+  Kamera-Szene (ganzes MJCF). `--seed N` = Domain Randomization (Materialfarben, Licht, Lage der
+  losen Objekte). Committet: `pkg_slam/maps/Molmo_val_10_s1.yaml`, `_s2.yaml`.
+- Orte nur in Räumen, in die Georg passt (`georg_sim.reach`, O7) → `val_10`: Küche, Schlaf-, Wohnzimmer.
+- Kamera-Knoten rendert ganze MJCF-Szenen; optional Tiefe (16UC1 mm), `camera_info`, Montage-TF.
+- Brust-RGB-D, opt-in `GEORG_CHEST_CAMERA=true`: generisch, 86° hfov, 0,2–6 m, 5 Hz (O3, O4).
+- Assets (~5 GB) außerhalb von git: `python3 -m georg_sim.molmo_world fetch` (README).
+
+**Warum**
+- Plan P1 (I1, I1a): realistische Wohnung statt Polygon-Welt; Q1 → MolmoSpaces (MJCF direkt).
+
+**Beweis**
+- `packages/pkg_sim/check_molmo.bash results/2026-12-11/p1_molmo_5` (ohne Parallel-Last):
+  - Sensoren beide Seeds: `merged_scan` 10 Hz, Kopf 10 Hz, Brust Farbe/Info/Tiefe 5 Hz
+    (`Molmo_val_10_s{1,2}_sensors.json`, Bilder `*_head.jpg`, `*_chest_color.jpg`, `*_chest_depth.png`).
+  - Tour Seed 1: Schlafzimmer und Wohnzimmer SUCCEEDED (0,23 m), Küche CANCELED (Q5)
+    → `p1_molmo_tour.json`, MCAP `p1_molmo_tour.mcap`.
+- Unit-Tests `pytest georg_sim` im sim-Image: 44 grün.
+- Läufe `p1_molmo` … `_4` zeigen die gefundenen Fehler: Kamera-Absturz (PIL vs. `sensor_msgs`
+  `Image`), Badtür 0,85 m, Küchen-Ort unter dem Esstisch, CPU-Last (O11). `_6`: 0,8 m Platz am Ort
+  half nicht (zurückgenommen).
+
+**Lenny prüft**
+- Bilder je Seed in `results/2026-12-11/p1_molmo_5/`, Tour-JSON, MCAP in Lichtblick (Fahrt Wohn- → Schlafzimmer).
+
+**Am Roboter testen**
+- Nichts (nur Sim). Brustkamera-Montage (O3) am echten Roboter messen.
+
+**Berührt Bestehendes**
+- `pkg_sim`: `camera_node.py`, `camera_scene.py`, `worlds.py`, `georg_sim.launch.py`,
+  `config/params.yaml` (Kamera-Szene, Tiefe, Brustkamera), `Dockerfile` (zstandard),
+  `docker-compose.yaml` (Asset-Mount, `GEORG_CHEST_CAMERA`), README; `.gitignore`.
+  Standard bleibt `sim2d` + `Arena.yaml`, Brustkamera aus.
+
+**Für Owner**
+- pkg_sim: neue Module `molmo.py`, `molmo_world.py`, `shards.py`, `footprint.py`, `camera_msgs.py`,
+  `reach.py`; Gate-Skripte `check_molmo.bash`, `check_cameras.py`.
+
+**Rückgängig**
+- `git revert -m 1 <Merge-Commit>` (Tag `sva-p1`).
+
+**Offene Punkte:** Q5, O3, O4, O7–O11.
