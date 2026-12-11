@@ -5,17 +5,18 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 
 ## Übergabe
 
-- Agent: Claude Code · Zeit: 2026-12-11 03:25 · Branch: `sim_vision_arm`
-- Phase und Schritt: P0 fertig, Tag `sva-p0`; P1 beginnt auf `sva/p1-sim`
-- Fertig: Recherche; Q1 beantwortet (MolmoSpaces); Ladetest iTHOR `FloorPlan201` in MuJoCo 3.16 ok
-- Nächster Schritt: P1 – MolmoSpaces-Welt als zusätzliche Welt (Konverter, Kamera, Brust-RGB-D)
-- Annahmen: Q1-Antwort war abgeschnitten, gelesen als „MolmoSpaces ja, sonst ManiSkill/Habitat"
+- Agent: Claude Code · Zeit: 2026-12-11 03:55 · Branch: `sva/p1-sim` (von `sim_vision_arm`)
+- Phase und Schritt: P1 – Konverter fertig (`molmo.py`, `footprint.py`, `molmo_world.py`)
+- Fertig: Welt `val_10` mit Seeds 1/2 lokal gebaut (593 Hindernisse, 5 Orte, 62 Objekte)
+- Nächster Schritt: Kamera lädt volle MJCF (`camera_scene` in der YAML), Brust-RGB-D, Mount
+  `assets/molmo` → `/root/molmo`, dann Welt-YAMLs committen und Tour-Gate
+- Annahmen: Assets (~3 GB) nicht in git, `molmo_world fetch` lädt sie gepinnt (SHA-256)
 
 ## Offene Punkte
 
 | ID | Punkt | Status | Phase |
 |---|---|---|---|
-| Q1 | Welt aus **MolmoSpaces** statt RoboCasa? Lenny 03:20: „Ja, wenn es damit nicht geht, dann" (abgeschnitten) → MolmoSpaces; ManiSkill/Habitat nur als Ersatz. Beide sind kein MuJoCo (SAPIEN bzw. Bullet) → Simulatorwechsel | entschieden | P1 |
+| Q1 | Welt aus **MolmoSpaces** statt RoboCasa? Lenny 03:20/03:50: „Ja, wenn es damit nicht geht, dann schau dir RoboCasa an … für die Arena mit fotorealistischen Modellen wie RoboCasa, für unser Wohnzimmer" → MolmoSpaces jetzt; RoboCasa Ersatz; Arena-Nachbau (P4) im RoboCasa-Stil. Beide sind kein MuJoCo (SAPIEN bzw. Bullet) → Simulatorwechsel | entschieden | P1 |
 | O1 | P0 direkt auf `sim_vision_arm` (nur `REVIEW.md`), kein Phasen-Branch – laut Übergabe erlaubt | entschieden | P0 |
 | O2 | Habitat 3 (Personen-Avatare) als Idee für I22 in P4 merken; HSSD/SMPL-X-Lizenzen nicht-kommerziell (ungeprüft) | offen | P4 |
 
