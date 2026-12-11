@@ -15,3 +15,6 @@ results/
 packages/pkg_task_manager/logs/
 packages/pkg_gestures/logs/
 packages/pkg_task_manager/gesture_logs/
+
+# MolmoSpaces houses and objects (pkg_sim georg_sim.molmo_world fetch), ~3 GB
+packages/pkg_sim/assets/molmo/
