@@ -5,16 +5,71 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 
 ## Übergabe
 
-- Agent: – (Start durch Lenny)
-- Zeit: 2026-12-11 03:00
-- Branch: `sim_vision_arm`
-- Phase und Schritt: P0 noch nicht begonnen
-- Fertig: Plan und Review angelegt
-- Nächster Schritt: P0 Bestandsaufnahme und Recherche (Phasen-Branch `sva/p0-research` optional,
-  P0 ändert nur `REVIEW.md`)
-- Annahmen: –
+- Agent: Claude Code · Zeit: 2026-12-11 03:10 · Branch: `sim_vision_arm`
+- Phase und Schritt: P0 fertig (nur `REVIEW.md`), Tag `sva-p0`
+- Fertig: Recherche Arm, Sim, Sicht, Kameras → Abschnitt P0
+- Nächster Schritt: P3 (Arm, unabhängig von der Weltwahl) auf `sva/p3-arm`; P1 wartet auf Q1
+- Annahmen: Q1 offen (MolmoSpaces statt RoboCasa), bis ~03:40 ohne Antwort → Empfehlung
 
 ## Offene Punkte
 
 | ID | Punkt | Status | Phase |
 |---|---|---|---|
+| Q1 | Frage an Lenny (Push 03:05): Welt aus **MolmoSpaces** statt RoboCasa? Empfehlung: ja | offen | P1 |
+| O1 | P0 direkt auf `sim_vision_arm` (nur `REVIEW.md`), kein Phasen-Branch – laut Übergabe erlaubt | entschieden | P0 |
+| O2 | Reihenfolge: P3 vor P1, solange Q1 offen ist (Plan erlaubt Umsortieren, P1–P3 unabhängig) | entschieden | – |
+
+## P0 Bestandsaufnahme und Recherche
+
+**Arm**
+- Optionen: pib-sdk (`pib-rocks/pib-sdk` 0.9.1, Pinocchio-IK, nutzt das pib-backend selbst in
+  `pib_api/flask/service/kinematics_service.py`) · MoveIt 2 (KDL) · cuRobo V2.
+- Entscheidung: **pib-sdk 0.9.1** für IK (`ArmKinematics("right"|"left").inverse`). Liefert schon
+  Gründe als Ausnahmen: `Workspace` (zu weit), `JointLimit`, `BehindBody`, `Convergence` → genau
+  die Abfrage „erreichbar?" aus dem Plan. 6 Gelenke je Arm, Motornamen wie im pib-backend.
+- Erreichbarkeit: **`DLR-MO/reachability_map`** (MIT, Jazzy, Stand 2026-02-18, `690f93a`) braucht
+  MoveIt `move_group` + SRDF mit je einer Gruppe pro Arm. → Kleine MoveIt-Config für pibs Arme
+  (nur SRDF + kinematics.yaml, kein Planer nötig). REACH bleibt Ersatz.
+- cuRobo V2 (Apache 2.0): braucht **GPU neuer als Turing** → 1080 Ti (Pascal) nein, Jetson Thor
+  ja (`sm_110` im Export-Guide). Planer: bidirektionales RRT über IK-Lösungen + TrajOpt; **kein
+  STOMP, kein RRT\*** fertig. → Für den Thor vormerken, nicht in diesem Lauf.
+- Bestand: `pkg_pib_model` (URDF aus pib-3d v0.11.6, Motor↔Gelenk, Fake-Motoren, `pib/pose`).
+  pib-sdk hat ein **eigenes** URDF (V3, andere Gelenknamen) – Verbindung über Motornamen; P3
+  prüft, dass beide Modelle dieselbe Handposition liefern. Branch `pkg_grasp`: D(R,O)-Wrapper
+  (Handgriff, Conda + Isaac Gym), keine Arm-IK → Material für die Greif-Analyse in P4.
+- Lizenz: pib-sdk `LICENSE` = AGPL-3.0, `pyproject` sagt MIT → als Abhängigkeit (pip, Commit
+  gepinnt) unkritisch, nicht ins Repo kopieren.
+
+**Sim**
+- RoboCasa 1.0.1 (MIT, Assets CC BY 4.0): **nur Küchen** (2500+ Szenen), pinnt `mujoco==3.3.1`,
+  `lerobot==0.3.3`, robosuite master, ~10 GB Assets. Szene ohne Roboter: `KitchenArena` → MJCF
+  exportieren geht, aber nur über eine eigene Python-Umgebung.
+- Gefunden: **MolmoSpaces** (Ai2, `allenai/molmospaces`, Code Apache 2.0, Daten CC BY 4.0 bzw.
+  ODC-BY): iTHOR-Räume (Küche, Wohn-, Schlaf-, Badezimmer) und ProcTHOR-Häuser **direkt als MJCF**,
+  ~30 Objekte je Raum. Download pro Datensatz als Shard: iTHOR 0,54 GB, THOR-Objekte 1,6 GB.
+  Pinnt MuJoCo 3.5 – Ladetest mit unserer 3.16 → P1.
+- Empfehlung (Q1): MolmoSpaces für die Wohnung in P1, RoboCasa optional später (Küche, P4-Optik).
+- Bestand: Welt = Karten-YAML (Polygone für Lidar/Physik) + `<welt>_visuals.xml` (Meshes für die
+  Kamera). Eine neue Welt braucht genau diese zwei Dateien → **keine Änderung an Sim-Knoten nötig**.
+
+**Sicht**
+- Modell: YOLOv8n, 26 Haushaltsklassen (`pkg_object_detection/Modell/best.pt`, OAK-Archiv
+  `best.rvc2.tar.xz`), trainiert auf ~925 eigenen Fotos. Kein YOLO-Knoten im pib-backend für
+  ROS-Bilder; YOLO läuft dort nur auf der OAK.
+- Schnittstelle nach oben steht schon: `perception/detections` (`vision_msgs/Detection3DArray`,
+  `map`) → `object_memory` (`pkg_perception`). P2 baut einen YOLO-Knoten mit demselben Ausgang;
+  `sim_perception` bleibt Standard.
+- Sim-Objekte, die unsere Klassen treffen: THOR/Objaverse haben Apfel, Banane, Orange, Tasse,
+  Schüssel, Besteck, Schwamm, Flaschen – Erkennungsrate darauf ist offen (Fotos ≠ Render).
+
+**Kameras am Roboter**
+- OAK-D Lite: pib-backend `ros-camera` registriert Modelle über `manifest.yaml`, aber Archiv-Bauer
+  und Klassennamen sind **im Code** (`task_archives.py`: nur `yolov6n_coco_640x640`). Darum der
+  Image-Umbau. Unser Archiv bringt seine Klassen in `config.json` schon mit → Ansatz für einen
+  kleinen Upstream-PR (Bericht in P2).
+- Brust-RGB-D-Kamera: im Repo und in `georg_description` noch **nicht** festgelegt (kein Frame,
+  kein Treiber). P1 simuliert eine generische RGB-D-Kamera mit Parametern; Modellwahl im P2-Bericht.
+
+**Beweis:** nur Recherche – Quellen: pib-sdk `f7ad483`, pib-backend `ba7ea994`, robocasa `8471065`,
+molmospaces `8ac5710`, reachability_map `690f93a`, curobo `8cc4de4`.
+**Rückgängig:** `git revert <P0-Commit>` (nur `REVIEW.md`).
