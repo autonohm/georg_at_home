@@ -15,6 +15,7 @@ from pathlib import Path
 
 import matplotlib
 
+# headless container: the backend must be chosen before pyplot is imported
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402  # pylint: disable=wrong-import-position
 
