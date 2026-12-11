@@ -5,12 +5,14 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 
 ## Übergabe
 
-- Agent: Claude Code · Zeit: 2026-12-11 10:08 · Branch: `sim_vision_arm` (P1, P2, P3 gemergt, Tags `sva-p1`…`sva-p3`)
-- Phase und Schritt: P2 gemergt (Q6 ohne Antwort entschieden, im Merge-Commit von `sva/p2-yolo` 6f48d9c);
-  P4-Gate `p4_arena` läuft auf `sva/p4-arena` (Arena mit Türpfosten, Lampe/Monitor auf dem Schreibtisch)
-- Fertig: P2, P3 gemergt; P4-Arena gebaut, Bilder geprüft (keine roten Flächen)
-- Nächster Schritt: P4-Gate auswerten; Basis-Image `georg-ros:jazzy` neu bauen (nach dem Gate, O11);
-  Code-Bericht (desloppify, debtmap) über die neuen Pakete; P4-Abschnitt, Merge, Tag `sva-p4`
+- Agent: Claude Code · Zeit: 2026-12-11 11:00 · Branch: `sim_vision_arm` (P1–P4 gemergt, Tags `sva-p1`…`sva-p4`)
+- Phase und Schritt: **alle Phasen fertig**. Gates: P1 `p1_molmo_5` (Tour 2/3, Q5), P2
+  `p2_camera_perception_5` (Recall 0,14, Q6), P3 `p3_arm_3` (11/11 grün), P4 `p4_arena_4` (Tour 10/12, O17)
+- Fertig: Basis-Image `georg-ros:jazzy` mit `georg_arm_msgs` neu gebaut
+- Nächster Schritt (Lenny): REVIEW lesen, Entscheidungen „ohne Antwort“ (Q2–Q6) bestätigen oder kippen;
+  vor dem Merge nach `main` `PLAN.md`/`REVIEW.md` in eigenem Commit löschen; Images aller Pakete aus
+  `sim_vision_arm` neu bauen (O13). Eigene Folgeschritte: YOLO mit Sim-Bildern nachtrainieren (Q6),
+  Arm-Fahrhaltung/Nav2 für 0,69–0,9-m-Engstellen (Q5, O17), Nav2-Start nach SLAM (O16), Personen, Greifen
 - Annahmen: Brustkamera-Montage geschätzt (base_link +1,15 m, 29° nach unten), siehe O3
 
 ## Offene Punkte
