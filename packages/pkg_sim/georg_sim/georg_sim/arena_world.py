@@ -94,12 +94,13 @@ def _room(polygons: list[dict], config: dict, thor: Path) -> mujoco.MjSpec:
         size=[*((hi - lo) / 2 + 0.5), 0.1], material="floor",
     )  # fmt: skip
     walls = arena.frame_walls((tuple(lo), tuple(hi)), config["wall_thickness_m"])
-    _add_walls(spec, walls + _inner_walls(polygons, config["wall_prefix"]), config["wall_height_m"])
+    inner = _inner_walls(polygons, tuple(config["wall_prefixes"]))
+    _add_walls(spec, walls + inner, config["wall_height_m"])
     return spec
 
 
-def _inner_walls(polygons: list[dict], prefix: str) -> list[tuple]:
-    corners = [np.array(p["points"]) for p in polygons if p["name"].startswith(prefix)]
+def _inner_walls(polygons: list[dict], prefixes: tuple[str, ...]) -> list[tuple]:
+    corners = [np.array(p["points"]) for p in polygons if p["name"].startswith(prefixes)]
     return [((c.min(0) + c.max(0)) / 2, np.ptp(c, 0) / 2) for c in corners]
 
 

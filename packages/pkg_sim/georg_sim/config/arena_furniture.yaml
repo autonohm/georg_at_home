@@ -3,12 +3,13 @@
 # asset id (MolmoSpaces objects), faces = map direction of its front (0 = +x, 90 = +y,
 # 180 = -x, 270 = -y), height = metres (else scaled like the footprint), stands_on = piece it
 # stands on ("on" would be read as true by YAML 1.1).
-# Not placed: the PC tower under the desk (no THOR model) and the door frames.
+# Not placed: the PC tower under the desk (no THOR model). Door posts become wall pieces, so
+# the doors keep their width (bedroom 0.69 m).
 floor_texture: CrossHatchWood
 wall_texture: WallDrywallWhite
 wall_height_m: 1.25 # pkg_sim/assets/README.md (arena USD)
 wall_thickness_m: 0.1
-wall_prefix: Wand_
+wall_prefixes: [Wand_, Door_Group] # walls and door posts
 furniture:
   Peru_3_Seater_Sofa: {prefab: Sofa_205_1, faces: 0}
   Living_Room_Table: {prefab: Coffee_Table_206_1, faces: 0}
