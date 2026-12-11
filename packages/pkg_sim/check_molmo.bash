@@ -29,6 +29,9 @@ trap 'stop_all last' EXIT
 for seed in 1 2; do
     world=Molmo_${house}_s${seed}
     export GEORG_MAP=$world.yaml
+    # without the assets the camera renders plain map polygons
+    scene=$(sed -n 's|^camera_scene: /root/molmo/||p' "$repo/packages/pkg_slam/maps/$world.yaml")
+    test -f "$repo/packages/pkg_sim/assets/molmo/$scene" || { echo "camera scene missing: $scene"; exit 1; }
     "$repo/projectctl.bash" up sim
     "${ros_run[@]}" sim python3 /checks/check_cameras.py /proof "$world" || status=$?
     if [[ $seed == 1 ]]; then

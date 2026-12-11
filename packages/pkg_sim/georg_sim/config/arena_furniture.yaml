@@ -1,0 +1,44 @@
+# THOR furniture for the RoboCup@Home arena (python3 -m georg_sim.arena_world, P4).
+# Key = piece in pkg_slam/maps/Arena_AtHome.yaml (polygon name without "#n"). prefab = THOR
+# asset id (MolmoSpaces objects), faces = map direction of its front (0 = +x, 90 = +y,
+# 180 = -x, 270 = -y), height = metres (else scaled like the footprint), stands_on = piece it
+# stands on ("on" would be read as true by YAML 1.1).
+# Not placed: the PC tower under the desk (no THOR model). Door posts become wall pieces, so
+# the doors keep their width (bedroom 0.69 m).
+floor_texture: CrossHatchWood
+wall_texture: WallDrywallWhite
+wall_height_m: 1.25 # pkg_sim/assets/README.md (arena USD)
+wall_thickness_m: 0.1
+wall_prefixes: [Wand_, Door_Group] # walls and door posts
+furniture:
+  Peru_3_Seater_Sofa: {prefab: Sofa_205_1, faces: 0}
+  Living_Room_Table: {prefab: Coffee_Table_215_1, faces: 0} # oval like the arena table
+  Post_small_coffee_table: {prefab: Side_Table_214_1, faces: 0}
+  Plant_indoor: {prefab: Houseplant_6, faces: 0}
+  Plant_indoor_001: {prefab: Houseplant_11, faces: 0}
+  Living_room_shelves: {prefab: Shelving_Unit_215_1, faces: 180}
+  IKEA_Kallax_Shelf_Unit___3x4: {prefab: Shelving_Unit_325_2, faces: 0, height: 1.47}
+  IKEA_Kallax_Shelf_Unit___3x4_001: {prefab: Shelving_Unit_325_2, faces: 90, height: 1.47}
+  IKEA_Kallax_Shelf_Unit___3x4_002: {prefab: Shelving_Unit_325_2, faces: 180, height: 1.47}
+  Minimalist_Gold_Standing_Lamp: {prefab: Floor_Lamp_17, faces: 0}
+  Minimalist_Gold_Standing_Lamp_001: {prefab: Floor_Lamp_17, faces: 0}
+  Ikea_Desk_With_two_Drawer: {prefab: Desk_323_1, faces: 90, height: 0.75}
+  Minimalist_LED_Desk_Lamp_black: {prefab: Desk_Lamp_4, faces: 90, stands_on: Ikea_Desk_With_two_Drawer}
+  Office_monitor_hp_32_inch_black: {prefab: Television_16, faces: 90, stands_on: Ikea_Desk_With_two_Drawer}
+  Ikea_Markus_Chair_Black_Fabric: {prefab: Armchair_205_2_1, faces: 270}
+  Office_trash_bin: {prefab: bin_7, faces: 0}
+  Modern_King_Bed: {prefab: Bed_22, faces: 270}
+  Modern_Wardrobe: {prefab: Dresser_315_1, faces: 90, height: 2.0}
+  IKEA_Hemnes_Shoe_Cabinet_white: {prefab: Dresser_413_1, faces: 180}
+  IKEA_Hemnes_Shoe_Cabinet_white_001: {prefab: Dresser_413_1, faces: 180}
+  Refrigerator: {prefab: Fridge_30, faces: 90, height: 1.8}
+  Washing_machine: {prefab: Washing_Machine_2, faces: 90, height: 0.85}
+  Dishwasher_01: {prefab: Countertop_I_2x2, faces: 90}
+  Sink: {prefab: Countertop_I_6x2, faces: 90}
+  Shelf: {prefab: Shelving_Unit_313_1, faces: 270}
+  Table: {prefab: Dining_Table_203_1, faces: 0}
+  Chair: {prefab: Chair_203_1, faces: 180}
+  Chair_001: {prefab: Chair_203_1, faces: 180}
+  Chair_002: {prefab: Chair_203_1, faces: 0}
+  Chair_003: {prefab: Chair_203_1, faces: 0}
+  Trash_Can: {prefab: bin_28, faces: 0}
