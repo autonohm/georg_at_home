@@ -18,3 +18,5 @@ packages/pkg_task_manager/gesture_logs/
 
 # MolmoSpaces houses and objects (pkg_sim georg_sim.molmo_world fetch), ~3 GB
 packages/pkg_sim/assets/molmo/
+# 3D Gaussian Splatting scenes (PLAN P6), large and partly not redistributable
+packages/pkg_sim/assets/splats/

@@ -1,4 +1,24 @@
-FROM georg-ros:jazzy
+# Default: the sim image (MuJoCo, CPU rendering). With --build-arg SIM_DEPS=deps_splat (see
+# compose.splat.yaml) the same sim plus PyTorch and gsplat renders 3D Gaussian Splatting scenes.
+ARG SIM_DEPS=deps
+
+# gsplat compiled ahead of time, so the image needs no CUDA compiler. TORCH_CUDA_ARCH_LIST: GTX
+# 1080 Ti (6.1) and newer desktop GPUs; the Jetson Thor (aarch64) needs its own base (PLAN P6).
+# Pascal (< 7.0) lacks cg::labeled_partition, used only by the training gradients: there a
+# one-thread tile sums per thread instead (same result); 7.0 and newer keep the original code.
+FROM nvidia/cuda:12.6.3-devel-ubuntu24.04 AS gsplat_wheel
+ENV DEBIAN_FRONTEND=noninteractive PIP_BREAK_SYSTEM_PACKAGES=1 TORCH_CUDA_ARCH_LIST="6.1;7.5;8.6;8.9"
+RUN apt-get update && apt-get install -y --no-install-recommends python3-pip python3-dev ninja-build \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3 -m pip install --no-cache-dir torch==2.7.1 --index-url https://download.pytorch.org/whl/cu126 \
+    && python3 -m pip download --no-deps --no-binary gsplat -d /src gsplat==1.5.3 \
+    && tar xzf /src/gsplat-1.5.3.tar.gz -C /src \
+    && sed -i -E 's/^(\s*)auto (warp_group_[gc]) = cg::labeled_partition\(warp, ([a-z]+)\);/#if __CUDA_ARCH__ >= 700\n\1auto \2 = cg::labeled_partition(warp, \3);\n#else\n\1auto \2 = cg::tiled_partition<1>(warp);\n#endif/' \
+        /src/gsplat-1.5.3/gsplat/cuda/csrc/*.cu \
+    && test "$(grep -c 'tiled_partition<1>' /src/gsplat-1.5.3/gsplat/cuda/csrc/*.cu | awk -F: '{s+=$2} END {print s}')" = 8 \
+    && python3 -m pip wheel --no-deps --no-build-isolation -w /wheels /src/gsplat-1.5.3
+
+FROM georg-ros:jazzy AS deps
 
 SHELL ["/bin/bash", "-c"]
 WORKDIR /ws
@@ -13,6 +33,15 @@ RUN source /ws/install/setup.bash && apt-get update \
     && apt-get install -y --no-install-recommends libegl-mesa0 libgl1-mesa-dri \
     && rm -rf /var/lib/apt/lists/*
 
+FROM deps AS deps_splat
+COPY --from=gsplat_wheel /wheels /tmp/wheels
+RUN python3 -m pip install --no-cache-dir --break-system-packages torch==2.7.1 \
+        --index-url https://download.pytorch.org/whl/cu126 \
+    && python3 -m pip install --no-cache-dir --break-system-packages /tmp/wheels/gsplat-*.whl \
+        gaussian_renderer==0.2.0 jaxtyping==0.3.11 plyfile==1.1.2 scipy==1.15.3 trimesh==5.2.4 \
+    && rm -rf /tmp/wheels
+
+FROM ${SIM_DEPS} AS sim
 COPY georg_sim /ws/georg_sim
 RUN source /ws/install/setup.bash && colcon build --packages-select georg_sim
 

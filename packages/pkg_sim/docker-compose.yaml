@@ -11,6 +11,8 @@ services:
       - ./assets/arena/generated:/root/arena:ro
       # MolmoSpaces houses and THOR objects (georg_sim.molmo_world fetch), not in git
       - ./assets/molmo:/root/molmo:ro
+      # 3D Gaussian Splatting scenes a map names under camera_splat (compose.splat.yaml), not in git
+      - ./assets/splats:/root/splats:ro
     environment:
       ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
       MUJOCO_GL: egl
