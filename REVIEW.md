@@ -30,6 +30,9 @@ liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte
 | O9 | Seeds ändern Farben/Licht/Objektlage nur mild (Bilder s1/s2 ähnlich) – stärkere Randomisierung bei Bedarf in P2 | Befund | P1 |
 | O10 | Alter Container `recorder` (2026-12-10 23:29, nie gestartet, Image nav2) blockierte den Namen → stehen gelassen, Gates nutzen `p1_/p2_/p3_recorder` | entschieden | P1 |
 | O11 | Gates nie parallel zu Docker-Builds: CPU-Last ließ die Sim-Uhr springen, Nav2-Acks liefen ab (`p1_molmo_4`) | Befund | alle |
+| Q6 | P2-Gate: Kamera → YOLO → Tiefe → `map` → Costmap läuft (Tasse 3,5 cm neben der Wahrheit), aber Recall nur 0,14 auf THOR-Renders (Modell = ~925 echte Fotos) → Gate-Skript rot (Grenze 0,5). Empfehlung: P2 mergen, Nachtrainieren mit Sim-Bildern (Labels aus der Sim-Wahrheit) als eigener Schritt. Push an Lenny 2026-12-11 09:33 | offen | P2 |
+| O12 | Worktrees der Phasen haben keine Assets (nicht in git) → Kamera renderte nur Polygone (`p2_camera_perception_4`). `pkg_sim/assets/molmo` in jedem Worktree als Symlink; Gates P1/P2/P4 brechen ab, wenn die Kamera-Szene fehlt | entschieden | alle |
+| O13 | Images driften zwischen Phasen-Ständen (`sim` war vom P1-Stand, `nav2` älter als `ListObjects`) → vor jedem Gate die Images aus dem Phasen-Stand bauen; Gate-Skripte prüfen die Quelle der Daten | Befund | alle |
 | O2 | Habitat 3 (Personen-Avatare) als Idee für I22 in P4 merken; HSSD/SMPL-X-Lizenzen nicht-kommerziell (ungeprüft) | offen | P4 |
 
 ## P0 Bestandsaufnahme und Recherche
