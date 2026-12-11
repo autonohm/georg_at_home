@@ -8,8 +8,9 @@ Owner: Lenny Kossyk · Status: sim (detections from pkg_sim), robot needs an OAK
 
 ```mermaid
 flowchart LR
-    D[/perception/detections: pkg_sim, robot adapter/] --> N(object_memory)
+    D[/perception/detections: pkg_sim or pkg_camera_perception/] --> N(object_memory)
     B[brain: task manager] -->|perception/list_objects| N
+    N --> C[/perception/objects_cloud: Nav2 costmap/]
 ```
 
 ## Classes
@@ -18,6 +19,7 @@ flowchart LR
 ```mermaid
 classDiagram
   class ObjectMemory {
+    cloud
     memory : list[Remembered]
     radius_m
     on_detections(msg: Detection3DArray) None
@@ -50,6 +52,7 @@ classDiagram
 | `perception/detections` | `vision_msgs/Detection3DArray` | in | objects in view, map frame |
 | `perception/list_objects` | `georg_perception_msgs/ListObjects` | service | remembered objects of some classes, most recent first |
 | `perception/forget` | `std_srvs/Trigger` | service | empties the memory (evaluation runs) |
+| `perception/objects_cloud` | `sensor_msgs/PointCloud2` | out | remembered objects, map frame (Nav2 `objects_layer`) |
 
 ## Parameters
 

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
 from launch.actions import DeclareLaunchArgument
-from launch.conditions import IfCondition
+from launch.conditions import IfCondition, LaunchConfigurationEquals
 from launch.launch_description import LaunchDescription
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -26,6 +26,8 @@ def generate_launch_description() -> LaunchDescription:
             DeclareLaunchArgument("simulator", default_value="sim2d", choices=["sim2d", "simmj"]),
             DeclareLaunchArgument("pib_backend_domain_id"),
             DeclareLaunchArgument("chest_camera", default_value="false", choices=["true", "false"]),
+            # camera: pkg_camera_perception detects objects in the images instead
+            DeclareLaunchArgument("perception", default_value="world", choices=["world", "camera"]),
             Node(
                 package="georg_sim",
                 executable=LaunchConfiguration("simulator"),
@@ -46,6 +48,7 @@ def generate_launch_description() -> LaunchDescription:
                 executable="sim_perception",
                 parameters=shared,
                 output="screen",
+                condition=LaunchConfigurationEquals("perception", "world"),
             ),
             Node(
                 package="georg_sim",

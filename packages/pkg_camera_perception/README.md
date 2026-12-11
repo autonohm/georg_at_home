@@ -1,0 +1,82 @@
+# pkg_camera_perception
+
+Finds objects with our YOLO model (26 household classes) in the chest RGB-D camera and answers
+Georg's perception interfaces with their 3D positions in the map frame.
+
+Owner: Lenny Kossyk · Status: sim (chest camera of pkg_sim); robot needs the chest camera driver
+
+## Flow
+
+```mermaid
+flowchart LR
+    C[/chest_camera color + depth + camera_info/] --> Y(yolo_ros: our ONNX model, depth to 3D)
+    Y -->|yolo/chest/detections_3d| N(camera_perception)
+    N --> D[/perception/detections/]
+    B[brain] -->|perception/detect, perception/locate_object| N
+```
+
+## Classes
+
+<!-- diagram:start -->
+```mermaid
+classDiagram
+  class CameraPerception {
+    default_timeout_s
+    detect_service
+    locate_server
+    max_age_s
+    max_size_m
+    min_score
+    searches : dict[bytes, tuple[str, Future]]
+    seen : list[Seen]
+    stream
+    on_cancel(goal_handle: ServerGoalHandle) CancelResponse
+    on_detect(request: Detect.Request, response: Detect.Response) Detect.Response
+    on_detections(msg: DetectionArray) None
+    on_locate(goal_handle: ServerGoalHandle) LocateObject.Result
+  }
+  class Placed {
+    class_id : str
+    x : float
+    y : float
+    z : float
+  }
+  class Seen {
+    class_id : str
+    position : tuple
+    score : float
+    size : tuple
+    stamp_s : float
+  }
+  CameraPerception --> Seen : seen
+```
+<!-- diagram:end -->
+
+## Interfaces
+
+| Name | Type | Direction | Content |
+|---|---|---|---|
+| `chest_camera/color/image_raw` | `sensor_msgs/Image` | in | colour image (sim: republished from `…/compressed`) |
+| `chest_camera/depth/image_raw` | `sensor_msgs/Image` | in | depth 16UC1 [mm], aligned to colour |
+| `chest_camera/color/camera_info` | `sensor_msgs/CameraInfo` | in | intrinsics |
+| `perception/detections` | `vision_msgs/Detection3DArray` | out | objects in view, map frame |
+| `perception/detect` | `georg_perception_msgs/Detect` | service | objects in view now |
+| `perception/locate_object` | `georg_perception_msgs/LocateObject` | action | waits until a class is in view |
+| `yolo/chest/debug_image/compressed` | `sensor_msgs/CompressedImage` | out | image with boxes |
+
+## Parameters
+
+| Name | Type | Default | Meaning |
+|---|---|---|---|
+| `min_score` | float | 0.5 | lowest reported confidence |
+| `max_size_m` | float | 0.6 | larger 3D boxes hit the background: dropped [m] |
+| `max_age_s` | float | 1.0 | `perception/detect` answers with detections this young [s] |
+| `default_locate_timeout_s` | float | 10.0 | `locate_object` goals with timeout 0 [s] |
+| `config/yolo.yaml` | file | | yolo_ros: model, camera topics, threshold, target frame |
+
+## Run
+
+```bash
+GEORG_CHEST_CAMERA=true GEORG_PERCEPTION=camera ./projectctl.bash up sim   # instead of sim_perception
+cd camera_perception && pytest camera_perception
+```

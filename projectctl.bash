@@ -125,6 +125,11 @@ check_mode() {
 
 }
 
+perception_source() {
+    # camera: objects from the camera (pkg_camera_perception) instead of the sim world (.env or shell)
+    docker compose -f - config --environment <<< 'services: {}' | sed -n 's/^GEORG_PERCEPTION=//p'
+}
+
 sim_domain() {
     # Compose reads .env as data and lets the shell environment override it.
     local value
@@ -159,9 +164,13 @@ docker_cmd() {
             sim_mode=true
             ;;
     esac
+    local -a profiles=(--profile "${mode:-*}")
+    if [[ "$(perception_source)" == camera ]]; then
+        profiles+=(--profile camera)
+    fi
     GEORG_PROFILE="$mode" GEORG_SIM_MODE="$sim_mode" ROS_DOMAIN_ID="$domain" \
         PIB_BACKEND_DOMAIN_ID="$pib_domain" GEORG_LOCAL_AUDIO="$local_audio" \
-        docker compose -p "$PROJECT_NAME" "${files[@]}" --profile "${mode:-*}" "$@"
+        docker compose -p "$PROJECT_NAME" "${files[@]}" "${profiles[@]}" "$@"
 }
 
 install_completion() {

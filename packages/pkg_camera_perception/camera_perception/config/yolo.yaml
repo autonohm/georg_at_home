@@ -1,0 +1,42 @@
+# yolo_ros pipeline (mgonzs13/yolo_ros, pinned in the Dockerfile): our YOLOv8n with 26 household
+# classes on the chest RGB-D camera; 3D boxes from the depth image in the map frame.
+/yolo/yolo_node:
+  ros__parameters:
+    use_sim_time: false               # launch argument from the profile
+    plugins: ["detection", "detection3d", "debug"]
+    cameras: ["chest"]
+    chest:
+      rgb:
+        topic: /chest_camera/color/image_raw
+        reliability: 2                # best effort, like camera drivers
+      depth:
+        topic: /chest_camera/depth/image_raw
+        info_topic: /chest_camera/color/camera_info   # depth is aligned to colour
+        reliability: 2
+    detection:
+      plugin: yolo_ros/DetectionPlugin
+      cameras: ["chest"]
+      model:
+        path: /ws/model/georg_yolov8n_26.onnx   # exported from pkg_object_detection/Modell/best.pt
+      inference:
+        threshold: 0.5
+        iou: 0.45
+      cpu:
+        n_threads: 4
+      input:
+        width: 640
+        height: 640
+      provider: cpu
+      device: cpu
+    detection3d:
+      plugin: yolo_ros/Detect3DPlugin
+      cameras: ["chest"]
+      target_frame: map
+      depth:
+        units_divisor: 1000           # 16UC1 depth in mm
+    debug:
+      plugin: yolo_ros/DebugPlugin
+      cameras: ["chest"]
+      compressed:
+        enable: true
+        quality: 80
