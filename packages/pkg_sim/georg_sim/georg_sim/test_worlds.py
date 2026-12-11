@@ -31,3 +31,15 @@ def test_camera_scene_named_in_the_world_file(tmp_path):
     assert worlds.visuals_for(str(world)) == str(scene)
     world.write_text("camera_scene: /missing/house.xml\npolygons: []\n", encoding="utf-8")
     assert worlds.visuals_for(str(world)) == ""
+
+
+def test_splat_named_in_the_map_yaml(tmp_path):
+    splat = tmp_path / "room.ply"
+    splat.write_bytes(b"ply")
+    world = tmp_path / "Room.yaml"
+    world.write_text(f"camera_splat: {splat}\npolygons: []\n", encoding="utf-8")
+    missing = tmp_path / "Gone.yaml"
+    missing.write_text("camera_splat: /nowhere/gone.ply\npolygons: []\n", encoding="utf-8")
+    assert worlds.splat_for(str(world)) == str(splat)
+    assert worlds.splat_for(str(missing)) == ""
+    assert worlds.splat_for(os.path.join(MAPS, "Wohnung.yaml")) == ""

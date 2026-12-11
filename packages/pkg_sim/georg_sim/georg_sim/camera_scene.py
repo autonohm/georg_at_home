@@ -2,7 +2,7 @@
 
 - add_visuals, add_meshes: light a world built from a map and load its furniture meshes
 - is_full_model: a complete MJCF scene (MolmoSpaces) instead of a furniture snippet
-- free_camera, rotation_matrix: camera pose for the renderer
+- optical_pose, free_camera, rotation_matrix: camera pose for the renderers
 - intrinsics, depth_mm: pinhole parameters and depth image of an RGB-D camera
 """
 
@@ -87,6 +87,22 @@ def rotation_matrix(x: float, y: float, z: float, w: float) -> np.ndarray:
             [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
         ]
     )
+
+
+def optical_pose(
+    base_pos: np.ndarray, base_rot: np.ndarray, mount_pos: np.ndarray, mount_rot: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """Place the camera's optical frame in the world.
+
+    Args:
+        base_pos: Robot base position in world metres.
+        base_rot: Robot base rotation matrix in the world.
+        mount_pos: Optical centre in the base frame, metres.
+        mount_rot: Optical axes (x right, y down, z forward) as columns in the base frame.
+    Returns:
+        Optical centre in world metres and the optical axes as columns in the world.
+    """
+    return base_pos + base_rot @ mount_pos, base_rot @ mount_rot
 
 
 def free_camera(position: np.ndarray, forward: np.ndarray) -> tuple:

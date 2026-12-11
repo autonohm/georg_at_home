@@ -1,5 +1,5 @@
 # pkg_sim
-Simulates Georg's mobile base, lidars, head camera and chest RGB-D camera in a polygon map or a MolmoSpaces house.
+Simulates Georg's mobile base, lidars, head camera and chest RGB-D camera in a polygon map or a MolmoSpaces house; with a GPU the cameras can render a 3D Gaussian Splatting scene.
 Owner: Lenny Kossyk · Status: in progress
 
 ## Flow
@@ -68,6 +68,10 @@ classDiagram
     reset() None
     step(velocity: Velocity, dt: float) Velocity
   }
+  class MujocoScene {
+    close() None
+    render(position: np.ndarray, rotation: np.ndarray, with_depth: bool) tuple[np.ndarray, np.ndarray | None]
+  }
   class OdometryPublisher {
     clock : NoneType
     noise
@@ -125,8 +129,6 @@ classDiagram
   class SimCamera {
     base_frame
     base_pose : NoneType, tuple
-    camera
-    data
     depth_pub
     depth_range
     frame
@@ -134,10 +136,9 @@ classDiagram
     hfov
     info_pub
     map_file : str
-    model
     pub
     quality
-    renderer : NoneType
+    scene : NoneType
     static_tf
     tf_buffer
     tf_listener
@@ -161,6 +162,10 @@ classDiagram
     on_stream_timer() None
     on_truth(msg: Odometry) None
     on_world(msg: String) None
+  }
+  class SplatScene {
+    close() None
+    render(position: np.ndarray, rotation: np.ndarray, with_depth: bool) tuple[np.ndarray, np.ndarray | None]
   }
   class View {
     hfov_rad : float
@@ -189,6 +194,8 @@ classDiagram
   OdometryPublisher --* Sim2D : odom
   View --* SimPerception : view
   World --* Sim2D : world
+  MujocoScene --o SimCamera : scene
+  SplatScene --o SimCamera : scene
   World --o PlanarBase : world
 ```
 <!-- diagram:end -->
@@ -222,6 +229,7 @@ classDiagram
 | `width`, `height`, `hfov_deg`, `rate_hz` | 640, 360, 69, 10 | Head camera settings |
 | `image_topic`, `depth_topic`, `info_topic` | head: OAK topic, off, off | Camera outputs |
 | `mount_frames`, `mount_xyz`, `mount_rpy` | chest: base_link, 1.15 m, 29° down | Camera mount (TF) |
+| `camera_splat` (map YAML key) | none | Splat scene (.ply in `assets/splats`) for the cameras; needs `GEORG_CAMERA=splat` |
 | `range_m`, `occlusion_margin_m` | 4.0, 0.8 | What sim_perception detects |
 | `stream_period_s` | 0.5 | Period of perception/detections [s] |
 | `listen_replies` | see params.yaml | Scripted answers of the fake pib-backend |
@@ -229,7 +237,7 @@ classDiagram
 ## Run
 
 ```bash
-./projectctl.bash up sim
+./projectctl.bash up sim  # GEORG_CAMERA=splat: cameras from the map's splat scene (NVIDIA GPU)
 docker run --rm -v $PWD/packages/pkg_sim/assets/molmo:/root/molmo -v $PWD/packages/pkg_slam/maps:/root/georg_maps sim python3 -m georg_sim.molmo_world fetch /root/molmo  # then: build /root/molmo /root/georg_maps --seed 1
 GEORG_MAP=Molmo_val_10_s1.yaml GEORG_CHEST_CAMERA=true ./projectctl.bash up sim  # arena with THOR furniture: after fetch, sim python3 -m georg_sim.arena_world /root/molmo /root/georg_maps /ws/install/georg_sim/share/georg_sim/config/arena_furniture.yaml, then GEORG_MAP=Arena_AtHome_thor.yaml
 ```
