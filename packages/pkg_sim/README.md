@@ -179,6 +179,8 @@ classDiagram
     raycast_many(origin: Point, angles: Sequence[float], max_range: float) list[float]
     scan(x: float, y: float, yaw: float, n: int, max_range: float) list[float]
   }
+  class _MapDumper {
+  }
   SimMuJoCo --|> Sim2D
   SimPerception --> World : world
   CommandBuffer --* Sim2D : commands

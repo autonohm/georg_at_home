@@ -17,6 +17,7 @@ import yaml
 
 from georg_sim import arena, molmo
 from georg_sim.footprint import footprints
+from georg_sim.map_yaml import dump_map
 from georg_sim.molmo_world import BLOCKING_BAND_M, MIN_FOOTPRINT_M2
 from georg_sim.reach import reachable
 from georg_sim.scene_vertices import vertex_sets
@@ -64,7 +65,7 @@ def build(assets: Path, maps: Path, furniture: Path, container_assets: str) -> t
     places = {name: tuple(entry["position"][:2]) for name, entry in source["objects"].items()}
     doc = molmo.world_yaml(polygons, places, "Start", {}, f"{container_assets}/{SCENE}")
     out = maps / WORLD
-    out.write_text(HEADER + yaml.safe_dump(doc, sort_keys=False), encoding="utf-8")
+    out.write_text(HEADER + dump_map(doc), encoding="utf-8")
     fits = reachable(World([], polygons, [], {}), places["Start"], places, FIT_RADIUS_M)
     return out, sorted(name for name, ok in fits.items() if not ok)
 
