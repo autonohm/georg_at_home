@@ -22,6 +22,7 @@ services:
       map_file:=/root/georg_maps/${GEORG_MAP:-Arena.yaml}
       simulator:=${GEORG_SIMULATOR:-sim2d}
       chest_camera:=${GEORG_CHEST_CAMERA:-false}
+      perception:=${GEORG_PERCEPTION:-world}
       pib_backend_domain_id:=${PIB_BACKEND_DOMAIN_ID:?set PIB_BACKEND_DOMAIN_ID}
 
 networks:
