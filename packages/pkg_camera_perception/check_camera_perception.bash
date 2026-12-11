@@ -15,6 +15,9 @@ mkdir "$output_dir"
 output_dir=$(realpath "$output_dir")
 domain=${GEORG_SIM_DOMAIN_ID:-30}
 export GEORG_MAP=$world.yaml GEORG_CHEST_CAMERA=true GEORG_PERCEPTION=camera
+# without the MolmoSpaces assets the camera renders plain map polygons and YOLO sees nothing
+scene=$(sed -n 's|^camera_scene: /root/molmo/||p' "$repo/packages/pkg_slam/maps/$world.yaml")
+test -f "$repo/packages/pkg_sim/assets/molmo/$scene" || { echo "camera scene missing: $scene"; exit 1; }
 
 stop_all() {
     docker stop p2_recorder >/dev/null 2>&1 || true
