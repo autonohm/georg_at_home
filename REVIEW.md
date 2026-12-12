@@ -1,6 +1,6 @@
 # Review: Branch `sim_vision_arm`
 
-Nur dieser Branch, wird vor dem Merge gelöscht. Auftrag: `PLAN.md`. Die Review des Vorgänger-Branches
+Nur dieser Branch, wird vor dem Merge gelöscht. Auftrag: alter Plan `git show 5223453:PLAN.md`, der neue folgt. Die Review des Vorgänger-Branches
 liegt auf `taskmanager_rai` (`git show taskmanager_rai:REVIEW.md`, offene Punkte N1–N27).
 
 ## Übergabe

@@ -1,24 +1,4 @@
-# Georg · Gemeinsame Commit-Durchsicht und Folgeplan
-
-168 Commits `f94bc5d`..`0c290a3` (Tags `rai-p0`–`rai-p8`), danach P9 (`c798e37`, `5959177`).
-
-## Ablauf
-
-1. Zuerst das Backlog in [PLAN.md](PLAN.md) durchgehen, damit klar ist, wohin Georg auf Dauer soll. Beschlüsse stehen dort.
-2. Danach alle Commits chronologisch von unten (P0) nach oben. Pro Phase: erst die beteiligten Pakete erklären, dann die Commits, dann den REVIEW-Abschnitt mit Nachweisen und offenen Punkten. Pro Commit entscheiden wir: **behalten**, **ändern**, **entfernen** oder **vertagen**. Aus konkreten Änderungen entsteht direkt ein Arbeitspunkt mit Commit, Paket und Abnahmekriterium. Das Häkchen dokumentiert die Entscheidung. P9 (in Arbeit) kommt zuletzt.
-3. Änderungen erst als Diff zeigen, nach OK ein Commit pro Thema.
-4. Am Ende: neuer Plan für den Wochenend-Lauf.
-
-**Ab P2 (Lenny, 11.12.): nicht mehr jeden Commit, sondern nach Priorität.** Doku-Commits überspringen.
-Fremde Pakete: Taskmanager, `pkg_examples`, `pkg_slam`, `pkg_nav2` sind ok.
-
-1. Fremde Pakete prüfen: `pkg_face_ui`, `pkg_urdf`, `pkg_drive`
-2. Sicherheit: 053 `5b6578f`, 064 `879452b`, 122 `db2568c`
-3. Verdächtiger Fix: 046 `e1bee2e`
-4. Sim: 031 `7eb6cac`
-5. Auswertung: 160 `e9542f9`, 161 `b3d25f4`
-6. RAI: 125 `5627f6c`, 128 `6241963`, 129 `27b125b`
-7. Später: Wahrnehmung (138, 141), Exploration `c798e37`
+# Georg · Gemeinsame Commit-Durchsicht
 
 ## Commit-Liste
 
