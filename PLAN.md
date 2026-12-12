@@ -12,8 +12,8 @@ YOLO-Modelle** sehen lassen und dem **Arm Kinematik und Reichweite** geben. Jede
 Taskmanager sind nicht Teil dieses Laufs. Arbeite selbstständig Phase für Phase, bis Lenny
 „Stopp" sagt.
 
-Hintergrund und Wünsche: `ISSUES.md` (Lennys Liste, Bezüge hier als I-Nummern). Lesen, nicht
-ändern – genauso `PLAN_REVIEW.md` und `FAQ.md`.
+Hintergrund und Wünsche: Abschnitt **Backlog** unten (Bezüge als I-Nummern). `PLAN_REVIEW.md` und
+`FAQ.md` lesen, nicht ändern.
 
 ## Zielbild
 
@@ -140,7 +140,7 @@ Lennys gemerkte Repos sind Startpunkte für die Recherche, keine Pflicht.
 | `peteromallet/desloppify`, `iepathos/debtmap` | P4 | Über die neuen Pakete laufen lassen, nur Bericht |
 | `roboninecom/STS32XX-Firmware`, `autonohm/ohm_athome` | – | Für diesen Lauf nicht relevant |
 
-Dazu aus `ISSUES.md` (I10): Erreichbarkeit mit **`DLR-MO/reachability_map`** (Lenny bevorzugt es:
+Dazu aus dem Backlog (I10): Erreichbarkeit mit **`DLR-MO/reachability_map`** (Lenny bevorzugt es:
 Voxelkarte der erreichbaren Posen aus URDF + MoveIt-2-Config, für Jazzy, MIT; Ausgabe als Marker
 und Punktwolke; nur Planungsgruppen mit einer Spitze, also je Arm eine Gruppe), Alternative
 **REACH** (ROS-Industrial `reach` + `reach_ros2`). Außerdem cuRobo (GPU-Frage oben).
@@ -250,4 +250,147 @@ hängen kaum voneinander ab: hängt eine, weiter mit der nächsten und später z
 
 ## Vor dem Merge
 
-`PLAN.md` und `REVIEW.md` in einem eigenen Commit löschen. Die Tags bleiben als Historie.
+- Offene Backlog-Punkte als GitHub-Issues anlegen (I15), `FAQ.md` in die zentrale README (I14).
+- `PLAN_REVIEW.md` nach dem Abschluss der Durchsicht löschen, Entscheidungen stehen dann im Backlog.
+- `PLAN.md` und `REVIEW.md` in einem eigenen Commit löschen. Die Tags bleiben als Historie.
+
+## Backlog
+
+Alles Offene an einer Stelle (ersetzt `ISSUES.md` und den Folgeplan aus `PLAN_REVIEW.md`, 12.12.).
+Status in eckigen Klammern. Quellen: Lennys Roadmap vom 10.12.2026, Team-Board `orgs/autonohm/projects/1`
+(Issue-Nummern in Klammern).
+
+### Beschlossen (aus der Commit-Durchsicht)
+
+- **014 `e5f7e36` → Namensraum `/georg/examples` wird `/examples`** (Lenny, 11.12.). Eigene Kanäle tragen
+  das Präfix ihrer Fähigkeit wie `perception/…`, `safety/…`; ROS-Standard bleibt global; kein `/georg`
+  und keine weiteren Namensräume (löst N13).
+  - Ändern: `pkg_examples` Launch (`NAMESPACE`), `config/params.yaml` (Adressen!), `check_container.bash`,
+    `README.md`; `templates/README_template.md`. AGENTS.md §8 „Names“ ist schon angepasst (11.12.).
+  - Abnahme: `check_container.bash` grün (Reichweite 0,42 kommt an), `grep -rn '/georg/'` leer.
+
+- **023 `c5c02f4` → Durcharbeiten-Regel in PLAN.md um die Frageregel ergänzen** (ISSUES I20). Ersetzt
+  auch „Du musst nicht nachfragen“ (P0). Auflösung des Widerspruchs AGENTS.md §14 („nach 2 Runden
+  stoppen“) gegen PLAN.md („nie anhalten“): Qualitätsfehler im eigenen Code → eintragen, weiter;
+  wichtige Entscheidung (z. B. fremden Code trotz Regelverstoß übernehmen, Paketwahl, Abweichung
+  vom Plan) → per Push fragen, unabhängig weiterarbeiten, max. ~30 min warten.
+  - Abnahme: PLAN.md und Startauftrag von `georg-relay` sagen dasselbe (zweiter Chat).
+  - Später, keine Priorität: AGENTS.md §14 Punkt 3 schärfen oder streichen.
+
+- **027/028 (`pkg_pib_model`, `pkg_sim`, Burr-Übernahmen) → auf die Vorlage bringen** (Lenny, 11.12.).
+  Pylint 10/10, aber AGENTS.md §5 nur teilweise: Kopf ohne 3–5 Stichpunkte, Logik in `__init__`,
+  Callbacks `_on_…` statt `on_<event>`, Node-Name ohne `NODE_NAME`, Standardwerte im Code. Beispiel:
+  `pkg_pib_model/.../fake_motors_node.py`.
+  - Dazu pre-commit-Prüfung für Kopf-Stichpunkte und `on_`-Namen, damit es künftig auffällt.
+  - Abnahme: Prüfung grün über alle Pakete; Gates unverändert grün.
+
+### Neue Aufgaben
+
+- **A1 · pib-backend: Kamera liest die Klassen eines Modells selbst** (low, Lenny 12.12.; I27). Generischer
+  Archiv-Bauer in `ros_packages/camera/oak_d_lite/task_archives.py` liest Klassen und Ausgänge aus der
+  `config.json` des NN-Archivs → jedes eigene Modell ist nur noch ein Manifest-Eintrag, kein
+  `install_into_pib_backend.sh` mehr. Alles vorbereiten (Fork-Branch, Code, Tests, Commit-Nachricht =
+  PR-Text mit Was und Warum); **den PR nie selbst abschicken** – Lenny öffnet ihn. pib-backend ist
+  AGPL-3.0: der Fork bleibt AGPL und öffentlich.
+- **A2 · Sim prüft Georgs echten Umriss** (Vorschlag 12.12.). Heute kollidiert die Sim als Kreis
+  r = 0,2 m (`sim2d` und `simmj`), Odometrie ohne Rauschen (`odom_noise` 0.0) → Kollision mit dem
+  Umriss aus P5 (Arme), Rauschen an, Gates prüfen beides. Dabei entscheiden: `simmj` behalten
+  (später Arm-Physik) oder entfernen – lief in keinem Gate.
+- **A3 · YOLO-Datensatz außerhalb von git ablegen** (Owner Elena). Aus dem Repo entfernt (12.12.),
+  fürs Nachtrainieren (Q6) gebraucht.
+
+### Offene Entscheidungen aus `taskmanager_rai` (REVIEW dort, N-Punkte)
+
+- N11 `pkg_gestures`: Autoren unbekannt (`student`), Owner vorläufig Lenny.
+- N14 Ungenutzte Tasks `face_follow.py`, `locate_object.py` – löschen?
+- N15 Owner `pkg_task_manager` aus `package.xml` übernommen (`giu`) – bestätigen.
+- N18 Kopien: `face_follow` in `pkg_gestures` doppelt, Node-Runner dreifach → zusammenführen?
+- N19 Pylint-Grenzen nur über die Note geprüft → `fail-on=` nach Aufteilung von `build_arena`/`test_arena`?
+- N21 Am Roboter fährt der Agent nie: Bedienerfreigabe (z. B. `ApprovePlan`) fehlt (I25).
+- N26 Baseline feste Missionen gegen Agent: Arena-Missionen bauen oder am Roboter vergleichen?
+- N27 Explorer-Wahl: Kriterien festlegen, Vergleich neu starten (I9).
+
+### Wünsche (Lennys Liste, I-Nummern)
+
+### Sim
+- I1 · **[erledigt P1 (MolmoSpaces), P6 Splats läuft]** MuJoCo-Sim deutlich realistischer: realistische Wohnumgebungen aus einem fertigen Paket
+  (RoboCasa, `robocasa/robocasa`, baut auf robosuite auf; dazu gemerkt: mujoco_menagerie,
+  YCB_sim, mujoco-ycb-dataset, mujoco_scanned_objects, mesh_process). Bisher Arena als 2D-Fahrsim mit
+  gerendertem Kamerabild.
+- I1a · **[erledigt P1 (Wirkung mild, O9)]** Licht, Texturen und Objekte zufällig variieren (Domain Randomization), damit YOLO nicht nur
+  bei einem Licht funktioniert. Neue MuJoCo-Lichteinstellungen nutzen; MuJoCos neuer
+  Filament-Renderer (PBR) später prüfen, RoboCasa reicht vermutlich.
+- I1b · **[erledigt P4 (THOR-Arena, Schlafzimmertür O17)]** Ganz hinten im Plan: unsere @Home-Arena in RoboCasa nachbauen. Grundriss, Orte und Möbel gibt
+  es schon (`pkg_slam/maps/Arena_AtHome.yaml`), nur schlicht – in RoboCasa-Optik wäre sie top.
+  Die YAML ist die Quelle; das alte Erzeuger-Skript (`pkg_sim/tools/`, nur lokal, E4) wird nicht
+  gebraucht. Kopfzeile „edit the script, not this file“ aus den Welt-Dateien entfernen.
+
+### Wahrnehmung
+- I2 · **[erledigt P2 – Recall 0,14, Nachtrainieren offen (Q6)]** Unsere YOLO-Modelle direkt auf Sim-Bildern laufen lassen, statt der Weltinformation der Sim.
+  Bsp.: Karte erkunden, dann etwas finden und damit arbeiten.
+- I3 · **[teilweise P2 – Objektliste und Costmap ja, an RAI offen]** Erkannte Objekte an RAI geben bzw. in Costmap / SLAM-Karte eintragen (#48, #49,
+  #57).
+- I4 · **[→ I5]** → in I5 (VLM gehört zu RAI).
+- I22 · **[nur Analyse P4]** Body Pose Estimation: Körperhaltung von Personen erkennen (#44).
+- I23 · **[Sim erledigt P1, am Roboter offen (O3)]** RGB-D-Kamera in der Brust schon jetzt einplanen (Tiefe für Objektpositionen und Greifen).
+  Am echten Roboter ein eigenes Thema wie I27: welche Kamera, welcher Treiber, wo läuft YOLO.
+- I27 · **[Bericht P2 – Kamera-PR = A1]** Eigene YOLO-Modelle auf der OAK-D Lite: Die Kamera-Software des pib-backends hat YOLOv6
+  (80 COCO-Klassen) fest eingebaut; unser Modell kommt nur über `install_into_pib_backend.sh`
+  hinein und ist nach jedem pib-backend-Update weg. Frage: Warum nicht einfach die Version pinnen
+  und gezielt updaten? Bericht mit Optionen und Empfehlung.
+
+### RAI und Taskmanager
+- I5 · **[offen]** RAI-Sachen nicht richtig übernommen: wir nutzen RAI, aber kaum die dafür vorgesehenen
+  Integrationen – Eigenbau statt RAI-Werkzeuge. Dazu VLM: Qwen auch für Bilder (ex I4).
+- I6 · **[offen]** Wie steuern wir Taskmanager / RAI? Heute über ROS-Dienste; das Burr-Panel liegt im alten
+  Branch. Welche Bedienung brauchen wir in Lichtblick?
+- I24 · **[offen]** Bleiben feste Missionen und RAI-Modus gleichrangig, oder wird RAI der Hauptweg?
+- I7 · **[offen]** Taskmanager-Struktur verschachtelt (`pkg_task_manager/georg_task_manager/…`) – geht das
+  besser? Gilt gefühlt für fast alle Pakete → Ordnerregel in AGENTS.md §4 (`pkg_x/x/x`)
+  überdenken.
+
+### Navigation
+- I8 · **[offen]** Sensorfusion: Rad-Odometrie mit Lidar-Odometrie (+ IMU am Roboter) fusionieren (#19).
+  Dafür sollte es ein fertiges Paket geben – vermutlich `robot_localization` (EKF), laut P9 schon
+  im nav2-Image.
+- I9 · **[offen – P9 auf taskmanager_rai begonnen (N27)]** Exploration: Plan (P9) passt grundsätzlich. Reihenfolge in P9 klären: Exploration,
+  gespeicherte Karte, Sensorfusion, Hindernisse aus Tiefendaten.
+
+### Arm und Greifen
+- I10 · **[teilweise P3 – IK und Reichweite ja, cuRobo und Greifposen offen]** Inverse Kinematik / Armplanung mit cuRobo V2 statt MoveIt 2, Greifposen aus D(R,O) mit
+  Live-RGB-D (Roadmap; #42, #43). Hinweis: cuRobo braucht vermutlich eine GPU ab Volta – 1080 Ti
+  zu alt, Jetson Thor ok; prüfen.
+  - Zuerst das pib-backend nach IK und Armplanung durchsuchen; nur wenn dort nichts ist, cuRobo.
+  - Frage: Bietet cuRobo Planer wie STOMP oder RRT* fertig an?
+  - Erreichbarkeit: `DLR-MO/reachability_map` oder REACH (`reach_ros2`) – lieber das erste, ggf.
+    beide einplanen. Ziel: in Lichtblick / RViz jederzeit sehen, was Georg gerade erreichen kann, und RAI
+    mitteilen, ob ein Objekt schon in Greifweite ist.
+- I11 · **[offen]** Inverse Kinematik und RAI gemeinsam testen. Prinzip: RAI wählt nur Fähigkeiten mit klarem
+  Namen (`grasp_object`, `place_object`, `hand_over`, `point_at`), die Fähigkeit macht Greifpose, IK
+  und Bahn; Erreichbarkeit kommt als Antwort zurück („außer Reichweite, näher heranfahren“). Erst
+  RAIs eigene Manipulations-Werkzeuge prüfen (I5). Heute: ein Werkzeug `gesture` (wave, offer_hand,
+  rest); `PibPose` nutzt RAI nicht. Zeitpunkt: nach Autonomie und Wahrnehmung.
+
+### Abnahme und Auswertung
+- I12 · **[offen]** RAX (`robot-agent-exploration/rax`, Paper „Scaling Online Exploration for Robot Agents“):
+  Coding-Agent baut sich wiederverwendbare Python-Skills für den Roboter. Anschauen, was wir für
+  AGENTS.md lernen: Validieren, Testen, Aufbau, Darstellung der Ergebnisse.
+- I13 · **[offen]** Ergebnisse: MCAPs gut, aber kein Video – Läufe sollen sich ansehen lassen. Welche Läufe
+  brauchen MCAP und Video, welche Regel kommt in AGENTS.md? Missionen gegen Agent auf denselben
+  Seeds vergleichen (N26)?
+
+### Sicherheit
+- I25 · **[offen (N21)]** Bedienerfreigabe für RAI-Fahrten am echten Roboter fehlt (N21): welche Fahrten brauchen
+  Zustimmung, wer gibt sie, wie reagiert Georg bei einem Modellfehler?
+
+### Repo und Team
+- I26 · **[offen]** Was muss vor dem Merge nach `main` fertig sein? Wann Jetson Thor?
+- I14 · **[offen]** Zentrale README fürs ganze Repo; die jetzige nicht löschen. Steht noch in keinem Plan; die
+  heutige `README.md` (63 Zeilen, Stand vor dem Branch) bleibt. Vision: ein zentraler Baum, der alles
+  auf einen Blick erklärt; in jeden Teil kann man hineinklicken, um mehr zu erfahren.
+- I15 · **[offen]** GitHub Project Board und Issues lesen; `gh` fehlt (`sudo apt install gh`, `gh auth login`,
+  `gh auth refresh -s read:project`).
+- I16 · **[Info]** Gemerkte (starred) Repos: öffentlich lesbar, 14 Stück, Sim-Repos bei I1 eingetragen.
+  RAX ist nicht darunter, siehe I12.
+- I17 · **[beim Merge]** KI-Hinweise in Commits: neue Commits ohne; ob die alten umgeschrieben werden, entscheidet
+  Lenny beim Merge nach `main` (Squash-Nachricht oder Rewrite).

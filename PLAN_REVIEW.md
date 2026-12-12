@@ -4,7 +4,7 @@
 
 ## Ablauf
 
-1. Zuerst [ISSUES.md](ISSUES.md) durchgehen, damit klar ist, wohin Georg auf Dauer soll. Beschlüsse stehen dort.
+1. Zuerst das Backlog in [PLAN.md](PLAN.md) durchgehen, damit klar ist, wohin Georg auf Dauer soll. Beschlüsse stehen dort.
 2. Danach alle Commits chronologisch von unten (P0) nach oben. Pro Phase: erst die beteiligten Pakete erklären, dann die Commits, dann den REVIEW-Abschnitt mit Nachweisen und offenen Punkten. Pro Commit entscheiden wir: **behalten**, **ändern**, **entfernen** oder **vertagen**. Aus konkreten Änderungen entsteht direkt ein Arbeitspunkt mit Commit, Paket und Abnahmekriterium. Das Häkchen dokumentiert die Entscheidung. P9 (in Arbeit) kommt zuletzt.
 3. Änderungen erst als Diff zeigen, nach OK ein Commit pro Thema.
 4. Am Ende: neuer Plan für den Wochenend-Lauf.
@@ -19,32 +19,6 @@ Fremde Pakete: Taskmanager, `pkg_examples`, `pkg_slam`, `pkg_nav2` sind ok.
 5. Auswertung: 160 `e9542f9`, 161 `b3d25f4`
 6. RAI: 125 `5627f6c`, 128 `6241963`, 129 `27b125b`
 7. Später: Wahrnehmung (138, 141), Exploration `c798e37`
-
-## Beschlossener Folgeplan
-
-Hier sammeln wir beschlossene Änderungen in der Form **Commit → Änderung → Abnahme**.
-
-- **014 `e5f7e36` → Namensraum `/georg/examples` wird `/examples`** (Lenny, 11.12.). Eigene Kanäle tragen
-  das Präfix ihrer Fähigkeit wie `perception/…`, `safety/…`; ROS-Standard bleibt global; kein `/georg`
-  und keine weiteren Namensräume (löst N13).
-  - Ändern: `pkg_examples` Launch (`NAMESPACE`), `config/params.yaml` (Adressen!), `check_container.bash`,
-    `README.md`; `templates/README_template.md`. AGENTS.md §8 „Names“ ist schon angepasst (11.12.).
-  - Abnahme: `check_container.bash` grün (Reichweite 0,42 kommt an), `grep -rn '/georg/'` leer.
-
-- **023 `c5c02f4` → Durcharbeiten-Regel in PLAN.md um die Frageregel ergänzen** (ISSUES I20). Ersetzt
-  auch „Du musst nicht nachfragen“ (P0). Auflösung des Widerspruchs AGENTS.md §14 („nach 2 Runden
-  stoppen“) gegen PLAN.md („nie anhalten“): Qualitätsfehler im eigenen Code → eintragen, weiter;
-  wichtige Entscheidung (z. B. fremden Code trotz Regelverstoß übernehmen, Paketwahl, Abweichung
-  vom Plan) → per Push fragen, unabhängig weiterarbeiten, max. ~30 min warten.
-  - Abnahme: PLAN.md und Startauftrag von `georg-relay` sagen dasselbe (zweiter Chat).
-  - Später, keine Priorität: AGENTS.md §14 Punkt 3 schärfen oder streichen.
-
-- **027/028 (`pkg_pib_model`, `pkg_sim`, Burr-Übernahmen) → auf die Vorlage bringen** (Lenny, 11.12.).
-  Pylint 10/10, aber AGENTS.md §5 nur teilweise: Kopf ohne 3–5 Stichpunkte, Logik in `__init__`,
-  Callbacks `_on_…` statt `on_<event>`, Node-Name ohne `NODE_NAME`, Standardwerte im Code. Beispiel:
-  `pkg_pib_model/.../fake_motors_node.py`.
-  - Dazu pre-commit-Prüfung für Kopf-Stichpunkte und `on_`-Namen, damit es künftig auffällt.
-  - Abnahme: Prüfung grün über alle Pakete; Gates unverändert grün.
 
 ## Commit-Liste
 
