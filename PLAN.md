@@ -34,7 +34,7 @@ Stand: **offen** (noch besprechen) · **beschlossen** (wird umgesetzt, ohne neue
 | 6 | Sim | B | offen | Sim kollidiert als Kreis, Odometrie ohne Rauschen → Sim-Beweise taugen wenig | A2, O20 |
 | 7 | Gehirn | B | offen | Bedienerfreigabe für RAI-Fahrten am Roboter fehlt | N21, I25 |
 | 8 | Repo | B | offen | 156 Code-Commits ungeprüft; Merge-Kriterien für `main` offen | COMMIT_REVIEW, I26 |
-| 9 | Fahren | B | beschlossen | Doppelbelegung von Joystick-Taste 7 auflösen (Blinker rechts und `override_collision_avoidance`) | Lenny 13.12., Belegung am Logitech per USB ausprobiert (`2d03041`) |
+| 9 | Fahren | S | offen | Joystick-Tasten doppelt: `remote_control` überspringt `override_collision_avoidance` (Taste 7, Blinker rechts) und `enable_fleet_drive` (Taste 6, Blinker links) – beide Funktionen sind unbelegt, nicht gefährlich. Brauchen wir sie? | Lenny 13.12., Log `remote_control` |
 | 10 | Sim | F | offen | Arena austauschbar machen, andere Arena suchen; Splat-Arena (P6) fahrbar, GPU-Test offen | Lenny, P6 |
 | 11 | Sim | F | offen | Validator im RAX-Stil für Arenen | Lenny, I12 |
 | 12 | Wahrnehmung | F | offen | Erkannte Objekte an RAI geben (Costmap geht schon) | I3, #48, #49 |
@@ -52,11 +52,11 @@ Stand: **offen** (noch besprechen) · **beschlossen** (wird umgesetzt, ohne neue
 | 24 | Fahren | S | offen | Doppelte Glättung: `twist_limiter` raus, Nav2-`velocity_smoother` einmal hinter `twist_mux` für alle Quellen. Auf Dauer gewollt (Lenny), erst mit Sam klären; muss wie heute durchgehend senden, sonst schaltet der Treiber nach 1 s die Motoren ab | COMMIT_REVIEW, Lenny 13.12. |
 | 25 | Fahren | S | offen | `twist_zero_unautorepeater` ist Teil der Lösung von Nr. 1: `remote_control` sendet sonst ständig Nullen mit Priorität 100 und blockiert Nav2. Behalten oder ersetzen (z. B. `teleop_twist_joy` mit Halte-Taste) | Lenny 13.12., Treiber-Code |
 | 26 | Fahren | S | offen | Nav2 bricht Start ab, wenn `map` zu spät kommt | O16 |
-| 27 | Fahren | S | offen | `twist_limiter` misst den Timeout jetzt mit der Node-Uhr (erledigt); `use_sim_time` im Launch fehlt noch – `drive.launch.py` hat Pylint 6,67, erst auf die Vorlage | pkg_drive-Review |
-| 28 | Fahren | S | erledigt | `twist_limiter`: kein Standardwert mehr für `input_timeout_s` (nur YAML, 0,3 s); toter Parameter `pause_after_publishing_zero` aus der YAML entfernt | Lenny 13.12. |
+| 27 | Fahren | S | erledigt | `twist_limiter` misst den Timeout mit der Node-Uhr; `use_sim_time` im Launch nicht gesetzt, weil der Launch bleibt (Lenny 13.12.) | pkg_drive-Review |
+| 28 | Fahren | S | erledigt | `twist_limiter`: Standardwert für `input_timeout_s` im Code 0,3 s wie in der YAML (vorher 2 s); toter Parameter `pause_after_publishing_zero` aus der YAML entfernt | Lenny 13.12. |
 | 29 | Fahren | S | erledigt | `edu_robot` (`9dc60cb`) und `edu_robot_control` (`3a0cc4a`) im Dockerfile gepinnt – Stand wie im bisherigen Image | pkg_drive-Review |
 | 30 | Fahren | S | erledigt | `pkg_drive`-README auf die Vorlage (§12), Owner Sam | Lenny 13.12. |
-| 31 | Fahren | S | offen | `pkg_drive` nicht im Aufbau aus §4: Launch und 5 YAMLs in `config/` (als Volume gemountet) statt `drive/launch/` und `config/params.yaml`; zwei C++-Knoten ohne Tests. Umbau zusammen mit Nr. 24 (velocity_smoother), Sams OK nötig (§1.6) | pkg_drive-Review |
+| 31 | Fahren | S | entfällt | `pkg_drive` bleibt im alten Aufbau (Launch und YAMLs in `config/`) – fremdes Paket, Lenny 13.12. | pkg_drive-Review |
 | 32 | Arm | S | offen | `arm/check_reach` braucht bei Fehlern ~0,5 s | O15 |
 | 33 | Repo | S | beschlossen | `/georg/examples` → `/examples`; Abnahme: `check_container.bash` grün, `grep -rn '/georg/'` leer | 014, Lenny 11.12. |
 | 34 | Repo | S | beschlossen | `pkg_pib_model`, `pkg_sim`, Burr-Übernahmen auf die Vorlage (§5) + pre-commit-Prüfung für Kopf-Stichpunkte und `on_`-Namen | 027/028, Lenny 11.12. |

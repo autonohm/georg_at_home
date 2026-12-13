@@ -34,6 +34,8 @@ Andere Arena raus suchen und muss austauschbar sein.. Und im RAX style validator
 
 ### pkg_drive · Owner Sam 'snaens' Pelz (package.xml) · 4 Dateien · +20/−5
 
+- [x] M `Dockerfile` (13.12.: EduArt-Repos gepinnt)
+- [x] M `README.md` (13.12.: auf Vorlage)
 - [x] M `config/twist_limiter.yaml` +1/−0
 - [x] M `config/twist_mux/twist_mux_locks.yaml` +6/−0
 - [x] M `docker-compose.yaml` +8/−3
