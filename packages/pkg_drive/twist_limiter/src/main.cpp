@@ -16,7 +16,7 @@ public:
         this->declare_parameter("acceleration_limit_angular", 1.5);
         this->declare_parameter("publisher_hz", 20.0);
         // input silent this long -> decelerate to zero (twist_mux goes silent when a lock blocks)
-        this->declare_parameter("input_timeout_s", 2.0);
+        this->declare_parameter("input_timeout_s", 0.3);
 
         this->declare_parameter("maximum.linear.x", 1.0);
         this->declare_parameter("maximum.linear.y", 1.0);
@@ -37,18 +37,19 @@ public:
             std::chrono::milliseconds(static_cast<int>(1000.0 / this->get_parameter("publisher_hz").as_double())), std::bind(&TwistLimiter::timer_callback, this)
         );
 
+        this->last_sub_msg = this->now();
         RCLCPP_INFO(this->get_logger(), "twist limiter online!");
     }
 
 private:
     void topic_callback(const geometry_msgs::msg::Twist &msg) {
         this->in_value = msg;
-        this->last_sub_msg = std::chrono::system_clock::now();
+        this->last_sub_msg = this->now();
     }
 
     void timer_callback() {
-        const auto input_timeout = std::chrono::duration<double>(this->get_parameter("input_timeout_s").as_double());
-        if ((this->last_sub_msg + input_timeout) < std::chrono::system_clock::now()) {
+        // node clock, so the timeout follows the sim time when use_sim_time is set
+        if ((this->now() - this->last_sub_msg).seconds() > this->get_parameter("input_timeout_s").as_double()) {
             // timeout detected + values aren't 0 (previous zeroing or controller untouched)
             RCLCPP_WARN_ONCE(this->get_logger(), "No input for input_timeout_s - Lag detected! Zeroing output.");
             // zero input: this preserves the deceleration limit, to not crash the robot
@@ -87,7 +88,7 @@ private:
 
     geometry_msgs::msg::Twist in_value;
     geometry_msgs::msg::Twist out_value;
-    std::chrono::time_point<std::chrono::system_clock> last_sub_msg;
+    rclcpp::Time last_sub_msg;
 };
 
 

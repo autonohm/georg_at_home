@@ -1,18 +1,57 @@
 # drive
 
-Teleoperation und Motorsteuerung
+Drives Georg's wheels: joystick and Nav2 → `twist_mux` → `twist_limiter` → EduArt motor driver.
+Uses [edu_robot](https://github.com/EduArt-Robotik/edu_robot) and
+[edu_robot_control](https://github.com/EduArt-Robotik/edu_robot_control) (EduArt, pinned in the
+`Dockerfile`), `joy_linux` and `twist_mux`.
 
-Nodes:
-- [edu_robot](https://github.com/EduArt-Robotik/edu_robot) - Kommunikation mit Rädern
-- [edu_robot_contol](https://github.com/EduArt-Robotik/edu_robot_control) - joystick parser
-- [twist_limiter](./twist_limiter/) - begrenzung der beschleunigung
-- joy_linux - joystick einlesen
+Owner: Sam Pelz · Status: robot; sim runs only `twist_mux` and `twist_limiter` (no motor driver)
+
+## Flow
 
 ```mermaid
-graph LR;
-  joy_node--joy\n[Joy]-->remote_control;
-  remote_control--teleop/cmd_vel\n[Twist]-->twist_mux;
-  navigation--nav/cmd_vel\n[Twist]-->twist_mux;
-  twist_mux--cmd_vel\n[Twist]-->thn-georg-bot\nmotoren
+flowchart LR
+    J[/joystick/] --> RC(remote_control)
+    RC -->|cmd_vel/teleop_raw| U(twist_zero_unautorepeater)
+    U -->|cmd_vel/teleop, priority 100| M(twist_mux)
+    N[/cmd_vel/nav/] -->|priority 10| M
+    L[/vel_locks/task_manager/] -->|lock, priority 50| M
+    M -->|cmd_vel/limiter| T(twist_limiter)
+    T --> C[/cmd_vel/]
+    C --> D(edu_robot)
+    D --> O[/odom/wheel/]
+```
 
+## Classes
+
+<!-- diagram:start -->
+<!-- diagram:end -->
+
+## Interfaces
+
+| Name | Type | Direction | Content |
+|---|---|---|---|
+| `cmd_vel/nav` | `geometry_msgs/Twist` | in | Nav2, priority 10 |
+| `vel_locks/task_manager` | `std_msgs/Bool` | in | heartbeat of the task manager; silent 0.5 s → Nav2 blocked |
+| `/cmd_vel` | `geometry_msgs/Twist` | out | limited velocity, 20 Hz, zeros included (keeps the motors enabled) |
+| `odom/wheel` | `nav_msgs/Odometry` | out | wheel odometry (robot only) |
+| `set_mode` | `edu_robot/SetMode` | service | enable/disable the motors; the driver disables them after 1 s without a Twist (robot only) |
+
+## Parameters
+
+| Name | Type | Default | Meaning |
+|---|---|---|---|
+| `maximum.linear.x`, `.y` | float | 0.47 | top speed [m/s] |
+| `maximum.angular.z` | float | 1.55 | top turn rate [rad/s] |
+| `acceleration_limit_linear` | float | 0.2 | [m/s²] |
+| `acceleration_limit_angular` | float | 0.2 | [rad/s²] |
+| `publisher_hz` | float | 20.0 | output rate [Hz] |
+| `input_timeout_s` | float | 0.3 | no input this long → brake to zero [s] |
+| `joy_mapping` | – | `config/edu_robot_control.yaml` | buttons and axes of the Logitech controller |
+
+## Run
+
+```bash
+./projectctl.bash up sim    # twist_mux + twist_limiter, no motor driver
+./projectctl.bash up real   # with edu_robot and the joystick – robot only
 ```
