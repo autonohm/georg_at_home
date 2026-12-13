@@ -26,7 +26,7 @@ flowchart TB
         pkg_task_manager["task_manager"]
     end
     subgraph area_3["Arm und Körper"]
-        pkg_arm["arm"]
+        pkg_body_kinematics["body_kinematics"]
         pkg_pib_model["pib_model"]
         pkg_urdf["urdf"]
         pkg_gestures["gestures"]
@@ -49,9 +49,9 @@ flowchart TB
         hardware[/"Hardware: Lidare, Motorsteuerung (CAN)"/]
         ollama[/"Ollama auf dem Host: LLM qwen3:8b"/]
     end
-    pkg_arm -.->|"apply_joint_trajectory"| pib_backend
-    pkg_arm -->|"global_costmap/footprint<br>local_costmap/footprint"| pkg_nav2
-    pkg_arm -.->|"apply_joint_trajectory"| pkg_pib_model
+    pkg_body_kinematics -.->|"apply_joint_trajectory"| pib_backend
+    pkg_body_kinematics -->|"global_costmap/footprint<br>local_costmap/footprint"| pkg_nav2
+    pkg_body_kinematics -.->|"apply_joint_trajectory"| pkg_pib_model
     pkg_drive -->|"cmd_vel"| pkg_sim
     pkg_eval -.->|"perception/forget"| pkg_object_memory
     pkg_eval -->|"sim/set_world"| pkg_sim
@@ -61,7 +61,7 @@ flowchart TB
     pkg_nav2 -->|"global_costmap/costmap"| pkg_explore
     pkg_object_detection -->|"perception/detections"| pkg_object_memory
     pkg_object_memory -->|"perception/objects_cloud"| pkg_nav2
-    pkg_pib_model -->|"joint_states"| pkg_arm
+    pkg_pib_model -->|"joint_states"| pkg_body_kinematics
     pkg_sim -->|"merged_scan"| pkg_nav2
     pkg_sim -->|"chest_camera/depth/image_raw"| pkg_object_detection
     pkg_sim -->|"perception/detections"| pkg_object_memory
@@ -95,7 +95,7 @@ flowchart TB
 | [pkg_object_detection](packages/pkg_object_detection/README.md) | Wahrnehmung | Finds objects with our YOLO model (26 household classes) in the chest RGB-D camera and answers Georg's perception interfaces with their 3D positions in the map frame. Also holds the model (`Modell/`) and its install into the pib-backend camera on the OAK-D (`pib_backend/`). | Lenny Kossyk |
 | [pkg_object_memory](packages/pkg_object_memory/README.md) | Wahrnehmung | Perception for the brain: remembers every object Georg has seen, in the map frame, and lists them on request. | Lenny Kossyk |
 | [pkg_task_manager](packages/pkg_task_manager/README.md) | Gehirn | Georg's brain: fixed missions (task lists with priorities) or the RAI agent (Ollama LLM) on instructions. | giu |
-| [pkg_arm](packages/pkg_arm/README.md) | Arm und Körper | Tells whether pib's palm can reach a pose (and why not) and moves the palm there, with the inverse kinematics of the pib-sdk and pib's motor limits. Optionally the Nav2 footprint follows the arms. | Lenny Kossyk |
+| [pkg_body_kinematics](packages/pkg_body_kinematics/README.md) | Arm und Körper | Tells whether pib's palm can reach a pose (and why not) and moves the palm there, with the inverse kinematics of the pib-sdk and pib's motor limits. Optionally the Nav2 footprint follows the arms. | Lenny Kossyk |
 | [pkg_pib_model](packages/pkg_pib_model/README.md) | Arm und Körper | Converts pib motor states to movable URDF joints and provides fake motors for simulation. | Lenny Kossyk |
 | [pkg_urdf](packages/pkg_urdf/README.md) | Arm und Körper | Publish URDF robot model | – |
 | [pkg_gestures](packages/pkg_gestures/README.md) | Arm und Körper | Gestures (point, greet, look at, hands) and face follow of pib as their own container; moved out of `pkg_task_manager`. | Lenny Kossyk |

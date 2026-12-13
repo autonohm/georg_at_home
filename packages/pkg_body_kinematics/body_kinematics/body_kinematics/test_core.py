@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 from pib_sdk.kinematics import InverseKinematicsBehindBodyError, InverseKinematicsWorkspaceError
 
-from arm.core import Code, Motors, bounded_arm, ik_target_mm, solve
+from body_kinematics.core import Code, Motors, bounded_arm, ik_target_mm, solve
 
 
 def _fake_arm(answers):

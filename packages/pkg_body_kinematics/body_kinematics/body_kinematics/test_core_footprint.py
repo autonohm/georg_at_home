@@ -1,6 +1,6 @@
 import pytest
 
-from arm.core_footprint import descendants, footprint
+from body_kinematics.core_footprint import descendants, footprint
 
 BODY = (-0.30, 0.30, -0.20, 0.20)  # base rectangle in base_footprint [m]
 

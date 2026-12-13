@@ -29,7 +29,7 @@ from tf2_geometry_msgs import do_transform_pose
 from tf2_ros import Buffer, TransformException, TransformListener
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
-from arm.core import Motors, bounded_arm, ik_target_mm, solve
+from body_kinematics.core import Motors, bounded_arm, ik_target_mm, solve
 
 NODE_NAME = "arm"
 CENTIDEG_PER_RAD = 18000.0 / math.pi  # joint_states of pib-backend are in centidegrees

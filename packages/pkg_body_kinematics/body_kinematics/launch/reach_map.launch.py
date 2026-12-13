@@ -14,9 +14,9 @@ from launch.launch_description import LaunchDescription
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
-from arm.core_urdf import bound_continuous, chain_joints
+from body_kinematics.core_urdf import bound_continuous, chain_joints
 
-PACKAGE = "arm"
+PACKAGE = "body_kinematics"
 
 
 def _reach_map(context: LaunchContext) -> list[Node]:

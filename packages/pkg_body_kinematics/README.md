@@ -1,4 +1,4 @@
-# pkg_arm
+# pkg_body_kinematics
 
 Tells whether pib's palm can reach a pose (and why not) and moves the palm there, with the
 inverse kinematics of the pib-sdk and pib's motor limits. Optionally the Nav2 footprint follows the arms.
@@ -99,6 +99,6 @@ classDiagram
 
 ```bash
 ./projectctl.bash up sim   # arm next to the fake motors; GEORG_ARM_FOOTPRINT=true: Nav2 footprint
-docker exec arm ros2 launch arm reach_map.launch.py side:=right   # reachability map, transient local
-cd arm && pytest arm
+docker exec body_kinematics ros2 launch body_kinematics reach_map.launch.py side:=right   # reachability map, transient local
+cd body_kinematics && pytest body_kinematics
 ```

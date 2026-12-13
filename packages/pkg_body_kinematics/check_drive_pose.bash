@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# P5 gate: arms in the drive pose, the Nav2 footprint follows them (footprint node of pkg_arm).
+# P5 gate: arms in the drive pose, the Nav2 footprint follows them (footprint node of pkg_body_kinematics).
 # Per world: footprint before/after pib/pose fahren, then a tour through the narrow places – the
 # 0.69 m bedroom door of the P4 arena and the 0.9 m kitchen gap of the P1 house – with MCAP.
-# Needs the images arm and pib_model of this branch and the worlds of P1 and P4 (pkg_sim README).
+# Needs the images body_kinematics and pib_model of this branch and the worlds of P1 and P4 (pkg_sim README).
 set -euo pipefail
 
 output_dir=${1:?Usage: check_drive_pose.bash results/YYYY-MM-DD/run}
@@ -23,7 +23,7 @@ source "$repo/packages/pkg_sim/nav2_up.bash"
 
 stop_all() {
     docker stop p5_recorder >/dev/null 2>&1 || true
-    for container in sim slam nav2 arm pib_model; do
+    for container in sim slam nav2 body_kinematics pib_model; do
         docker logs "$container" >"$output_dir/${1}_$container.log" 2>&1 || true
     done
     "$repo/projectctl.bash" down sim >/dev/null 2>&1
@@ -42,7 +42,7 @@ drive_world() {
         /tf_static /odom /sim/ground_truth /cmd_vel/nav /map /plan /merged_scan /joint_states \
         /local_costmap/published_footprint /local_costmap/costmap \
         /navigate_to_pose/_action/status >/dev/null
-    "${ros_run[@]}" -v "$repo/packages/pkg_arm:/checks:ro" arm python3 /checks/check_drive_pose.py \
+    "${ros_run[@]}" -v "$repo/packages/pkg_body_kinematics:/checks:ro" body_kinematics python3 /checks/check_drive_pose.py \
         "/proof/${world}_drive_pose.json" >"$output_dir/${world}_drive_pose.log" 2>&1 || status=$?
     timeout 2400 "${ros_run[@]}" -v "$repo/packages/pkg_sim:/checks:ro" nav2 python3 \
         /checks/check_tour.py "/maps/$world.yaml" "/proof/${world}_tour.json" "$@" \

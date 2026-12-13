@@ -10,7 +10,7 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
-PACKAGE = "arm"
+PACKAGE = "body_kinematics"
 
 
 def generate_launch_description() -> LaunchDescription:

@@ -1,6 +1,6 @@
 import xml.etree.ElementTree as ET
 
-from arm.core_urdf import bound_continuous, chain_joints
+from body_kinematics.core_urdf import bound_continuous, chain_joints
 
 URDF = """<robot name="r">
   <link name="root"/><link name="a"/><link name="b"/><link name="other"/>

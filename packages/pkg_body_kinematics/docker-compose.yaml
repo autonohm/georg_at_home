@@ -3,10 +3,10 @@
 name: georg
 
 services:
-  arm:
+  body_kinematics:
     profiles: [sim]
-    image: arm
-    container_name: arm
+    image: body_kinematics
+    container_name: body_kinematics
     build:
       context: .
       dockerfile: ./Dockerfile
@@ -21,7 +21,7 @@ services:
     stop_signal: SIGINT
     stop_grace_period: 5s
     command: >
-      ros2 launch arm arm.launch.py use_sim_time:=${GEORG_SIM_MODE:?set GEORG_SIM_MODE}
+      ros2 launch body_kinematics body_kinematics.launch.py use_sim_time:=${GEORG_SIM_MODE:?set GEORG_SIM_MODE}
       footprint:=${GEORG_ARM_FOOTPRINT:-false}
 
 networks:

@@ -13,7 +13,7 @@ from rclpy.node import Node
 from rclpy.time import Time
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from arm.core_footprint import descendants, footprint
+from body_kinematics.core_footprint import descendants, footprint
 
 NODE_NAME = "arm_footprint"
 

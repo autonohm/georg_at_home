@@ -1,10 +1,10 @@
-"""Install rules of the ROS package arm."""
+"""Install rules of the ROS package body_kinematics."""
 
 from glob import glob
 
 from setuptools import find_packages, setup
 
-PACKAGE = "arm"
+PACKAGE = "body_kinematics"
 
 setup(
     name=PACKAGE,
