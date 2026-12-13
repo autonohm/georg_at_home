@@ -2,6 +2,118 @@
 
 Software für den AutonOhm 'Georg' roboter.
 
+## Überblick
+
+Alle Pakete und wie sie zusammenhängen: durchgezogen = Topic, gestrichelt = Service, Action oder
+Aufruf. Erzeugt mit `python3 scripts/update_overview.py` aus den Paket-READMEs und
+`scripts/overview.yaml` – nicht von Hand ändern.
+
+<!-- overview:start -->
+```mermaid
+flowchart TB
+    subgraph area_0["Fahren und Karte"]
+        pkg_drive["drive"]
+        pkg_slam["slam"]
+        pkg_nav2["nav2"]
+        pkg_explore["explore"]
+        pkg_safety["safety"]
+    end
+    subgraph area_1["Wahrnehmung"]
+        pkg_camera_perception["camera_perception"]
+        pkg_perception["perception"]
+        pkg_object_detection["object_detection"]
+    end
+    subgraph area_2["Gehirn"]
+        pkg_task_manager["task_manager"]
+    end
+    subgraph area_3["Arm und Körper"]
+        pkg_arm["arm"]
+        pkg_pib_model["pib_model"]
+        pkg_urdf["urdf"]
+        pkg_gestures["gestures"]
+        pkg_pib_bridge["pib_bridge"]
+        pkg_face_ui["face_ui"]
+    end
+    subgraph area_4["Sim und Auswertung"]
+        pkg_sim["sim"]
+        pkg_replay["replay"]
+        pkg_eval["eval"]
+    end
+    subgraph area_5["Werkzeuge"]
+        pkg_viz["viz"]
+        pkg_examples["examples"]
+        pkg_interfaces["interfaces"]
+        docker_base_image["docker_base_image"]
+        pkg_speech["speech"]
+    end
+    subgraph outside["Außerhalb des Repos"]
+        pib_backend[/"pib-backend (Raspi): Servos, OAK-D-Kamera, Audio"/]
+        hardware[/"Hardware: Lidare, Motorsteuerung (CAN)"/]
+        ollama[/"Ollama auf dem Host: LLM qwen3:8b"/]
+    end
+    pkg_arm -.->|"apply_joint_trajectory"| pib_backend
+    pkg_arm -->|"global_costmap/footprint<br>local_costmap/footprint"| pkg_nav2
+    pkg_arm -.->|"apply_joint_trajectory"| pkg_pib_model
+    pkg_camera_perception -->|"perception/detections"| pkg_perception
+    pkg_drive -->|"cmd_vel"| pkg_sim
+    pkg_eval -.->|"perception/forget"| pkg_perception
+    pkg_eval -->|"sim/set_world"| pkg_sim
+    pkg_eval -.->|"instruct"| pkg_task_manager
+    pkg_explore -.->|"navigate_to_pose"| pkg_nav2
+    pkg_nav2 -->|"cmd_vel/nav"| pkg_drive
+    pkg_nav2 -->|"global_costmap/costmap"| pkg_explore
+    pkg_perception -->|"perception/objects_cloud"| pkg_nav2
+    pkg_pib_model -->|"joint_states"| pkg_arm
+    pkg_sim -->|"chest_camera/depth/image_raw"| pkg_camera_perception
+    pkg_sim -->|"merged_scan"| pkg_nav2
+    pkg_sim -->|"perception/detections"| pkg_perception
+    pkg_sim -->|"merged_scan"| pkg_slam
+    pkg_slam -->|"map"| pkg_explore
+    pkg_slam -->|"map<br>odom/lidar"| pkg_nav2
+    pkg_task_manager -.->|"start_model<br>stop_model"| pib_backend
+    pkg_task_manager -.->|"perception/detect<br>perception/locate_object"| pkg_camera_perception
+    pkg_task_manager -->|"vel_locks/task_manager"| pkg_drive
+    pkg_task_manager -.->|"pib_gestures_interface"| pkg_gestures
+    pkg_task_manager -.->|"navigate_to_pose"| pkg_nav2
+    pkg_task_manager -.->|"audio/listen<br>speech/speak"| pkg_pib_bridge
+    pkg_task_manager -.->|"safety/confirm_motion"| pkg_safety
+    pkg_task_manager -.->|"perception/detect<br>perception/locate_object"| pkg_sim
+    pkg_urdf -->|"robot_description"| pkg_pib_model
+    pkg_drive -.->|"Fahrbefehle (CAN)"| hardware
+    hardware -.->|"Lidar-Scans"| pkg_slam
+    pkg_pib_bridge -.->|"Sprache, Audio, Posen"| pib_backend
+    pkg_gestures -.->|"Gesten (pib SDK)"| pib_backend
+    pkg_object_detection -.->|"eigenes YOLO (Install-Skript)"| pib_backend
+    pkg_task_manager -.->|"RAI-Agent"| ollama
+```
+
+| Paket | Bereich | Zweck | Owner |
+|---|---|---|---|
+| [pkg_drive](packages/pkg_drive/README.md) | Fahren und Karte | Teleoperation und Motorsteuerung | – |
+| [pkg_slam](packages/pkg_slam/README.md) | Fahren und Karte | Simultaneous localisaton and mapping + lidar interface | – |
+| [pkg_nav2](packages/pkg_nav2/README.md) | Fahren und Karte | Simultaneous localisaton and mapping + lidar interface | – |
+| [pkg_explore](packages/pkg_explore/README.md) | Fahren und Karte | Autonomous exploration on Nav2: two frontier explorers (built from source, pinned), compared in the sim. | Lenny Kossyk |
+| [pkg_safety](packages/pkg_safety/README.md) | Fahren und Karte | L4 safety: every motion of the brain is confirmed here before it starts, and every decision is logged. | Lenny Kossyk |
+| [pkg_camera_perception](packages/pkg_camera_perception/README.md) | Wahrnehmung | Finds objects with our YOLO model (26 household classes) in the chest RGB-D camera and answers Georg's perception interfaces with their 3D positions in the map frame. | Lenny Kossyk |
+| [pkg_perception](packages/pkg_perception/README.md) | Wahrnehmung | Perception for the brain: remembers every object Georg has seen, in the map frame, and lists them on request. | Lenny Kossyk |
+| [pkg_object_detection](packages/pkg_object_detection/README.md) | Wahrnehmung | See [pib_backend/README.md](packages/pkg_object_detection/pib_backend/README.md): `pib_backend/install_into_pib_backend.sh` installs the model into pib-backend's `ros-camera`; task manager mission 11 describes the scene with it. | – |
+| [pkg_task_manager](packages/pkg_task_manager/README.md) | Gehirn | Georg's brain: fixed missions (task lists with priorities) or the RAI agent (Ollama LLM) on instructions. | giu |
+| [pkg_arm](packages/pkg_arm/README.md) | Arm und Körper | Tells whether pib's palm can reach a pose (and why not) and moves the palm there, with the inverse kinematics of the pib-sdk and pib's motor limits. Optionally the Nav2 footprint follows the arms. | Lenny Kossyk |
+| [pkg_pib_model](packages/pkg_pib_model/README.md) | Arm und Körper | Converts pib motor states to movable URDF joints and provides fake motors for simulation. | Lenny Kossyk |
+| [pkg_urdf](packages/pkg_urdf/README.md) | Arm und Körper | Publish URDF robot model | – |
+| [pkg_gestures](packages/pkg_gestures/README.md) | Arm und Körper | Gestures (point, greet, look at, hands) and face follow of pib as their own container; moved out of `pkg_task_manager`. | Lenny Kossyk |
+| [pkg_pib_bridge](packages/pkg_pib_bridge/README.md) | Arm und Körper | Bridge between Georg's stack and [pib-backend](https://github.com/pib-rocks/pib-backend): speech, listening and – on the robot – named poses, with a fixed allowlist. | Lenny Kossyk |
+| [pkg_face_ui](packages/pkg_face_ui/README.md) | Arm und Körper | Face display for Georg: draws the pib eyes and shows simple on-screen dialogs. | – |
+| [pkg_sim](packages/pkg_sim/README.md) | Sim und Auswertung | Simulates Georg's mobile base, lidars, head camera and chest RGB-D camera in a polygon map or a MolmoSpaces house. Owner: Lenny Kossyk · Status: in progress | Lenny Kossyk |
+| [pkg_replay](packages/pkg_replay/README.md) | Sim und Auswertung | Replays a recording without its SLAM output, so the live stack (SLAM) runs on it like on the robot. | Lenny Kossyk |
+| [pkg_eval](packages/pkg_eval/README.md) | Sim und Auswertung | Evaluation rig: Georg's agent on rai_bench cases (fake world, several Ollama models) and on sim scenarios at night. | Lenny Kossyk |
+| [pkg_viz](packages/pkg_viz/README.md) | Werkzeuge | Visualisation package (RVIZ + RQT) | – |
+| [pkg_examples](packages/pkg_examples/README.md) | Werkzeuge | Reference package: one topic example and one cancellable action example, built after `AGENTS.md`. | Lenny Kossyk |
+| [pkg_interfaces](packages/pkg_interfaces/README.md) | Werkzeuge | All `.msg`/`.srv`/`.action` of the project. Built into the base image (`packages/docker_base_image`), so every container has them. No container of its own (`PKG_IGNORE`). | Lenny Kossyk |
+| docker_base_image | Werkzeuge | – | – |
+| [pkg_speech](packages/pkg_speech/README.md) | Werkzeuge | This package implements an offline tts-model. So Georg can talk without needing internet connection :) | – |
+<!-- overview:end -->
+
 ## Plan
 Es kommt noch ein Setup-skript um die ganzen container parallel zu bauen, und ein weiteres um systemseitige Software am Hauptcomputer (Jetson Thor) einzustellen.  
 Der Pi soll relativ wenig Software ausführen, bzw ein leicht modifiziertes [pib-backend](https://github.com/autonohm/pib-backend).

@@ -1,0 +1,48 @@
+# Data for the overview in README.md (scripts/update_overview.py). Edit this file, then run the
+# script; never edit the README block by hand.
+
+# Area -> package folders. Every folder under packages/ must be in exactly one area.
+areas:
+  Fahren und Karte: [pkg_drive, pkg_slam, pkg_nav2, pkg_explore, pkg_safety]
+  Wahrnehmung: [pkg_camera_perception, pkg_perception, pkg_object_detection]
+  Gehirn: [pkg_task_manager]
+  Arm und Körper: [pkg_arm, pkg_pib_model, pkg_urdf, pkg_gestures, pkg_pib_bridge, pkg_face_ui]
+  Sim und Auswertung: [pkg_sim, pkg_replay, pkg_eval]
+  Werkzeuge: [pkg_viz, pkg_examples, pkg_interfaces, docker_base_image, pkg_speech]
+
+# Systems outside this repo: id -> label.
+outside:
+  pib_backend: "pib-backend (Raspi): Servos, OAK-D-Kamera, Audio"
+  hardware: "Hardware: Lidare, Motorsteuerung (CAN)"
+  ollama: "Ollama auf dem Host: LLM qwen3:8b"
+
+# Interfaces of packages whose README has no Interfaces table yet (REVIEW N1) and of the
+# outside systems: [name, direction] with the directions of the README tables.
+interfaces:
+  pkg_drive: [[cmd_vel/nav, in], [vel_locks/task_manager, in], [cmd_vel, out]]
+  pkg_slam: [[merged_scan, in], [map, out], [odom/lidar, out]]
+  pkg_nav2:
+    - [map, in]
+    - [merged_scan, in]
+    - [odom/lidar, in]
+    - [perception/objects_cloud, in]
+    - [local_costmap/footprint, in]
+    - [global_costmap/footprint, in]
+    - [cmd_vel/nav, out]
+    - [global_costmap/costmap, out]
+    - [navigate_to_pose, action]
+  pkg_urdf: [[robot_description, out]]
+  pkg_face_ui: [[face/emotion, in]]
+  pib_backend:
+    - [start_model, service]
+    - [stop_model, service]
+    - [apply_joint_trajectory, service]
+
+# Connections no table shows: [from, to, label].
+links:
+  - [pkg_drive, hardware, "Fahrbefehle (CAN)"]
+  - [hardware, pkg_slam, "Lidar-Scans"]
+  - [pkg_pib_bridge, pib_backend, "Sprache, Audio, Posen"]
+  - [pkg_gestures, pib_backend, "Gesten (pib SDK)"]
+  - [pkg_object_detection, pib_backend, "eigenes YOLO (Install-Skript)"]
+  - [pkg_task_manager, ollama, "RAI-Agent"]
