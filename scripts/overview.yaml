@@ -6,7 +6,7 @@ areas:
   Fahren und Karte: [pkg_drive, pkg_slam, pkg_nav2, pkg_explore, pkg_safety]
   Wahrnehmung: [pkg_object_detection, pkg_object_memory]
   Gehirn: [pkg_task_manager]
-  Arm und Körper: [pkg_body_kinematics, pkg_pib_model, pkg_urdf, pkg_gestures, pkg_pib_bridge, pkg_face_ui]
+  Arm und Körper: [pkg_body_kinematics, pkg_pib_model, pkg_gestures, pkg_pib_bridge, pkg_face_ui]
   Sim und Auswertung: [pkg_sim, pkg_replay, pkg_eval]
   Werkzeuge: [pkg_viz, pkg_examples, pkg_interfaces, docker_base_image]
 
@@ -31,7 +31,6 @@ interfaces:
     - [cmd_vel/nav, out]
     - [global_costmap/costmap, out]
     - [navigate_to_pose, action]
-  pkg_urdf: [[robot_description, out]]
   pkg_face_ui: [[face/emotion, in]]
   pib_backend:
     - [start_model, service]

@@ -28,7 +28,6 @@ flowchart TB
     subgraph area_3["Arm und Körper"]
         pkg_body_kinematics["body_kinematics"]
         pkg_pib_model["pib_model"]
-        pkg_urdf["urdf"]
         pkg_gestures["gestures"]
         pkg_pib_bridge["pib_bridge"]
         pkg_face_ui["face_ui"]
@@ -76,7 +75,6 @@ flowchart TB
     pkg_task_manager -.->|"audio/listen<br>speech/speak"| pkg_pib_bridge
     pkg_task_manager -.->|"safety/confirm_motion"| pkg_safety
     pkg_task_manager -.->|"perception/detect<br>perception/locate_object"| pkg_sim
-    pkg_urdf -->|"robot_description"| pkg_pib_model
     pkg_drive -.->|"Fahrbefehle (CAN)"| hardware
     hardware -.->|"Lidar-Scans"| pkg_slam
     pkg_pib_bridge -.->|"Sprache, Audio, Posen"| pib_backend
@@ -96,8 +94,7 @@ flowchart TB
 | [pkg_object_memory](packages/pkg_object_memory/README.md) | Wahrnehmung | Perception for the brain: remembers every object Georg has seen, in the map frame, and lists them on request. | Lenny Kossyk |
 | [pkg_task_manager](packages/pkg_task_manager/README.md) | Gehirn | Georg's brain: fixed missions (task lists with priorities) or the RAI agent (Ollama LLM) on instructions. | giu |
 | [pkg_body_kinematics](packages/pkg_body_kinematics/README.md) | Arm und Körper | Tells whether pib's palm can reach a pose (and why not) and moves the palm there, with the inverse kinematics of the pib-sdk and pib's motor limits. In the sim the Nav2 footprint follows the arms. | Lenny Kossyk |
-| [pkg_pib_model](packages/pkg_pib_model/README.md) | Arm und Körper | Converts pib motor states to movable URDF joints and provides fake motors for simulation. | Lenny Kossyk |
-| [pkg_urdf](packages/pkg_urdf/README.md) | Arm und Körper | Publish URDF robot model | – |
+| [pkg_pib_model](packages/pkg_pib_model/README.md) | Arm und Körper | Publishes Georg's whole model: the base from [georg_description](https://github.com/autonohm/georg_description) (Sam, pinned in the `Dockerfile`) and the movable pib on it, plus fake motors for simulation. | Lenny Kossyk |
 | [pkg_gestures](packages/pkg_gestures/README.md) | Arm und Körper | Gestures (point, greet, look at, hands) and face follow of pib as their own container; moved out of `pkg_task_manager`. | Lenny Kossyk |
 | [pkg_pib_bridge](packages/pkg_pib_bridge/README.md) | Arm und Körper | Bridge between Georg's stack and [pib-backend](https://github.com/pib-rocks/pib-backend): speech, listening and – on the robot – named poses, with a fixed allowlist. | Lenny Kossyk |
 | [pkg_face_ui](packages/pkg_face_ui/README.md) | Arm und Körper | Face display for Georg: draws the pib eyes and shows simple on-screen dialogs. | – |

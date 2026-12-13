@@ -7,8 +7,8 @@ No MuJoCo import in here, so the XML can be checked without MuJoCo installed.
   each driven by a velocity actuator (a simple stand-in for the mecanum wheels)
 - the floor does not collide with anything (the robot has no z joint)
 
-The model of the real robot (pkg_urdf) can replace the cylinder later; the joint and
-actuator names (x, y, yaw / vx, vy, wz) are what the simulator node drives.
+The model of the real robot (georg_description in pkg_pib_model) can replace the cylinder later;
+the joint and actuator names (x, y, yaw / vx, vy, wz) are what the simulator node drives.
 """
 
 import math

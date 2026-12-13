@@ -1,26 +1,33 @@
-"""Launch the movable model with real or simulated motor state inputs."""
+"""Launch Georg's base model and the movable pib model with real or simulated motor state inputs."""
 
 import os
 from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
+from launch.actions import IncludeLaunchDescription
+from launch.launch_description import LaunchDescription
+from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
-
-from launch import LaunchDescription
 
 
 def generate_launch_description() -> LaunchDescription:
-    """Load the installed model and select the joint state source.
+    """Load the installed models and select the joint state source.
 
     Returns:
-        Launch actions for the model, state publisher and optional fake motors.
+        Launch actions for Georg's base, the pib model, its state publisher and optional fake motors.
     """
     share = Path(get_package_share_directory("pib_model"))
     urdf = (share / "model/pib.urdf").read_text(encoding="utf-8")
     params = str(share / "config/params.yaml")
+    base = Path(get_package_share_directory("georg_description")) / "launch/publish_urdf.launch.py"
     simulated = os.environ.get("GEORG_PROFILE") == "sim"
     clock = {"use_sim_time": simulated}
-    nodes = [
+    actions = [
+        # Georg's base (Sam's georg_description): robot_description and TF of the base
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(str(base)),
+            launch_arguments={"use_sim_time": str(simulated).lower()}.items(),
+        ),
         Node(
             package="pib_model",
             executable="pib_model_node",
@@ -36,7 +43,7 @@ def generate_launch_description() -> LaunchDescription:
         ),
     ]
     if simulated:
-        nodes.append(
+        actions.append(
             Node(
                 package="pib_model",
                 executable="fake_pib_motors",
@@ -44,4 +51,4 @@ def generate_launch_description() -> LaunchDescription:
                 output="screen",
             )
         )
-    return LaunchDescription(nodes)
+    return LaunchDescription(actions)

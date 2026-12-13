@@ -5,8 +5,13 @@ SHELL ["/bin/bash", "-c"]
 WORKDIR /ws
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ros-jazzy-robot-state-publisher curl unzip \
+    ros-jazzy-robot-state-publisher ros-jazzy-joint-state-publisher ros-jazzy-xacro curl unzip \
     && rm -rf /var/lib/apt/lists/*
+
+# Georg's base model (Sam, until 13.12. its own package pkg_urdf), pinned: add base_scan, 2026-10-08
+ARG GEORG_DESCRIPTION_COMMIT=2586a9414ef5ca9548ad1c3b648d155f93a053d6
+RUN git clone https://github.com/autonohm/georg_description.git /ws/georg_description \
+    && git -C /ws/georg_description checkout ${GEORG_DESCRIPTION_COMMIT}
 
 # pib web model (the one Cerebra shows) from the pib-3d release, same pin as pib-backend
 # (robot_model_version.txt). Not in this repo: license of pib-3d unclear (repo AGPL-3.0,
@@ -24,7 +29,7 @@ RUN curl -sSL --fail -o /tmp/model.zip \
     && rm -rf /tmp/model /tmp/model.zip
 
 # no --symlink-install: the bridge image copies the installed package
-RUN source /ws/install/setup.bash && colcon build --packages-select pib_model
+RUN source /ws/install/setup.bash && colcon build --packages-select georg_description pib_model
 
 ENTRYPOINT ["/ros_entrypoint.sh"]
 CMD ["bash"]

@@ -1,6 +1,7 @@
 # pkg_pib_model
 
-Converts pib motor states to movable URDF joints and provides fake motors for simulation.
+Publishes Georg's whole model: the base from [georg_description](https://github.com/autonohm/georg_description)
+(Sam, pinned in the `Dockerfile`) and the movable pib on it, plus fake motors for simulation.
 
 Owner: Lenny Kossyk · Status: in progress
 
@@ -8,9 +9,10 @@ Owner: Lenny Kossyk · Status: in progress
 
 ```mermaid
 flowchart LR
-    A["pib-backend or fake motors"] -->|joint_states| B(pib_model)
-    B -->|pib/joint_states| C(robot_state_publisher)
-    D["Georg robot_description"] --> B
+    D(georg_description: robot_state_publisher) -->|robot_description| B(pib_model)
+    D -->|base frames| T[/tf/]
+    A["pib-backend or fake motors"] -->|joint_states| B
+    B -->|pib/joint_states| C(pib/robot_state_publisher) -->|pib frames| T
     B -->|georg_full/robot_description| E(Lichtblick)
 ```
 
@@ -65,7 +67,7 @@ classDiagram
 |---|---|---|---|
 | `joint_states` | `sensor_msgs/JointState` | in / sim out | Motor positions in centidegrees |
 | `pib/joint_states` | `sensor_msgs/JointState` | out | URDF angles in radians |
-| `robot_description` | `std_msgs/String` | in | Georg URDF |
+| `robot_description` | `std_msgs/String` | out | Georg base URDF (georg_description) |
 | `georg_full/robot_description` | `std_msgs/String` | out | Combined URDF |
 | `pib/pose` | `georg_gesture_msgs/PibPose` | sim action | Named pose or sequence |
 | `apply_joint_trajectory` | `datatypes/ApplyJointTrajectory` | sim service | Motor targets in radians |
