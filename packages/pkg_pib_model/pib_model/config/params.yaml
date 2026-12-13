@@ -16,4 +16,5 @@
     model_dir: ""
     max_speed_deg_s: 90.0
     poses_file: ""
+    start_pose: fahren  # pose of pib_poses.yaml the fake motors start in
     use_sim_time: false

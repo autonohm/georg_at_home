@@ -81,6 +81,7 @@ classDiagram
 | `camera_xyz`, `camera_rpy` | float arrays | see YAML | Camera offset in metres and radians |
 | `max_speed_deg_s` | float | 90.0 | Simulated motor speed in degrees per second |
 | `poses_file` | string | package config | Named poses and sequences |
+| `start_pose` | string | fahren | Pose the fake motors start in |
 
 ## Run
 

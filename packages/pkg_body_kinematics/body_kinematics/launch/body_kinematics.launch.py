@@ -24,7 +24,7 @@ def generate_launch_description() -> LaunchDescription:
     return LaunchDescription(
         [
             DeclareLaunchArgument("use_sim_time", default_value="false"),
-            # off by default: with the arms out (all motors 0) Georg is 1.3 m wide for Nav2
+            # off for a bare launch; the compose file turns it on (GEORG_ARM_FOOTPRINT)
             DeclareLaunchArgument("footprint", default_value="false"),
             Node(
                 package=PACKAGE,

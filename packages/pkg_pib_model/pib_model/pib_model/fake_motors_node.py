@@ -41,8 +41,11 @@ class FakeMotors(Node):
         self.max_step = self.declare_parameter("max_speed_deg_s", 90.0).value * 100.0 * PERIOD_S
         self.pose_library = yaml.safe_load(poses.read_text(encoding="utf-8")) or {}
         mapping = MotorMapping(json.loads((model / "mapping.json").read_text(encoding="utf-8")))
-        self.position = dict.fromkeys(mapping.motor_names, 0.0)
-        self.target = self.position.copy()
+        start_pose = self.declare_parameter("start_pose", "fahren").value
+        self.target = dict.fromkeys(mapping.motor_names, 0.0)
+        # start already in the pose, so the sim never begins with arms out (1.27 m wide)
+        self._set_targets(self.pose_library["poses"][start_pose].items())
+        self.position = self.target.copy()
         self.state_pub = self.create_publisher(JointState, "joint_states", 10)
         self.feedback_pub = self.create_publisher(JointTrajectory, "joint_trajectory", 10)
         self.create_subscription(JointTrajectory, "fake_motors/command", self._on_command, 10)
