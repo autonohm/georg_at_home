@@ -69,7 +69,7 @@ Andere Arena raus suchen und muss austauschbar sein.. Und im RAX style validator
 
 - [ ] M `docker-compose.yaml` +7/−2
 
-### pkg_urdf · Owner ? · 1 Datei · +7/−1
+### pkg_urdf (seit 13.12. in pkg_pib_model) · Owner ? · 1 Datei · +7/−1
 
 - [ ] M `docker-compose.yaml` +7/−1
 
@@ -91,19 +91,19 @@ Andere Arena raus suchen und muss austauschbar sein.. Und im RAX style validator
 
 ### pkg_gestures · Owner Lenny Kossyk · 66 Dateien · +167/−26
 
-- [ ] A `Dockerfile` +33/−0
-- [ ] A `README.md` +56/−0
-- [ ] A `config/gestures.launch.py` +27/−0
-- [ ] A `docker-compose.yaml` +45/−0
-- [ ] R `pib_facefollow_action/CMakeLists.txt` +0/−8 ← `packages/pkg_task_manager/pib_facefollow_action/CMakeLists.txt`
-- [ ] R `pib_facefollow_action/modules/pib_facefollow_client.py` +1/−1 ← `packages/pkg_task_manager/pib_facefollow_action/modules/pib_facefollow_client.py`
-- [ ] R `pib_facefollow_action/modules/pib_facefollow_server.py` +1/−1 ← `packages/pkg_task_manager/pib_facefollow_action/modules/pib_facefollow_server.py`
-- [ ] R `pib_facefollow_action/package.xml` +1/−3 ← `packages/pkg_task_manager/pib_facefollow_action/package.xml`
-- [ ] R `pib_gestures_action/CMakeLists.txt` +0/−8 ← `packages/pkg_task_manager/pib_gestures_action/CMakeLists.txt`
-- [ ] R `pib_gestures_action/modules/pib_gestures_client.py` +1/−1 ← `packages/pkg_task_manager/pib_gestures_action/modules/pib_gestures_client.py`
-- [ ] R `pib_gestures_action/modules/pib_gestures_server.py` +1/−1 ← `packages/pkg_task_manager/pib_gestures_action/modules/pib_gestures_server.py`
-- [ ] R `pib_gestures_action/package.xml` +1/−3 ← `packages/pkg_task_manager/pib_gestures_action/package.xml`
-- [ ] 54 Dateien nur verschoben (R100): aus `pkg_examples` (2), aus `pkg_task_manager` (52)
+- [x] A `Dockerfile` +33/−0
+- [x] A `README.md` +56/−0
+- [x] A `config/gestures.launch.py` +27/−0
+- [x] A `docker-compose.yaml` +45/−0
+- [x] R `pib_facefollow_action/CMakeLists.txt` +0/−8 ← `packages/pkg_task_manager/pib_facefollow_action/CMakeLists.txt`
+- [x] R `pib_facefollow_action/modules/pib_facefollow_client.py` +1/−1 ← `packages/pkg_task_manager/pib_facefollow_action/modules/pib_facefollow_client.py`
+- [x] R `pib_facefollow_action/modules/pib_facefollow_server.py` +1/−1 ← `packages/pkg_task_manager/pib_facefollow_action/modules/pib_facefollow_server.py`
+- [x] R `pib_facefollow_action/package.xml` +1/−3 ← `packages/pkg_task_manager/pib_facefollow_action/package.xml`
+- [x] R `pib_gestures_action/CMakeLists.txt` +0/−8 ← `packages/pkg_task_manager/pib_gestures_action/CMakeLists.txt`
+- [x] R `pib_gestures_action/modules/pib_gestures_client.py` +1/−1 ← `packages/pkg_task_manager/pib_gestures_action/modules/pib_gestures_client.py`
+- [x] R `pib_gestures_action/modules/pib_gestures_server.py` +1/−1 ← `packages/pkg_task_manager/pib_gestures_action/modules/pib_gestures_server.py`
+- [x] R `pib_gestures_action/package.xml` +1/−3 ← `packages/pkg_task_manager/pib_gestures_action/package.xml`
+- [x] 54 Dateien nur verschoben (R100): aus `pkg_examples` (2), aus `pkg_task_manager` (52)
 
 ### pkg_task_manager · Owner Lenny (README sagt noch giu) · 232 Dateien · +5793/−11470
 
@@ -237,26 +237,26 @@ Andere Arena raus suchen und muss austauschbar sein.. Und im RAX style validator
 
 ## Eigene Pakete
 
-### pkg_arm · Owner Lenny Kossyk · 27 Dateien · +1636/−0
+### pkg_body_kinematics (bis 13.12. pkg_arm) · Owner Lenny Kossyk · 27 Dateien · +1636/−0
 
 - [ ] A `Dockerfile` +44/−0
 - [ ] A `README.md` +104/−0
-- [ ] A `arm/arm/arm_node.py` +196/−0
-- [ ] A `arm/arm/core.py` +154/−0
-- [ ] A `arm/arm/core_footprint.py` +45/−0
-- [ ] A `arm/arm/core_urdf.py` +59/−0
-- [ ] A `arm/arm/footprint_node.py` +85/−0
-- [ ] A `arm/arm/test_core.py` +75/−0
-- [ ] A `arm/arm/test_core_footprint.py` +40/−0
-- [ ] A `arm/arm/test_core_urdf.py` +24/−0
-- [ ] A `arm/config/params.yaml` +22/−0
-- [ ] A `arm/config/pib_arms.srdf` +10/−0
-- [ ] A `arm/config/reach_map.yaml` +9/−0
-- [ ] A `arm/launch/arm.launch.py` +45/−0
-- [ ] A `arm/launch/reach_map.launch.py` +61/−0
-- [ ] A `arm/package.xml` +30/−0
-- [ ] A `arm/setup.cfg` +4/−0
-- [ ] A `arm/setup.py` +30/−0
+- [ ] A `body_kinematics/body_kinematics/arm_node.py` +196/−0
+- [ ] A `body_kinematics/body_kinematics/core.py` +154/−0
+- [ ] A `body_kinematics/body_kinematics/core_footprint.py` +45/−0
+- [ ] A `body_kinematics/body_kinematics/core_urdf.py` +59/−0
+- [ ] A `body_kinematics/body_kinematics/footprint_node.py` +85/−0
+- [ ] A `body_kinematics/body_kinematics/test_core.py` +75/−0
+- [ ] A `body_kinematics/body_kinematics/test_core_footprint.py` +40/−0
+- [ ] A `body_kinematics/body_kinematics/test_core_urdf.py` +24/−0
+- [ ] A `body_kinematics/config/params.yaml` +22/−0
+- [ ] A `body_kinematics/config/pib_arms.srdf` +10/−0
+- [ ] A `body_kinematics/config/reach_map.yaml` +9/−0
+- [ ] A `body_kinematics/launch/body_kinematics.launch.py` +45/−0
+- [ ] A `body_kinematics/launch/reach_map.launch.py` +61/−0
+- [ ] A `body_kinematics/package.xml` +30/−0
+- [ ] A `body_kinematics/setup.cfg` +4/−0
+- [ ] A `body_kinematics/setup.py` +30/−0
 - [ ] A `check_arm.bash` +49/−0
 - [ ] A `check_arm.py` +200/−0
 - [ ] A `check_arm_targets.yaml` +17/−0
@@ -266,23 +266,23 @@ Andere Arena raus suchen und muss austauschbar sein.. Und im RAX style validator
 - [ ] A `render_arm.py` +124/−0
 - [ ] 2 Dateien nur verschoben (R100): aus `pkg_examples` (2)
 
-### pkg_camera_perception · Owner Lenny Kossyk · 18 Dateien · +1080/−0
+### pkg_object_detection (ROS-Teil, bis 13.12. pkg_camera_perception) · Owner Lenny Kossyk · 18 Dateien · +1080/−0
 
 - [ ] A `Dockerfile` +46/−0
 - [ ] A `README.md` +82/−0
-- [ ] A `camera_perception/camera_perception/camera_perception_node.py` +189/−0
-- [ ] A `camera_perception/camera_perception/core.py` +66/−0
-- [ ] A `camera_perception/camera_perception/core_eval.py` +154/−0
-- [ ] A `camera_perception/camera_perception/test_core.py` +23/−0
-- [ ] A `camera_perception/camera_perception/test_core_eval.py` +59/−0
-- [ ] A `camera_perception/config/params.yaml` +18/−0
-- [ ] A `camera_perception/config/yolo.yaml` +42/−0
-- [ ] A `camera_perception/launch/camera_perception.launch.py` +61/−0
-- [ ] A `camera_perception/package.xml` +26/−0
-- [ ] A `camera_perception/setup.cfg` +4/−0
-- [ ] A `camera_perception/setup.py` +29/−0
-- [ ] A `check_camera_perception.bash` +50/−0
-- [ ] A `check_camera_perception.py` +200/−0
+- [ ] A `object_detection/object_detection/object_detection_node.py` +189/−0
+- [ ] A `object_detection/object_detection/core.py` +66/−0
+- [ ] A `object_detection/object_detection/core_eval.py` +154/−0
+- [ ] A `object_detection/object_detection/test_core.py` +23/−0
+- [ ] A `object_detection/object_detection/test_core_eval.py` +59/−0
+- [ ] A `object_detection/config/params.yaml` +18/−0
+- [ ] A `object_detection/config/yolo.yaml` +42/−0
+- [ ] A `object_detection/launch/object_detection.launch.py` +61/−0
+- [ ] A `object_detection/package.xml` +26/−0
+- [ ] A `object_detection/setup.cfg` +4/−0
+- [ ] A `object_detection/setup.py` +29/−0
+- [ ] A `check_object_detection.bash` +50/−0
+- [ ] A `check_object_detection.py` +200/−0
 - [ ] A `docker-compose.yaml` +31/−0
 - [ ] 2 Dateien nur verschoben (R100): aus `pkg_task_manager` (2)
 
@@ -350,19 +350,19 @@ Andere Arena raus suchen und muss austauschbar sein.. Und im RAX style validator
 - [ ] A `docker-compose.yaml` +46/−0
 - [ ] A `test_core.py` +29/−0
 
-### pkg_perception · Owner Lenny Kossyk · 13 Dateien · +464/−0
+### pkg_object_memory (bis 13.12. pkg_perception) · Owner Lenny Kossyk · 13 Dateien · +464/−0
 
 - [ ] A `Dockerfile` +20/−0
 - [ ] A `README.md` +69/−0
 - [ ] A `docker-compose.yaml` +27/−0
-- [ ] A `perception/config/params.yaml` +4/−0
-- [ ] A `perception/launch/perception.launch.py` +34/−0
-- [ ] A `perception/package.xml` +25/−0
-- [ ] A `perception/perception/core.py` +95/−0
-- [ ] A `perception/perception/object_memory_node.py` +128/−0
-- [ ] A `perception/perception/test_core.py` +33/−0
-- [ ] A `perception/setup.cfg` +4/−0
-- [ ] A `perception/setup.py` +25/−0
+- [ ] A `object_memory/config/params.yaml` +4/−0
+- [ ] A `object_memory/launch/object_memory.launch.py` +34/−0
+- [ ] A `object_memory/package.xml` +25/−0
+- [ ] A `object_memory/object_memory/core.py` +95/−0
+- [ ] A `object_memory/object_memory/object_memory_node.py` +128/−0
+- [ ] A `object_memory/object_memory/test_core.py` +33/−0
+- [ ] A `object_memory/setup.cfg` +4/−0
+- [ ] A `object_memory/setup.py` +25/−0
 - [ ] 2 Dateien nur verschoben (R100): aus `pkg_task_manager` (2)
 
 ### pkg_pib_bridge · Owner Lenny Kossyk · 16 Dateien · +938/−0

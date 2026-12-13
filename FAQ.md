@@ -150,6 +150,61 @@ README, I14). Pro Frage: kurze Antwort, Beleg im Repo.
 - Beleg: `pkg_object_detection/pib_backend/README.md` („Why a plain file swap does not work"),
   `install_into_pib_backend.sh` (`CAMERA_IMAGE`, `UPSTREAM_TAG`).
 
+## Arm
+
+**Wie funktioniert `pkg_body_kinematics` (bis 13.12. `pkg_arm`) genau?** Drei Teile, alle drei sind Kinematik des Arms:
+```mermaid
+flowchart LR
+    G[Gehirn / Tests] -->|arm/check_reach · arm/move_to_pose| A
+    subgraph A[arm_node]
+        A1[Ziel per TF nach root] --> A2["core.solve: pib-sdk-IK<br/>Gelenkgrenzen = Motorgrenzen<br/>Neustart aus rest/zero"] --> A3[REACHABLE / TOO_FAR /<br/>JOINT_LIMIT / BEHIND_BODY]
+    end
+    A -->|nur Action: apply_joint_trajectory| M(Fake-Motoren / pib-backend)
+    M -->|joint_states| A
+    M -->|joint_states| P(pib_model) -->|/tf Arm-Frames| F
+    F["arm_footprint 2 Hz<br/>Basis-Rechteck + jeder Frame unter<br/>pib_waist_link ± 0,04 m"] -->|local/global_costmap/footprint| N(Nav2)
+    U[pib.urdf + pib_arms.srdf] --> R["reach_map.launch.py (auf Abruf)<br/>DLR reachability_map"] -->|arm/reach_map_right/_left| V(RViz / Lichtblick)
+```
+- Erreichbarkeit/Bewegen = inverse Kinematik; Footprint = Vorwärtskinematik (über TF von
+  `pib_model`); Reach-Map = Arbeitsraum des Arms, einmalig berechnet.
+- Beleg: `pkg_body_kinematics/body_kinematics/body_kinematics/arm_node.py`, `core.py`, `footprint_node.py`, `launch/reach_map.launch.py`.
+
+**Geht `pkg_body_kinematics` nur in der Sim?** Heute ja, mit Absicht: der Container steht nur im Profil `sim`.
+- Rechnen (Erreichbarkeit, Footprint) ginge am Roboter auch: es braucht nur `/tf` von `pib_model`,
+  das auch in `real` mit den echten `joint_states` läuft.
+- Bewegen ruft direkt `/apply_joint_trajectory` – am Roboter die echten Servos, ohne Sperre. Erst
+  ein Weg über `pkg_pib_bridge` (Sperre `pose_enable` wie bei `pib/pose`) und das geprüfte
+  Vorzeichen des linken Arms (O6) machen es robotertauglich.
+- Beleg: `pkg_body_kinematics/docker-compose.yaml` (`profiles: [sim]`), `pib_bridge/pose_server.py`, PLAN Nr. 16.
+
+**Nutzen wir MoveIt 2, und was hat das pib-backend für den Arm schon?**
+- MoveIt 2 nur für die Reach-Map (DLR braucht eine kleine MoveIt-Config, `pib_arms.srdf`). Bewegt
+  wird mit der pib-sdk-IK – derselben, die das pib-backend nutzt. Ein Ziel, Motoren fahren direkt
+  hin, **ohne Kollisionsprüfung** (Tisch, eigener Körper).
+- pib-backend (`ba7ea99`, 20.11.): `/apply_joint_trajectory` mit weichem Abfahren über
+  Zwischenpunkte (`pib_motors/trajectory_executor.py`), gespeicherte Posen, IK im Web-Konsole-3D-Tab
+  (`pib_api/flask/service/kinematics_service.py`), Hand-Teleoperation (`imitation/`). Kein
+  Planer, keine Kollisionen, kein Greifen.
+- Am Roboter: unsere Nodes → `pkg_pib_bridge` (Sperre) → `/apply_joint_trajectory`. Dieselbe
+  Schnittstelle wie die Fake-Motoren, der Sim-Code läuft unverändert.
+- Für Greifen fehlt ein Planer mit Kollisionen: MoveIt 2 (CPU, AGENTS.md §2) oder cuRobo (GPU,
+  erst Thor). PLAN Nr. 17.
+
+**Haben wir irgendwo eine Kollisionssperre?** Beim Fahren ja, beim Arm nein.
+- Fahren: Nav2-Costmap plant um Hindernisse (Footprint mit Armen); Nav2 `collision_monitor`
+  bremst vor Hindernissen (`FootprintApproach`, gibt `cmd_vel/nav` aus); `twist_mux` sperrt ohne
+  Taskmanager. Die eigene Kollisionsvermeidung des EduArt-Treibers ist aus (`enable: false`).
+- Arm: nur Motorgrenzen (`pkg_body_kinematics` `JOINT_LIMIT`, `pib_bridge` prüft Gelenkgrenzen) und das grobe
+  `BEHIND_BODY` des pib-sdk. Kein Check gegen Tisch, Objekte, eigenen Körper oder anderen Arm.
+- `pkg_safety` ist eine Freigabe (Bediener bestätigt), keine Kollisionssperre.
+- Beleg: `nav2_params.yaml` (`collision_monitor`), `pkg_drive/config/edu_robot.yaml`, `arm/core.py`.
+
+**Können wir cuRobo nehmen?** Gewollt ja, aber nicht auf der GTX 1080 Ti (Pascal, sm_61).
+- cuRobo V2: „NVIDIA GPU > Turing“; altes v0.7: „VOLTA or newer“ (nvlabs.github.io/curobo,
+  Installation). Pascal fällt bei beiden raus. Geht auf Jetson Thor oder einem Rechner ab RTX 30xx.
+- Brücke bis dahin: MoveIt 2 auf der CPU hinter derselben Action `arm/move_to_pose`; Gehirn und
+  RAI merken den Tausch nicht. PLAN Nr. 9.
+
 ## RAI
 
 **Wie soll RAI später den Arm benutzen – ein allgemeines „Pose“-Werkzeug oder mehrere?**
