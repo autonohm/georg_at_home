@@ -44,7 +44,6 @@ flowchart TB
         pkg_examples["examples"]
         pkg_interfaces["interfaces"]
         docker_base_image["docker_base_image"]
-        pkg_speech["speech"]
     end
     subgraph outside["Außerhalb des Repos"]
         pib_backend[/"pib-backend (Raspi): Servos, OAK-D-Kamera, Audio"/]
@@ -89,7 +88,7 @@ flowchart TB
 
 | Paket | Bereich | Zweck | Owner |
 |---|---|---|---|
-| [pkg_drive](packages/pkg_drive/README.md) | Fahren und Karte | Teleoperation und Motorsteuerung | – |
+| [pkg_drive](packages/pkg_drive/README.md) | Fahren und Karte | Drives Georg's wheels: joystick and Nav2 → `twist_mux` → `twist_limiter` → EduArt motor driver. Uses [edu_robot](https://github.com/EduArt-Robotik/edu_robot) and [edu_robot_control](https://github.com/EduArt-Robotik/edu_robot_control) (EduArt, pinned in the `Dockerfile`), `joy_linux` and `twist_mux`. | Sam Pelz |
 | [pkg_slam](packages/pkg_slam/README.md) | Fahren und Karte | Simultaneous localisaton and mapping + lidar interface | – |
 | [pkg_nav2](packages/pkg_nav2/README.md) | Fahren und Karte | Simultaneous localisaton and mapping + lidar interface | – |
 | [pkg_explore](packages/pkg_explore/README.md) | Fahren und Karte | Autonomous exploration on Nav2: two frontier explorers (built from source, pinned), compared in the sim. | Lenny Kossyk |
@@ -111,7 +110,6 @@ flowchart TB
 | [pkg_examples](packages/pkg_examples/README.md) | Werkzeuge | Reference package: one topic example and one cancellable action example, built after `AGENTS.md`. | Lenny Kossyk |
 | [pkg_interfaces](packages/pkg_interfaces/README.md) | Werkzeuge | All `.msg`/`.srv`/`.action` of the project. Built into the base image (`packages/docker_base_image`), so every container has them. No container of its own (`PKG_IGNORE`). | Lenny Kossyk |
 | docker_base_image | Werkzeuge | – | – |
-| [pkg_speech](packages/pkg_speech/README.md) | Werkzeuge | This package implements an offline tts-model. So Georg can talk without needing internet connection :) | – |
 <!-- overview:end -->
 
 ## Plan

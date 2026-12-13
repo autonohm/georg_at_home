@@ -8,7 +8,7 @@ areas:
   Gehirn: [pkg_task_manager]
   Arm und Körper: [pkg_arm, pkg_pib_model, pkg_urdf, pkg_gestures, pkg_pib_bridge, pkg_face_ui]
   Sim und Auswertung: [pkg_sim, pkg_replay, pkg_eval]
-  Werkzeuge: [pkg_viz, pkg_examples, pkg_interfaces, docker_base_image, pkg_speech]
+  Werkzeuge: [pkg_viz, pkg_examples, pkg_interfaces, docker_base_image]
 
 # Systems outside this repo: id -> label.
 outside:
