@@ -19,9 +19,8 @@ flowchart TB
         pkg_safety["safety"]
     end
     subgraph area_1["Wahrnehmung"]
-        pkg_camera_perception["camera_perception"]
-        pkg_perception["perception"]
         pkg_object_detection["object_detection"]
+        pkg_object_memory["object_memory"]
     end
     subgraph area_2["Gehirn"]
         pkg_task_manager["task_manager"]
@@ -53,27 +52,27 @@ flowchart TB
     pkg_arm -.->|"apply_joint_trajectory"| pib_backend
     pkg_arm -->|"global_costmap/footprint<br>local_costmap/footprint"| pkg_nav2
     pkg_arm -.->|"apply_joint_trajectory"| pkg_pib_model
-    pkg_camera_perception -->|"perception/detections"| pkg_perception
     pkg_drive -->|"cmd_vel"| pkg_sim
-    pkg_eval -.->|"perception/forget"| pkg_perception
+    pkg_eval -.->|"perception/forget"| pkg_object_memory
     pkg_eval -->|"sim/set_world"| pkg_sim
     pkg_eval -.->|"instruct"| pkg_task_manager
     pkg_explore -.->|"navigate_to_pose"| pkg_nav2
     pkg_nav2 -->|"cmd_vel/nav"| pkg_drive
     pkg_nav2 -->|"global_costmap/costmap"| pkg_explore
-    pkg_perception -->|"perception/objects_cloud"| pkg_nav2
+    pkg_object_detection -->|"perception/detections"| pkg_object_memory
+    pkg_object_memory -->|"perception/objects_cloud"| pkg_nav2
     pkg_pib_model -->|"joint_states"| pkg_arm
-    pkg_sim -->|"chest_camera/depth/image_raw"| pkg_camera_perception
     pkg_sim -->|"merged_scan"| pkg_nav2
-    pkg_sim -->|"perception/detections"| pkg_perception
+    pkg_sim -->|"chest_camera/depth/image_raw"| pkg_object_detection
+    pkg_sim -->|"perception/detections"| pkg_object_memory
     pkg_sim -->|"merged_scan"| pkg_slam
     pkg_slam -->|"map"| pkg_explore
     pkg_slam -->|"map<br>odom/lidar"| pkg_nav2
     pkg_task_manager -.->|"start_model<br>stop_model"| pib_backend
-    pkg_task_manager -.->|"perception/detect<br>perception/locate_object"| pkg_camera_perception
     pkg_task_manager -->|"vel_locks/task_manager"| pkg_drive
     pkg_task_manager -.->|"pib_gestures_interface"| pkg_gestures
     pkg_task_manager -.->|"navigate_to_pose"| pkg_nav2
+    pkg_task_manager -.->|"perception/detect<br>perception/locate_object"| pkg_object_detection
     pkg_task_manager -.->|"audio/listen<br>speech/speak"| pkg_pib_bridge
     pkg_task_manager -.->|"safety/confirm_motion"| pkg_safety
     pkg_task_manager -.->|"perception/detect<br>perception/locate_object"| pkg_sim
@@ -93,9 +92,8 @@ flowchart TB
 | [pkg_nav2](packages/pkg_nav2/README.md) | Fahren und Karte | Simultaneous localisaton and mapping + lidar interface | – |
 | [pkg_explore](packages/pkg_explore/README.md) | Fahren und Karte | Autonomous exploration on Nav2: two frontier explorers (built from source, pinned), compared in the sim. | Lenny Kossyk |
 | [pkg_safety](packages/pkg_safety/README.md) | Fahren und Karte | L4 safety: every motion of the brain is confirmed here before it starts, and every decision is logged. | Lenny Kossyk |
-| [pkg_camera_perception](packages/pkg_camera_perception/README.md) | Wahrnehmung | Finds objects with our YOLO model (26 household classes) in the chest RGB-D camera and answers Georg's perception interfaces with their 3D positions in the map frame. | Lenny Kossyk |
-| [pkg_perception](packages/pkg_perception/README.md) | Wahrnehmung | Perception for the brain: remembers every object Georg has seen, in the map frame, and lists them on request. | Lenny Kossyk |
-| [pkg_object_detection](packages/pkg_object_detection/README.md) | Wahrnehmung | See [pib_backend/README.md](packages/pkg_object_detection/pib_backend/README.md): `pib_backend/install_into_pib_backend.sh` installs the model into pib-backend's `ros-camera`; task manager mission 11 describes the scene with it. | – |
+| [pkg_object_detection](packages/pkg_object_detection/README.md) | Wahrnehmung | Finds objects with our YOLO model (26 household classes) in the chest RGB-D camera and answers Georg's perception interfaces with their 3D positions in the map frame. Also holds the model (`Modell/`) and its install into the pib-backend camera on the OAK-D (`pib_backend/`). | Lenny Kossyk |
+| [pkg_object_memory](packages/pkg_object_memory/README.md) | Wahrnehmung | Perception for the brain: remembers every object Georg has seen, in the map frame, and lists them on request. | Lenny Kossyk |
 | [pkg_task_manager](packages/pkg_task_manager/README.md) | Gehirn | Georg's brain: fixed missions (task lists with priorities) or the RAI agent (Ollama LLM) on instructions. | giu |
 | [pkg_arm](packages/pkg_arm/README.md) | Arm und Körper | Tells whether pib's palm can reach a pose (and why not) and moves the palm there, with the inverse kinematics of the pib-sdk and pib's motor limits. Optionally the Nav2 footprint follows the arms. | Lenny Kossyk |
 | [pkg_pib_model](packages/pkg_pib_model/README.md) | Arm und Körper | Converts pib motor states to movable URDF joints and provides fake motors for simulation. | Lenny Kossyk |

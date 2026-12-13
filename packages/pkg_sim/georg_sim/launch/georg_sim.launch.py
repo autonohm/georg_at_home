@@ -26,7 +26,7 @@ def generate_launch_description() -> LaunchDescription:
             DeclareLaunchArgument("simulator", default_value="sim2d", choices=["sim2d", "simmj"]),
             DeclareLaunchArgument("pib_backend_domain_id"),
             DeclareLaunchArgument("chest_camera", default_value="false", choices=["true", "false"]),
-            # camera: pkg_camera_perception detects objects in the images instead
+            # camera: pkg_object_detection detects objects in the images instead
             DeclareLaunchArgument("perception", default_value="world", choices=["world", "camera"]),
             Node(
                 package="georg_sim",

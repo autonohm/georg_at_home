@@ -218,7 +218,7 @@ global_costmap:
           obstacle_max_range: 2.5
           obstacle_min_range: 0.0
       objects_layer:
-        # objects of pkg_perception's object memory (map frame); own layer so the lidar,
+        # objects of pkg_object_memory (map frame); own layer so the lidar,
         # which sees under tables, does not clear them
         plugin: "nav2_costmap_2d::ObstacleLayer"
         enabled: True

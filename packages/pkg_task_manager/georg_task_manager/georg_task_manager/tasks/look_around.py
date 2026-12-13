@@ -1,6 +1,6 @@
 """Task that turns Georg once on the spot (Nav2 behavior spin) after L4 approved it.
 
-While Georg turns, the perception sees all around him and pkg_perception remembers it.
+While Georg turns, the perception sees all around him and pkg_object_memory remembers it.
 
 - LookAround: asks safety/confirm_motion, then spins; state.turn_started_s marks the start
 """

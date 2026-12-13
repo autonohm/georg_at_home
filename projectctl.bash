@@ -126,7 +126,7 @@ check_mode() {
 }
 
 perception_source() {
-    # camera: objects from the camera (pkg_camera_perception) instead of the sim world (.env or shell)
+    # camera: objects from the camera (pkg_object_detection) instead of the sim world (.env or shell)
     docker compose -f - config --environment <<< 'services: {}' | sed -n 's/^GEORG_PERCEPTION=//p'
 }
 

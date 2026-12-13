@@ -1,17 +1,83 @@
-# Running a custom model on the OAK-D lite
-- connect the OAK-D lite via USB to computer
+# pkg_object_detection
 
-- run the following prompts to install the luxonis stuff: 
-    ```git clone --depth 1 https://github.com/luxonis/oak-examples.git
-    cd oak-examples/neural-networks/generic-example
-    python3 -m venv venv
-    source venv/bin/activate
-    python3 -m pip install -r requirements.txt```
+Finds objects with our YOLO model (26 household classes) in the chest RGB-D camera and answers
+Georg's perception interfaces with their 3D positions in the map frame. Also holds the model
+(`Modell/`) and its install into the pib-backend camera on the OAK-D (`pib_backend/`).
 
-- move the `best.rvc2.tar.xz` file from \Model\Konvertiertes_Model of this repo to \oak-examples\neural-networks\generic-example
+Owner: Lenny Kossyk · Status: sim (chest camera of pkg_sim); robot needs the chest camera driver
 
-- run python3 main.py --model "./best.rvc2.tar.xz" from this directory: oak-examples/neural-networks/generic-example
+## Flow
 
-## Using the model on Georg (pib-backend camera)
+```mermaid
+flowchart LR
+    C[/chest_camera color + depth + camera_info/] --> Y(yolo_ros: our ONNX model, depth to 3D)
+    Y -->|yolo/chest/detections_3d| N(object_detection)
+    N --> D[/perception/detections/]
+    B[brain] -->|perception/detect, perception/locate_object| N
+```
 
-See [pib_backend/README.md](pib_backend/README.md): `pib_backend/install_into_pib_backend.sh` installs the model into pib-backend's `ros-camera`; task manager mission 11 describes the scene with it.
+## Classes
+
+<!-- diagram:start -->
+```mermaid
+classDiagram
+  class ObjectDetection {
+    default_timeout_s
+    detect_service
+    locate_server
+    max_age_s
+    max_size_m
+    min_score
+    searches : dict[bytes, tuple[str, Future]]
+    seen : list[Seen]
+    stream
+    on_cancel(goal_handle: ServerGoalHandle) CancelResponse
+    on_detect(request: Detect.Request, response: Detect.Response) Detect.Response
+    on_detections(msg: DetectionArray) None
+    on_locate(goal_handle: ServerGoalHandle) LocateObject.Result
+  }
+  class Placed {
+    class_id : str
+    x : float
+    y : float
+    z : float
+  }
+  class Seen {
+    class_id : str
+    position : tuple
+    score : float
+    size : tuple
+    stamp_s : float
+  }
+  ObjectDetection --> Seen : seen
+```
+<!-- diagram:end -->
+
+## Interfaces
+
+| Name | Type | Direction | Content |
+|---|---|---|---|
+| `chest_camera/color/image_raw` | `sensor_msgs/Image` | in | colour image (sim: republished from `…/compressed`) |
+| `chest_camera/depth/image_raw` | `sensor_msgs/Image` | in | depth 16UC1 [mm], aligned to colour |
+| `chest_camera/color/camera_info` | `sensor_msgs/CameraInfo` | in | intrinsics |
+| `perception/detections` | `vision_msgs/Detection3DArray` | out | objects in view, map frame |
+| `perception/detect` | `georg_perception_msgs/Detect` | service | objects in view now |
+| `perception/locate_object` | `georg_perception_msgs/LocateObject` | action | waits until a class is in view |
+| `yolo/chest/debug_image/compressed` | `sensor_msgs/CompressedImage` | out | image with boxes |
+
+## Parameters
+
+| Name | Type | Default | Meaning |
+|---|---|---|---|
+| `min_score` | float | 0.5 | lowest reported confidence |
+| `max_size_m` | float | 0.6 | larger 3D boxes hit the background: dropped [m] |
+| `max_age_s` | float | 1.0 | `perception/detect` answers with detections this young [s] |
+| `default_locate_timeout_s` | float | 10.0 | `locate_object` goals with timeout 0 [s] |
+| `config/yolo.yaml` | file | | yolo_ros: model, camera topics, threshold, target frame |
+
+## Run
+
+```bash
+GEORG_CHEST_CAMERA=true GEORG_PERCEPTION=camera ./projectctl.bash up sim   # instead of sim_perception
+cd object_detection && pytest object_detection
+```

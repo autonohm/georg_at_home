@@ -2,7 +2,7 @@
 """Simulated object detection: Detect and LocateObject from the objects of the sim world.
 
 - SimPerception: serves perception/detect and perception/locate_object, streams what is in view
-  on perception/detections (the topic pkg_perception's object_memory listens to)
+  on perception/detections (the topic pkg_object_memory listens to)
 - main: starts the node
 """
 

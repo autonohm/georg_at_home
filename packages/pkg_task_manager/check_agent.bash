@@ -31,7 +31,7 @@ probe=("${run[@]}" task_manager)
 
 cleanup() {
     docker stop recorder >/dev/null 2>&1 || true
-    for container in sim drive slam nav2 task_manager safety perception pib_bridge gestures; do
+    for container in sim drive slam nav2 task_manager safety object_memory pib_bridge gestures; do
         docker logs "$container" >>"$output_dir/$container.log" 2>&1 || true
     done
     "$ctl" down sim >/dev/null 2>&1

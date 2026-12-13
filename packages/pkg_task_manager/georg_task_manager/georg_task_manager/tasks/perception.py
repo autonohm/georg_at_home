@@ -1,11 +1,11 @@
 """Tasks that ask the perception capability what Georg sees (L0 interfaces).
 
-Sim: pkg_sim answers from the objects of the world; robot: pkg_perception (plan P7).
+Sim: pkg_sim answers from the objects of the world; robot: pkg_object_detection.
 
 - SeenObject: class and map position of one detection
 - Detect: objects in view now, written to state.detections
 - Locate: searches one class, written to state.located
-- ListObjects: what pkg_perception remembers, written to state.remembered
+- ListObjects: what pkg_object_memory remembers, written to state.remembered
 - seen_objects: SeenObject list from a vision_msgs Detection3DArray
 """
 
@@ -121,7 +121,7 @@ class Locate(BaseTask):
 
 
 class ListObjects(BaseTask):
-    """Asks pkg_perception what it remembers; True if it answered."""
+    """Asks pkg_object_memory what it remembers; True if it answered."""
 
     def __init__(self, class_ids: tuple[str, ...] = (), priority: TaskPriority = TaskPriority.LOW):
         """Stores the classes.

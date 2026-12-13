@@ -43,7 +43,7 @@ class Georg:
     confirm_motion_client: Any  # pkg_safety
     detect_client: Any  # perception (pkg_sim; robot: P7)
     locate_client: ActionClient
-    list_objects_client: Any  # pkg_perception object memory
+    list_objects_client: Any  # pkg_object_memory
     start_model_client: Any  # pib-backend camera models
     stop_model_client: Any
     pose_tracker: "PoseTracker"

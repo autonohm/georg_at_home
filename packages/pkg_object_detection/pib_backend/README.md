@@ -56,3 +56,17 @@ remove the marked block from `manifest.yaml`, recreate `ros-camera`.
 The archive is a superblob; depthai runs it with its default shave count, entered as
 `shaves: 8` in the manifest. A start request must use `shaves: 0` (or 8).
 Other models running at the same time share the 16 shaves of the OAK-D Lite.
+
+## Quick test on a laptop (OAK-D Lite via USB)
+- connect the OAK-D lite via USB to computer
+
+- run the following prompts to install the luxonis stuff: 
+    ```git clone --depth 1 https://github.com/luxonis/oak-examples.git
+    cd oak-examples/neural-networks/generic-example
+    python3 -m venv venv
+    source venv/bin/activate
+    python3 -m pip install -r requirements.txt```
+
+- move the `best.rvc2.tar.xz` file from `../Modell/Konvertiertes_Model/` to \oak-examples\neural-networks\generic-example
+
+- run python3 main.py --model "./best.rvc2.tar.xz" from this directory: oak-examples/neural-networks/generic-example
