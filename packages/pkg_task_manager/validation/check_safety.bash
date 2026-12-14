@@ -5,7 +5,7 @@
 set -euo pipefail
 
 output_dir=${1:?Usage: check_safety.bash results/YYYY-MM-DD/run}
-repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 mkdir -p "$(dirname "$output_dir")"
 mkdir "$output_dir"
 output_dir=$(realpath "$output_dir")
@@ -13,8 +13,8 @@ export GEORG_MAP=Arena.yaml
 domain=${GEORG_SIM_DOMAIN_ID:-30}
 ctl="$repo/projectctl.bash"
 probe=(docker run --rm --init --network pib-network -e "ROS_DOMAIN_ID=$domain"
-    -v "$output_dir:/proof" -v "$repo/packages/pkg_task_manager/check_safety.py:/check_safety.py:ro"
-    -v "$repo/packages/pkg_task_manager/motion_samples.py:/motion_samples.py:ro"
+    -v "$output_dir:/proof" -v "$repo/packages/pkg_task_manager/validation/check_safety.py:/check_safety.py:ro"
+    -v "$repo/packages/pkg_task_manager/validation/motion_samples.py:/motion_samples.py:ro"
     nav2 python3 /check_safety.py)
 
 cleanup() {

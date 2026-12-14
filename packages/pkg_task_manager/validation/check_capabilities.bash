@@ -6,7 +6,7 @@
 set -euo pipefail
 
 output_dir=${1:?Usage: check_capabilities.bash results/YYYY-MM-DD/run}
-repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 mkdir -p "$(dirname "$output_dir")"
 mkdir "$output_dir"
 output_dir=$(realpath "$output_dir")
@@ -32,7 +32,7 @@ docker run -d --name recorder --rm --init --stop-signal SIGINT --stop-timeout 10
     /face_follow_interface/_action/status \
     /navigate_to_pose/_action/status /rosout >/dev/null
 docker run --rm --init --network pib-network -e "ROS_DOMAIN_ID=$domain" -v "$output_dir:/proof" \
-    -v "$repo/packages/pkg_task_manager/check_capabilities.py:/check_capabilities.py:ro" \
+    -v "$repo/packages/pkg_task_manager/validation/check_capabilities.py:/check_capabilities.py:ro" \
     nav2 python3 /check_capabilities.py | tee "$output_dir/probe.log" || status=$?
 docker stop recorder >/dev/null
 cat "$output_dir/p4_capabilities.json"

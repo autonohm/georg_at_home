@@ -15,7 +15,7 @@ export GEORG_MAP=Arena.yaml
 domain=${GEORG_SIM_DOMAIN_ID:-30}
 export ROS_DOMAIN_ID=$domain GEORG_SIM_MODE=true
 ctl="$repo/projectctl.bash"
-tm="$repo/packages/pkg_task_manager"
+tm="$repo/packages/pkg_task_manager/validation"
 explore=(docker compose -p georg -f "$repo/packages/pkg_explore/docker-compose.yaml"
     --profile "explore_$explorer")
 run=(docker run --rm --init --network pib-network -e "ROS_DOMAIN_ID=$domain" -v "$output_dir:/proof")

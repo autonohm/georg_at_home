@@ -12,13 +12,13 @@ case "$probe_name" in
     check_find) report=p7_find ;;
     *) echo "unknown probe $probe_name" >&2; exit 2 ;;
 esac
-repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 mkdir -p "$(dirname "$output_dir")"
 mkdir "$output_dir"
 output_dir=$(realpath "$output_dir")
 export GEORG_MAP=Arena.yaml
 domain=${GEORG_SIM_DOMAIN_ID:-30}
-here="$repo/packages/pkg_task_manager"
+here="$repo/packages/pkg_task_manager/validation"
 ctl="$repo/projectctl.bash"
 run=(docker run --rm --init --network pib-network -e "ROS_DOMAIN_ID=$domain"
     -e "PIB_BACKEND_DOMAIN_ID=$((domain + 1))" -v "$output_dir:/proof"
