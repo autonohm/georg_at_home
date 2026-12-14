@@ -71,6 +71,14 @@ README, I14). Pro Frage: kurze Antwort, Beleg im Repo.
 - Beleg: `packages/pkg_examples/examples/examples/countdown_{server,client}_node.py`, Commit 012.
 
 ## Paketaufbau und Docker
+
+**Wie starte ich alles per Befehl, und wo steht das?**
+- `./projectctl.bash` im Repo-Root: einmal `cp .env.example .env` (Karte, Kamera, Footprint …),
+  dann `build sim` → `up sim` (Hintergrund, öffnet Lichtblick) → `status` / `logs` → `down`.
+  Modi `mock | sim | real | replay`; `real` nur, wenn `/etc/georg/mode` `real` sagt.
+- Steht nur im Skript (`./projectctl.bash help`) und im „Run“ jeder Paket-README. Die zentrale
+  README hat keinen Startabschnitt (Abschnitt „Plan“ kündigt das Skript noch an) → PLAN Nr. 24.
+
 **Warum steht überall `/georg/examples` (Namensraum)?**
 - AGENTS.md §8: im Code nur relative Namen (`grasp_hand_selector`, `object_position`), die
   Launch-Datei setzt den Namensraum `/georg/<paket>` davor → `/georg/examples/object_position`.
@@ -169,6 +177,48 @@ README, I14). Pro Frage: kurze Antwort, Beleg im Repo.
 - Beleg: `pkg_object_detection/pib_backend/README.md` („Why a plain file swap does not work"),
   `install_into_pib_backend.sh` (`CAMERA_IMAGE`, `UPSTREAM_TAG`).
 
+## Fahren
+
+**Wie kommt ein Fahrbefehl zu den Rädern?**
+- Joystick → `remote_control` → `joy_idle_filter` → `cmd_vel/teleop` (Priorität 100).
+- Nav2: Controller → eigener Glätter (`velocity_smoother`) → `collision_monitor` → `cmd_vel/nav`
+  (Priorität 10).
+- `twist_mux` nimmt die Quelle mit der höchsten Priorität → `twist_limiter` (Grenzen 0,47 m/s,
+  1,55 rad/s, 0,2 m/s²) → `/cmd_vel` → EduArt-Treiber `edu_robot` (Roboter) bzw. MuJoCo (Sim).
+- Die Costmap liegt nicht auf diesem Weg; sie dient Nav2 nur zum Planen („wo darf ich hin“).
+- Beleg: `pkg_drive/drive/launch/drive.launch.py`, `pkg_drive/drive/config/params.yaml`.
+
+**Was macht `twist_mux`, und was sind die Sperren?**
+- Mischt mehrere Quellen nach Priorität; eine Quelle ohne Nachricht seit 0,5 s fällt raus.
+- Sperre `vel_locks/task_manager` (Priorität 50) = Herzschlag des Taskmanagers: 0,5 s still
+  (Absturz, `docker stop`) → Nav2 gesperrt, der Joystick (100) fährt weiter.
+- Ohne `twist_mux` würden sich Joystick und Nav2 gegenseitig überschreiben.
+- Läuft pkg_drive nicht, kommt nichts an den Rädern an – Georg steht. So gewollt.
+
+**Glätten wir doppelt, und bauen wir das um?** Für Nav2 ja (Nav2-Glätter + `twist_limiter`),
+umbauen aber nein (14.12. entschieden).
+- Die strengere Grenze (`twist_limiter`) gewinnt; der Joystick läuft nur durch den `twist_limiter`.
+- Verworfen: Nav2s Glätter ersetzt den `twist_limiter` (Nav2 bräuchte ein eigenes Bringup) und
+  `collision_monitor` hinter `twist_mux` (würde auch den Joystick bremsen – wir greifen nur ein,
+  wenn es sein muss; ein ausgefallener Sensor würde Georg stilllegen).
+- Der `collision_monitor` schützt deshalb nur Nav2-Fahrten.
+
+**Was macht `joy_idle_filter` (bis 14.12. `twist_zero_unautorepeater`)?**
+- `remote_control` sendet 20×/s, auch bei unberührtem Stick (dann Nullen). Mit Priorität 100
+  würde der Joystick so Nav2 (10) dauerhaft blockieren.
+- Der Filter lässt die erste Null durch (Georg hält an) und wirft jede weitere weg → nach 0,5 s
+  gilt der Joystick in `twist_mux` als still, Nav2 kommt dran. Stick bewegt → Joystick wieder vorn.
+
+**Wann sind die Motoren an, und wer schaltet sie ein?**
+- Treiber `edu_robot`: 1 s ohne Befehl → Motoren aus (fest im Code). Einschalten nur über `set_mode`
+  (Enable-Knopf am Joystick oder `twist_limiter`).
+- `twist_limiter`: kein Befehl → nach 0,3 s bremsen, dann 10 s Nullen (`hold_zeros_s`, deckt z. B.
+  Nav2-Planen ab), dann still → Motoren aus. Nächster Befehl → `set_mode`, ~0,5 s bis Georg fährt.
+- Manuell abgeschaltet (Disable-Knopf, Motoren gehen aus, während der Limiter noch sendet) →
+  der Limiter schaltet nie selbst ein, nur der Enable-Knopf. Ebenso beim Start: erst Enable drücken.
+- Beleg: `pkg_drive/drive/drive/core.py` (`MotorGuard`, `keep_publishing`), `edu_robot`
+  `robot.cpp` (`processWatchDogBarking`).
+
 ## Arm
 
 **Wie funktioniert `pkg_body_kinematics` (bis 13.12. `pkg_arm`) genau?** Drei Teile, alle drei sind Kinematik des Arms:
@@ -216,7 +266,7 @@ flowchart LR
 - Arm: nur Motorgrenzen (`pkg_body_kinematics` `JOINT_LIMIT`, `pib_bridge` prüft Gelenkgrenzen) und das grobe
   `BEHIND_BODY` des pib-sdk. Kein Check gegen Tisch, Objekte, eigenen Körper oder anderen Arm.
 - `pkg_safety` ist eine Freigabe (Bediener bestätigt), keine Kollisionssperre.
-- Beleg: `nav2_params.yaml` (`collision_monitor`), `pkg_drive/config/edu_robot.yaml`, `arm/core.py`.
+- Beleg: `nav2_params.yaml` (`collision_monitor`), `pkg_drive/drive/config/edu_robot.yaml`, `arm/core.py`.
 
 **Können wir cuRobo nehmen?** Gewollt ja, aber nicht auf der GTX 1080 Ti (Pascal, sm_61).
 - cuRobo V2: „NVIDIA GPU > Turing“; altes v0.7: „VOLTA or newer“ (nvlabs.github.io/curobo,

@@ -5,14 +5,14 @@ Uses [edu_robot](https://github.com/EduArt-Robotik/edu_robot) and
 [edu_robot_control](https://github.com/EduArt-Robotik/edu_robot_control) (EduArt, pinned in the
 `Dockerfile`), `joy_linux` and `twist_mux`.
 
-Owner: Sam Pelz · Status: robot; sim runs only `twist_mux` and `twist_limiter` (no motor driver)
+Owner: Lenny Kossyk · Status: robot; sim runs everything except the motor driver
 
 ## Flow
 
 ```mermaid
 flowchart LR
     J[/joystick/] --> RC(remote_control)
-    RC -->|cmd_vel/teleop_raw| U(twist_zero_unautorepeater)
+    RC -->|cmd_vel/teleop_raw| U(joy_idle_filter)
     U -->|cmd_vel/teleop, priority 100| M(twist_mux)
     N[/cmd_vel/nav/] -->|priority 10| M
     L[/vel_locks/task_manager/] -->|lock, priority 50| M
@@ -25,6 +25,25 @@ flowchart LR
 ## Classes
 
 <!-- diagram:start -->
+```mermaid
+classDiagram
+  class TwistLimiter {
+    last_input
+    max_steps : tuple
+    maximums : tuple
+    output : tuple
+    publisher
+    target : tuple
+    timeout_s
+    on_command(msg: Twist) None
+    on_tick() None
+  }
+  class JoyIdleFilter {
+    last : tuple
+    publisher
+    on_command(msg: Twist) None
+  }
+```
 <!-- diagram:end -->
 
 ## Interfaces
@@ -33,9 +52,10 @@ flowchart LR
 |---|---|---|---|
 | `cmd_vel/nav` | `geometry_msgs/Twist` | in | Nav2, priority 10 |
 | `vel_locks/task_manager` | `std_msgs/Bool` | in | heartbeat of the task manager; silent 0.5 s → Nav2 blocked |
-| `/cmd_vel` | `geometry_msgs/Twist` | out | limited velocity, 20 Hz, zeros included (keeps the motors enabled) |
+| `cmd_vel/teleop_raw` | `geometry_msgs/Twist` | in | joystick via `remote_control` |
+| `/cmd_vel` | `geometry_msgs/Twist` | out | limited velocity, 20 Hz; zeros for `hold_zeros_s` after the last motion, then silent |
 | `odom/wheel` | `nav_msgs/Odometry` | out | wheel odometry (robot only) |
-| `set_mode` | `edu_robot/SetMode` | service | enable/disable the motors; the driver disables them after 1 s without a Twist (robot only) |
+| `set_mode` | `edu_robot/SetMode` | client | `twist_limiter` enables the motors when motion resumes; the driver disables them after 1 s without a Twist (robot only) |
 
 ## Parameters
 
@@ -46,12 +66,15 @@ flowchart LR
 | `acceleration_limit_linear` | float | 0.2 | [m/s²] |
 | `acceleration_limit_angular` | float | 0.2 | [rad/s²] |
 | `publisher_hz` | float | 20.0 | output rate [Hz] |
+| `hold_zeros_s` | float | 10.0 | zeros after the last motion, then silent [s] |
 | `input_timeout_s` | float | 0.3 | no input this long → brake to zero [s] |
+| `topics`, `locks` | – | `twist_mux` in `params.yaml` | sources and locks with priority and timeout |
 | `joy_mapping` | – | `config/edu_robot_control.yaml` | buttons and axes of the Logitech controller |
 
 ## Run
 
 ```bash
-./projectctl.bash up sim    # twist_mux + twist_limiter, no motor driver
+./projectctl.bash up sim    # everything except the motor driver
+pytest packages/pkg_drive/drive/drive
 ./projectctl.bash up real   # with edu_robot and the joystick – robot only
 ```

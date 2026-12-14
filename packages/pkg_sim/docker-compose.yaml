@@ -21,7 +21,7 @@ services:
     stop_grace_period: 5s
     command: >-
       ros2 launch georg_sim georg_sim.launch.py
-      map_file:=/root/georg_maps/${GEORG_MAP:-Arena.yaml}
+      map_file:=/root/georg_maps/${GEORG_MAP:-Splat_library.yaml}
       simulator:=${GEORG_SIMULATOR:-sim2d}
       chest_camera:=${GEORG_CHEST_CAMERA:-false}
       perception:=${GEORG_PERCEPTION:-world}

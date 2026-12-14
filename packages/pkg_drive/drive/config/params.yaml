@@ -1,0 +1,59 @@
+# Parameters of the drive chain. EduArt's own nodes: edu_robot.yaml, edu_robot_control.yaml.
+/twist_limiter:
+  ros__parameters:
+    acceleration_limit_linear: 0.2   # [m/s²], same for speeding up and braking
+    acceleration_limit_angular: 0.2  # [rad/s²]
+    publisher_hz: 20.0               # output rate [Hz], zeros included
+    hold_zeros_s: 10.0  # zeros this long after the last motion keep the motors enabled (Nav2 planning);
+                        # then silent, the driver switches the motors off, set_mode turns them on again
+    input_timeout_s: 0.3  # > 2 periods of Nav2 and joystick (20 Hz); twist_mux is silent while a lock blocks
+    maximum.linear.x: 0.47   # top speed [m/s]
+    maximum.linear.y: 0.47
+    maximum.linear.z: 0.0
+    maximum.angular.x: 0.0
+    maximum.angular.y: 0.0
+    maximum.angular.z: 1.55  # top turn rate [rad/s]
+
+/joy_node:
+  ros__parameters:
+    dev: /dev/georg_controller
+    autorepeat_rate: 20.0     # [Hz]
+    coalesce_interval_ms: 50
+
+# twist_mux: the source with the highest priority wins; a source silent for its timeout drops out.
+# A lock blocks all sources below its priority; with a timeout > 0 it must be published that
+# often, otherwise it locks.
+/twist_mux:
+  ros__parameters:
+    use_stamped: false
+    topics:
+      navigation:
+        topic: cmd_vel/nav
+        timeout: 0.5   # [s]
+        priority: 10
+      joystick:
+        topic: cmd_vel/teleop
+        timeout: 0.5
+        priority: 100
+    locks:
+      pause:
+        topic: vel_locks/pause_navigation
+        timeout: 0.0
+        priority: 100  # same as the joystick, so it does not block it
+      # heartbeat of the task manager: silent for 0.5 s (crash, docker stop/pause) -> Nav2 blocked,
+      # the joystick (priority 100) still works
+      task_manager:
+        topic: vel_locks/task_manager
+        timeout: 0.5
+        priority: 50
+      joystick:
+        topic: vel_locks/joy_priority
+        timeout: 0.0
+        priority: 100
+
+/twist_marker:
+  ros__parameters:
+    use_stamped: false
+    frame_id: base_link
+    scale: 1.0
+    vertical_position: 2.0  # [m]

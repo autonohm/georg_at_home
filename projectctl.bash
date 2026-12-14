@@ -179,8 +179,9 @@ docker_cmd() {
     if [[ "$(env_setting GEORG_PERCEPTION)" == camera ]]; then
         profiles+=(--profile camera)
     fi
-    # splat: sim camera images from 3D Gaussian Splatting scenes on the GPU (PLAN P6)
-    if [[ "$(env_setting GEORG_CAMERA)" == splat ]]; then
+    # splat (default): sim camera images from 3D Gaussian Splatting scenes on the GPU;
+    # GEORG_CAMERA=mujoco on machines without an NVIDIA GPU
+    if [[ "$(env_setting GEORG_CAMERA)" != mujoco ]]; then
         files+=(-f compose.splat.yaml)
     fi
     GEORG_PROFILE="$mode" GEORG_SIM_MODE="$sim_mode" ROS_DOMAIN_ID="$domain" \

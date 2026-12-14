@@ -28,7 +28,7 @@ services:
     working_dir: /config
     command: >
       ros2 launch task_manager.launch.py use_sim_time:=${GEORG_SIM_MODE:?set GEORG_SIM_MODE}
-      world_file:=/maps/${GEORG_MAP:-Arena.yaml}
+      world_file:=/maps/${GEORG_MAP:-Splat_library.yaml}
 #    command: ros2 launch task_manager.launch.py use_sim_time:=${GEORG_SIM_MODE:?set GEORG_SIM_MODE} robot_namespace:=georg
 #    command: sleep 1d
 

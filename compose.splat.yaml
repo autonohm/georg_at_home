@@ -1,5 +1,5 @@
 # Splat camera (PLAN P6): the sim renders its camera images from 3D Gaussian Splatting scenes on
-# the GPU. projectctl adds this file for GEORG_CAMERA=splat (.env or shell); needs an NVIDIA GPU.
+# the GPU. projectctl adds this file unless GEORG_CAMERA=mujoco (.env or shell); needs an NVIDIA GPU.
 services:
   sim:
     image: sim_splat

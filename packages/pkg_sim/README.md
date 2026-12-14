@@ -222,14 +222,14 @@ classDiagram
 
 | Name | Default in sim | Meaning |
 |---|---|---|
-| `map_file`, `robot_radius_m` | Arena.yaml, 0.2 | World and footprint |
+| `map_file`, `robot_radius_m` | Splat_library.yaml, 0.2 | World and footprint |
 | `physics_hz`, `scan_hz`, `lidar_mode` | 50, 10, robot | Update rates and sensor placement |
 | `cmd_timeout_s`, `cmd_latency_s` | 0.5, 0 | Simulated controller timing |
 | `odom_noise`, `lidar_noise_m`, `random_seed` | 0, 0.02, 7 | Repeatable sensor noise |
 | `width`, `height`, `hfov_deg`, `rate_hz` | 640, 360, 69, 10 | Head camera settings |
 | `image_topic`, `depth_topic`, `info_topic` | head: OAK topic, off, off | Camera outputs |
 | `mount_frames`, `mount_xyz`, `mount_rpy` | chest: base_link, 1.15 m, 29° down | Camera mount (TF) |
-| `camera_splat` (map YAML key) | none | Splat scene (.ply in `assets/splats`) for the cameras; needs `GEORG_CAMERA=splat` |
+| `camera_splat` (map YAML key) | none | Splat scene (.ply in `assets/splats`) for the cameras; off with `GEORG_CAMERA=mujoco` |
 | `range_m`, `occlusion_margin_m` | 4.0, 0.8 | What sim_perception detects |
 | `stream_period_s` | 0.5 | Period of perception/detections [s] |
 | `listen_replies` | see params.yaml | Scripted answers of the fake pib-backend |
@@ -237,7 +237,7 @@ classDiagram
 ## Run
 
 ```bash
-./projectctl.bash up sim  # GEORG_CAMERA=splat: cameras from the map's splat scene (NVIDIA GPU)
+./projectctl.bash up sim  # splat world and cameras (NVIDIA GPU); GEORG_CAMERA=mujoco without GPU
 docker run --rm -v $PWD/packages/pkg_sim/assets/molmo:/root/molmo -v $PWD/packages/pkg_slam/maps:/root/georg_maps sim python3 -m georg_sim.molmo_world fetch /root/molmo  # then: build /root/molmo /root/georg_maps --seed 1
 GEORG_MAP=Molmo_val_10_s1.yaml GEORG_CHEST_CAMERA=true ./projectctl.bash up sim  # arena with THOR furniture: after fetch, sim python3 -m georg_sim.arena_world /root/molmo /root/georg_maps /ws/install/georg_sim/share/georg_sim/config/arena_furniture.yaml, then GEORG_MAP=Arena_AtHome_thor.yaml
 ```

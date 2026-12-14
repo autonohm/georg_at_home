@@ -37,7 +37,7 @@ repos:
         entry: >-
           pylint --rcfile=.pylintrc --disable=all --enable=duplicate-code --fail-on=duplicate-code
           --ignore-patterns=^setup.py$
-          --ignore-paths=^packages/pkg_gestures/.*/modules/.*$,^packages/pkg_pib_model/pib_model/pib_model/spin.py$,^packages/pkg_examples/examples/examples/spin.py$
+          --ignore-paths=^packages/pkg_gestures/.*/modules/.*$,^packages/pkg_pib_model/pib_model/pib_model/spin.py$,^packages/pkg_examples/examples/examples/spin.py$,^packages/pkg_drive/drive/drive/spin.py$
           packages/
         language: system
         pass_filenames: false
