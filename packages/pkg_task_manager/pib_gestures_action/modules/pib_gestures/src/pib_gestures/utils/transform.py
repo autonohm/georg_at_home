@@ -5,8 +5,7 @@ calculation of pointing vectors for chosen pointing side, mode and gesture
 calculation of joint angles for desired pointing movement 
 '''
 
-#TODO import read joint angles function from pib_sdk
-# from pib_sdk.robot import Robot
+from pib_sdk.robot import Robot
 
 from pib_gestures.geometry.matrices import DH_Matrix
 from pib_gestures.geometry.vectors import Object_Vector
@@ -20,11 +19,10 @@ np.set_printoptions(formatter = {'float_kind': lambda value: f"{value:6.2f}"})
 
 # get current angles for head joints
 def get_head_joint_angles_in_radians():
-    #with Robot(host = "pib.local") as robot:
-    #    current_turn_angle = np.radians(robot.telemetry.get_position_deg("turn_head_motor"))
-    #    current_tilt_angle = np.radians(robot.telemetry.get_position_deg("tilt_head_motor"))
-    current_turn_angle = np.radians(0.0)
-    current_tilt_angle = np.radians(0.0)
+    with Robot(host = "pib.local") as robot:
+        current_turn_angle = np.radians(robot.telemetry.get_position_deg("turn_head_motor"))
+        current_tilt_angle = np.radians(robot.telemetry.get_position_deg("tilt_forward_motor"))
+        
     return current_turn_angle, current_tilt_angle
     
     

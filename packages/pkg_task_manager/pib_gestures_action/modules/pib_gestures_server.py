@@ -102,9 +102,6 @@ class PibGesturesServer(Node):
 
                 case "open_hand" | "close_hand":
                     params["pib_side"] = goal_handle.request.pib_side
-                    
-                # case "face_follow":
-                #    params["gain"] = 0.5
 
                 case _:
                     raise ValueError(f"faulty gesture selection: gesture <{self.goal.pib_gesture}> not defined")
@@ -113,11 +110,19 @@ class PibGesturesServer(Node):
             
             # self.get_logger().info('starting execution')
 
-            result.success = self.gesture_functions[goal_handle.request.pib_gesture](params)
+            # execute gesture and return result
+            if goal_handle.request.pib_gesture == "locate_object":
+                # locate object returns a vector
+                x, y, z = self.gesture_functions[goal_handle.request.pib_gesture](params)
+                result.result_vector = Vector3(x = float(x), y = float(y), z = float(z))
+                result.success = 0
+            else:
+                # every other gesture returns simple integer result 
+                result.success = self.gesture_functions[goal_handle.request.pib_gesture](params)
 
             # self.get_logger().info('finished execution')
 
-                # exception in execution
+        # exception in execution
         except Exception as error_message:
             result.success = -1
             # self.get_logger().error(f"exeption occured: {error_message}")
