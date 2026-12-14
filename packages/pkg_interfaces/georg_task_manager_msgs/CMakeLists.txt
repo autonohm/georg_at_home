@@ -7,6 +7,8 @@ find_package(builtin_interfaces REQUIRED)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/MissionStatus.msg"
+  "msg/TaskEvent.msg"
+  "action/RunTask.action"
   "srv/StartMission.srv"
   "srv/CancelMission.srv"
   "srv/ListMissions.srv"
