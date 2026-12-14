@@ -7,6 +7,8 @@ PACKAGES_DIR="packages"
 COMPOSE_FILE="compose.yaml"
 MODE_FILE="${GEORG_MODE_FILE:-/etc/georg/mode}"   # overridable for tests
 MODES=(mock sim real replay)
+# Lichtblick of pkg_viz, connected to its foxglove_bridge (profile sim)
+LICHTBLICK_URL="http://localhost:8080/?ds=foxglove-websocket&ds.url=ws://localhost:8765"
 
 # Space-separated package names to skip, for example:
 #SKIP_PACKAGES=("drive" "examples")
@@ -35,6 +37,16 @@ log_ok() {
 
 log_state() {
     printf '%s  %s  %s\n' "$BOLD_MAGENTA" "$1" "$RESET"
+}
+
+open_lichtblick() {
+    log_ok "Lichtblick: $LICHTBLICK_URL"
+    if grep -qi microsoft /proc/version; then
+        # WSL: the Windows default browser; explorer.exe exits 1 even when it opened the URL
+        explorer.exe "$LICHTBLICK_URL" || true
+    elif [[ -n "${DISPLAY:-}" ]] && command -v xdg-open >/dev/null; then
+        xdg-open "$LICHTBLICK_URL" >/dev/null 2>&1 || true
+    fi
 }
 
 is_skipped() {
@@ -223,6 +235,9 @@ main() {
             check_packages
             log_state "bringup containers ($mode)"
             docker_cmd "$mode" up -d
+            if [[ "$mode" == sim ]]; then
+                open_lichtblick
+            fi
             ;;
         down)
             log_state "bringdown containers ${mode:-(all)}"

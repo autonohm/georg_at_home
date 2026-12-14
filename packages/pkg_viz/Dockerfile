@@ -1,4 +1,4 @@
-FROM georg-ros:jazzy
+FROM georg-ros:jazzy AS viz
 
 SHELL ["/bin/bash", "-c"]
 
@@ -36,3 +36,22 @@ RUN /bin/bash -c "\
 
 ENTRYPOINT ["/ros_entrypoint.sh"]
 CMD ["bash"]
+
+# Bridge for Lichtblick, without RViz: it forwards only topics and services whose types it
+# knows, and it serves the meshes of the robot model (georg_description, pib_model)
+FROM georg-ros:jazzy AS foxglove_bridge
+SHELL ["/bin/bash", "-c"]
+WORKDIR /ws
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ros-jazzy-foxglove-bridge \
+        ros-jazzy-nav2-msgs \
+        ros-jazzy-map-msgs \
+    && rm -rf /var/lib/apt/lists/*
+ARG GEORG_DESCRIPTION_REF=2586a9414ef5ca9548ad1c3b648d155f93a053d6
+# no --symlink-install: the bridge serves the mesh files themselves
+RUN git clone https://github.com/autonohm/georg_description.git && \
+    git -C georg_description checkout "$GEORG_DESCRIPTION_REF" && \
+    source /ws/install/setup.bash && colcon build --packages-select georg_description
+COPY --from=pib_model_image /ws/install/pib_model /ws/install/pib_model
+ENTRYPOINT ["/ros_entrypoint.sh"]
+CMD ["ros2", "run", "foxglove_bridge", "foxglove_bridge"]

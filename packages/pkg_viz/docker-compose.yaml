@@ -12,6 +12,7 @@ services:
     build:
       context: .
       dockerfile: ./Dockerfile
+      target: viz
     networks:
       - pib-network
     volumes:
@@ -34,6 +35,43 @@ services:
     command: ros2 launch ./operator.launch.py
 #    command: ros2 launch ./operator.launch.py robot_namespace:=georg
 #    command: sleep 1d
+
+  # Lichtblick in the browser, with config/lichtblick_layout.json as default layout:
+  # http://localhost:8080/?ds=foxglove-websocket&ds.url=ws://localhost:8765 (projectctl opens it)
+  foxglove_bridge:
+    profiles: [sim]
+    container_name: foxglove_bridge
+    image: foxglove_bridge
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+      target: foxglove_bridge
+      additional_contexts:
+        pib_model_image: service:pib_model
+    networks:
+      - pib-network
+    ports:
+      - "8765:8765"
+    environment:
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
+    init: true
+    stop_signal: SIGINT
+    stop_grace_period: 5s
+
+  lichtblick:
+    profiles: [sim]
+    container_name: lichtblick
+    # v2.5.2; the project publishes no version tags, so pinned by digest
+    image: ghcr.io/lichtblick-suite/lichtblick@sha256:4c0e8813689caec80f8e6abdffff5e06598e3bd9cd01609dbfbc278487eefb73
+    networks:
+      - pib-network
+    ports:
+      - "8080:8080"
+    volumes:
+      # the image's entrypoint bakes this file into the page as default layout
+      - ./config/lichtblick_layout.json:/lichtblick/default-layout.json:ro
+    stop_signal: SIGINT
+    stop_grace_period: 5s
 
 networks:
   pib-network:
