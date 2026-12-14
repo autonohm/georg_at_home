@@ -17,7 +17,7 @@ from langchain_ollama import ChatOllama
 from rai_bench.tool_calling_agent.benchmark import run_benchmark
 from rai_bench.utils import define_benchmark_logger
 
-from georg_task_manager.agent_places import Known, furniture_centres, places_from_world
+from task_manager.agent_places import Known, furniture_centres, places_from_world
 
 from .bench_tasks import make_tasks
 from .core import load_cases, things_from_world
@@ -30,7 +30,7 @@ def main() -> None:
     """Runs the benchmark; see --help."""
     config = Path(get_package_share_directory("evaluation")) / "config"
     bench = _read(config / "params.yaml")["bench"]
-    manager_file = Path(get_package_share_directory("georg_task_manager")) / "config/params.yaml"
+    manager_file = Path(get_package_share_directory("task_manager")) / "config/params.yaml"
     manager = _read(manager_file)["task_manager"]["ros__parameters"]
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, required=True, help="experiments folder")

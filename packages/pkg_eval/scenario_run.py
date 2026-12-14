@@ -24,7 +24,7 @@ from std_msgs.msg import String
 from std_srvs.srv import Trigger
 
 from evaluation.core_scenario import RunFacts, Scenario, judge, load_scenarios, vary_world
-from georg_task_manager.agent_places import places_from_world
+from task_manager.agent_places import places_from_world
 
 SCENARIOS = Path("/ws/install/evaluation/share/evaluation/config/scenarios.yaml")
 WORLDS = Path("/worlds")  # rw here, the sim's world folder (GEORG_SIM_WORLDS_DIR)

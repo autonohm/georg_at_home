@@ -2,7 +2,7 @@
 
 from evaluation.bench_tasks import make_tasks
 from evaluation.core import BenchCase, ExpectedCall, Thing
-from georg_task_manager.agent_places import Known
+from task_manager.agent_places import Known
 
 KNOWN = Known({"Esstisch": (0.5, 2.6), "Sofa": (3.0, 7.0)}, ("bottle", "mug"), {})
 THINGS = [Thing("bottle", 1.3, 2.65), Thing("mug", 3.5, 7.2)]

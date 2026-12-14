@@ -15,14 +15,14 @@ from rai_bench.tool_calling_agent.interfaces import SubTaskValidationError, Task
 from rai_bench.tool_calling_agent.subtasks import CheckArgsToolCallSubTask
 from rai_bench.tool_calling_agent.validators import OrderedCallsValidator
 
-from georg_task_manager.agent_places import Known
-from georg_task_manager.agent_prompt import whoami
-from georg_task_manager.agent_run import Finish
-from georg_task_manager.agent_tools import GESTURES, AgentTools
-from georg_task_manager.tasks.listen import Listen
-from georg_task_manager.tasks.look_around import LookAround
-from georg_task_manager.tasks.navigate_place import NavigatePlace
-from georg_task_manager.tasks.perception import Detect, ListObjects, Locate, SeenObject
+from task_manager.agent_places import Known
+from task_manager.agent_prompt import whoami
+from task_manager.agent_run import Finish
+from task_manager.agent_tools import GESTURES, AgentTools
+from task_manager.tasks.listen import Listen
+from task_manager.tasks.look_around import LookAround
+from task_manager.tasks.navigate_place import NavigatePlace
+from task_manager.tasks.perception import Detect, ListObjects, Locate, SeenObject
 
 from .core import BenchCase, ExpectedCall, FakeWorld, Thing
 

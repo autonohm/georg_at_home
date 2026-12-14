@@ -350,5 +350,5 @@ Agent: RAI (`rai-core` 2.14.1) react agent; tools in `agent_tools.py` wrap the t
 ./projectctl.bash up sim
 docker exec task_manager bash -c "source /ws/install/setup.bash && ros2 service call /start_mission georg_task_manager_msgs/srv/StartMission '{mission_id: nav2_test}'"
 # agent: set_mode '{mode: agent}', then instruct '{text: "Fahr zum Tisch"}'
-docker run --rm --entrypoint bash task_manager -c "source /ws/install/setup.bash && cd /ws/georg_task_manager && python3 -m pytest -q georg_task_manager"
+docker run --rm --entrypoint bash task_manager -c "source /ws/install/setup.bash && cd /ws/task_manager && python3 -m pytest -q task_manager"
 ```

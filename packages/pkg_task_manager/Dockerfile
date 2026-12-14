@@ -21,7 +21,7 @@ RUN python3 -m pip install --no-cache-dir --break-system-packages rai-core==2.14
 # change this variable to trick docker cache into rebuilding
 ENV REBUILD=1
 
-COPY ./georg_task_manager /ws/georg_task_manager
+COPY ./task_manager /ws/task_manager
 
 RUN rosdep install --from-paths . --ignore-src -r -y && \
     rm -rf /var/lib/apt/lists/*

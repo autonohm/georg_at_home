@@ -8,7 +8,7 @@
   <license>Apache-2.0</license>
 
   <exec_depend>ament_index_python</exec_depend>
-  <exec_depend>georg_task_manager</exec_depend>
+  <exec_depend>task_manager</exec_depend>
   <exec_depend>python3-yaml</exec_depend>
 
   <test_depend>python3-pytest</test_depend>
