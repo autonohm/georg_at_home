@@ -175,7 +175,7 @@ docker_cmd() {
             ;;
     esac
     local -a profiles=(--profile "${mode:-*}")
-    # camera: objects from the camera (pkg_camera_perception) instead of the sim world
+    # camera: objects from the camera (pkg_object_detection) instead of the sim world
     if [[ "$(env_setting GEORG_PERCEPTION)" == camera ]]; then
         profiles+=(--profile camera)
     fi
