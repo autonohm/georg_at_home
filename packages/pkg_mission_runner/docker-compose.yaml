@@ -1,0 +1,25 @@
+services:
+  mission_runner:
+    profiles: [mock, sim, real]
+    container_name: mission_runner
+    image: mission_runner
+    build:
+      context: .
+      additional_contexts:
+        task_interfaces: ../pkg_interfaces/georg_task_manager_msgs
+    stop_signal: SIGINT
+    stop_grace_period: 5s
+    init: true
+    networks: [pib-network]
+    environment:
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
+    volumes:
+      - ${GEORG_MISSIONS_DIR:-../pkg_task_manager/task_manager/config/missions}:/missions:ro
+    command: >-
+      ros2 launch mission_runner mission_runner.launch.py
+      use_sim_time:=${GEORG_SIM_MODE:?set GEORG_SIM_MODE}
+
+networks:
+  pib-network:
+    name: pib-network
+    driver: bridge
