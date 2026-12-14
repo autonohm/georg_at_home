@@ -135,6 +135,25 @@ README, I14). Pro Frage: kurze Antwort, Beleg im Repo.
   Nachtlauf erzeugt `pkg_sim/georg_sim/worlds.py` (im Repo). Die YAML ist die Quelle.
 - Beleg: Commit 020 `1b3b78c` (Import aus Burr).
 
+**Was ist `floor_z` (P6, Splat-Kamera)?**
+- Ein Gaussian-Splat-Scan hat ein eigenes Koordinatensystem, sein Boden liegt nicht bei z = 0.
+  `floor_z` ist die Bodenhöhe im Splat [m]; die Kamera verschiebt die Szene darum, damit sie zur
+  Karte (Boden z = 0) passt.
+- `splat_world.py` baut daraus die 2D-Welt: Punkte nahe `floor_z` = Bodenfläche, Punkte darüber
+  = Hindernisse → Welt-YAML (`Splat_library.yaml`).
+- Beleg: `pkg_sim/georg_sim/georg_sim/splat.py`, `splat_world.py` (`4f57c5c`); Tour mit Regalen
+  5/5 (`georg-p6/results/2026-12-12/splat_library_tour_shelves`). Läuft auf der GTX 1080 Ti:
+  188 fps, 5 ms je Bild (`results/2026-12-11/p6_splat_preview/lab3/splat_timing.json`).
+
+**Was lag auf `sva/p6-splats` und im Worktree `georg-p6`?**
+- Commits (auch auf GitHub): `7007460` P6-Plan · `076c875` Sim-Image mit PyTorch + gsplat,
+  an mit `GEORG_CAMERA=splat` (`compose.splat.yaml`, NVIDIA-GPU) · `8ea4490` Kameras rendern die
+  Splat-Szene der Welt (`splat.py`, `mujoco_camera.py`, `check_splat.py`).
+- Nicht committet: `floor_z` + `splat_world.py` (Welt aus dem Splat) und – ohne Bezug zu Splats –
+  `pkg_viz` mit Containern `foxglove_bridge` + `lichtblick` (Browser, Layout-JSON) plus `projectctl`.
+- 14.12.: beides committet, alles außer dem Plan-Commit per Cherry-Pick in `sim_vision_arm`
+  (`23bffe6`, `e7a3b22`, `4f57c5c`, `0a28b1b`); der Plan steht in PLAN Nr. 11.
+
 ## Wahrnehmung
 
 **Warum pinnen wir das pib-backend nicht einfach, damit unser YOLO-Modell auf der Kamera bleibt?**
