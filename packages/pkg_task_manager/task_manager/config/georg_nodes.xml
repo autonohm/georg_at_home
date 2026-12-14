@@ -1,0 +1,13 @@
+<root BTCPP_format="4">
+  <TreeNodesModel>
+    <Action ID="NavigateToPlace">
+      <input_port name="place" type="std::string">Place in the configured world map</input_port>
+    </Action>
+    <Action ID="Speak">
+      <input_port name="text" type="std::string">Text to speak</input_port>
+    </Action>
+    <Action ID="Wait">
+      <input_port name="seconds" type="double">Duration in seconds of ROS time</input_port>
+    </Action>
+  </TreeNodesModel>
+</root>

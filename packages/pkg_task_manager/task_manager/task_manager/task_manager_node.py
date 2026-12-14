@@ -2,11 +2,10 @@
 
 - TaskManagerNode: start/cancel/list_missions, set_mode, instruct (AgentMode); mission_status
 - Heartbeat: publishes vel_locks/task_manager; twist_mux blocks Nav2 when it stops
-- main: entry point; starts idle, SIGINT / SIGTERM stop the heartbeat and cancel running goals
+- TreeMissions: submits XML missions and executes existing tasks
 """
 
 import asyncio
-import signal
 import threading
 import time
 from typing import Any, Callable
@@ -16,14 +15,16 @@ from georg_task_manager_msgs.msg import MissionStatus
 from georg_task_manager_msgs.srv import CancelMission, ListMissions, StartMission
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
-from rclpy.signals import SignalHandlerOptions
 from std_msgs.msg import Bool
 
-from .agent_mode import AgentMode
+from .agent_missions import mission_tool
+from .agent_mode import AgentMode, read_known
 from .agent_run import AgentRunner
 from .core import Outcome, Progress, TaskManager
+from .core_missions import xml_missions
 from .georg import connect
 from .mission_selector import MISSIONS, build_mission
+from .tree_mission import TreeMissions
 
 HEARTBEAT_PERIOD_S = 0.2  # twist_mux lock timeout is 0.5 s (pkg_drive)
 STOP_TIMEOUT_S = 3.0  # below the 5 s stop_grace_period of docker-compose.yaml
@@ -45,7 +46,16 @@ class TaskManagerNode(Node):
         log = self.get_logger().info
         self.manager = TaskManager(self.robot, self.robot.state, self.on_progress, log)
         runner = AgentRunner(self.robot, self.robot.state, self.on_progress, log)
-        self.agent_mode = AgentMode(self, runner, self.is_running, self.start_run)
+        known = read_known(self)
+        self.trees = TreeMissions(self.robot, known)
+        self.declare_parameter("agent_allowed_missions", [""])
+        runner.mission_tool = mission_tool(
+            self.trees,
+            lambda: self.get_parameter("agent_allowed_missions").value,
+            runner.tool_lock,
+            lambda: runner.finish.request_id,
+        )
+        self.agent_mode = AgentMode(self, runner, self.is_running, self.start_run, known)
         self.mission_id = ""
         self.mission_thread: threading.Thread | None = None
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -78,11 +88,15 @@ class TaskManagerNode(Node):
         if self.is_running():
             response.reason = f"mission {self.mission_id} is running"
             return response
-        tasks = build_mission(request.mission_id)
-        if tasks is None:
-            response.reason = f"unknown mission {request.mission_id!r}"
-            return response
-        self.start_run(request.mission_id, asyncio.run, self.manager.run(tasks))
+        mission_id = request.mission_id
+        if mission_id in MISSIONS:
+            self.start_run(mission_id, asyncio.run, self.manager.run(build_mission(mission_id)))
+        else:
+            xml, errors = xml_missions(self.trees.directory, MISSIONS)
+            if mission_id not in xml:
+                response.reason = errors.get(mission_id, f"unknown mission {mission_id!r}")
+                return response
+            self.start_run(mission_id, asyncio.run, self.run_tree(mission_id))
         response.accepted = True
         return response
 
@@ -118,9 +132,21 @@ class TaskManagerNode(Node):
         Returns:
             Ids and display names.
         """
-        response.mission_ids = list(MISSIONS)
-        response.display_names = [label for label, _ in MISSIONS.values()]
+        xml, errors = xml_missions(self.trees.directory, MISSIONS)
+        for error in errors.values():
+            self.get_logger().warning(error, throttle_duration_sec=5.0)
+        response.mission_ids = [*MISSIONS, *xml]
+        response.display_names = [label for label, _ in MISSIONS.values()] + list(xml)
         return response
+
+    async def run_tree(self, mission_id: str) -> None:
+        """Publish the start and end of an XML mission.
+
+        Args:
+            mission_id: XML mission to execute.
+        """
+        self.on_progress(Progress("Behavior tree", 0, 0))
+        self.on_progress(await self.trees.run(mission_id))
 
     def on_progress(self, progress: Progress) -> None:
         """Publishes the mission state; called from the mission thread.
@@ -128,16 +154,9 @@ class TaskManagerNode(Node):
         Args:
             progress: Current task and step, or the outcome at the end.
         """
-        self.publish_status(STATES[progress.outcome], progress)
-
-    def publish_status(self, state: int, progress: Progress) -> None:
-        """Publishes a MissionStatus.
-
-        Args:
-            state: MissionStatus state constant.
-            progress: Task, step and message to report.
-        """
-        msg = MissionStatus(state=state, mission_id=self.mission_id, message=progress.message)
+        msg = MissionStatus(
+            state=STATES[progress.outcome], mission_id=self.mission_id, message=progress.message
+        )
         msg.current_task, msg.step, msg.total_steps = progress.task, progress.step, progress.total
         msg.stamp = self.get_clock().now().to_msg()
         self.status_pub.publish(msg)
@@ -150,6 +169,7 @@ class TaskManagerNode(Node):
             target: Function the thread runs.
             *args: Its arguments.
         """
+        self.robot.state.abort_requested = False
         self.mission_id = mission_id
         self.get_logger().info(f"Starting {mission_id}")
         self.mission_thread = threading.Thread(target=target, args=args, daemon=True)
@@ -178,23 +198,3 @@ class TaskManagerNode(Node):
                 self.get_logger().warning("Mission did not stop in time")
                 return
             rclpy.spin_once(self, timeout_sec=0.05)
-
-
-def main() -> None:
-    """Spin idle until SIGINT / SIGTERM, then stop safely."""
-    # Own handler instead of rclpy's (which shuts ROS down at once, so goals cannot be
-    # cancelled) and instead of KeyboardInterrupt (raised inside rclpy's C++ calls it becomes
-    # a RuntimeError and kills the node without cancelling, seen in the P3 gate).
-    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
-    node = TaskManagerNode()
-    node.publish_status(MissionStatus.IDLE, Progress("Idle", 0, 0, message="waiting for start"))
-    node.get_logger().info(f"Idle in mode {node.agent_mode.mode}: waiting for start")
-    stop = threading.Event()
-    for signum in (signal.SIGINT, signal.SIGTERM):
-        signal.signal(signum, lambda *_: stop.set())
-    while rclpy.ok() and not stop.is_set():
-        rclpy.spin_once(node, timeout_sec=0.1)
-    if stop.is_set() and rclpy.ok():
-        node.stop()
-        node.destroy_node()
-        rclpy.shutdown()

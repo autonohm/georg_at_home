@@ -12,6 +12,7 @@
   <depend>georg_gesture_msgs</depend>
   <depend>georg_speech_msgs</depend>
   <depend>georg_task_manager_msgs</depend>
+  <depend>btcpp_ros2_interfaces</depend>
   <depend>georg_perception_msgs</depend>
   <depend>georg_safety_msgs</depend>
   <depend>vision_msgs</depend>

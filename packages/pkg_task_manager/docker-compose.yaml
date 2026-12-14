@@ -11,10 +11,13 @@ services:
     image: task_manager
     build:
       context: .
-      dockerfile: ./Dockerfile
+      additional_contexts:
+        runner: service:mission_runner
     networks:
       - pib-network
+    depends_on: [mission_runner]
     volumes:
+      - ${GEORG_MISSIONS_DIR:-./task_manager/config/missions}:/missions:ro
       # places of the agent (world files of the sim; on the robot its own map)
       - ../pkg_slam/maps:/maps:ro
     # Ollama on the host for the agent mode (Docker Desktop resolves it, Linux needs this)

@@ -1,6 +1,6 @@
 # pkg_task_manager
 
-Georg's brain: fixed missions (task lists with priorities) or the RAI agent (Ollama LLM) on instructions.
+Runs Python missions, mounted BehaviorTree.CPP missions, and RAI agent instructions.
 
 Owner: giu (maintainer in package.xml) · Status: sim (Nav2, speech via fake pib-backend), robot untested
 
@@ -13,7 +13,8 @@ flowchart LR
     O[(Ollama on the host)] <--> N
     N --> L[/safety/confirm_motion: pkg_safety/]
     N --> P[/perception/detect, locate_object/]
-    N --> M[/mission_status/]
+    N --> M[/mission_status, task_manager/task_events/]
+    N <-->|ExecuteTree, RunTask| B(mission_runner)
     N --> H[/vel_locks/task_manager heartbeat/]
     N --> A[/speech/speak, audio/listen: pkg_pib_bridge/]
     N --> G[/pib_gestures_interface, face_follow_interface: pkg_gestures/]
@@ -40,23 +41,25 @@ classDiagram
   class AgentRunner {
     finish
     log : Callable[[str], None]
+    mission_tool : BaseTool | None, NoneType
     report : Callable[[Progress], None]
     robot : Any
     state : Any
     step : int
+    tool_lock : lock
     run(agent: Runnable, text: str, max_steps: int) Outcome
     run_task(task: BaseTask) bool
   }
   class AgentTools {
-    places : dict
+    look_at
+    object_classes
+    places
     result : Any
     run_task : Callable
     state : Any
-    detect_objects() str
     finish(success: bool, summary: str) str
     gesture(name: str) str
     listen(wait_s: float) str
-    locate_object(class_id: str) str
     navigate_to_place(place: str) str
     speak(text: str) str
     tools() list[BaseTool]
@@ -118,12 +121,14 @@ classDiagram
     detect_client : Any
     face_follow_client
     greet_action_client
+    list_objects_client : Any
     listen_client
     locate_client
     nav2_action_client
     node
     pose_tracker : str
     speak_client
+    spin_client
     start_model_client : Any
     state
     stop_model_client : Any
@@ -153,6 +158,26 @@ classDiagram
     then : list
     run(robot: Any, state: Any) bool
   }
+  class Known {
+    look_at : dict
+    object_classes : tuple[str, ...]
+    places : dict
+  }
+  class Leaf {
+    resource : str
+    task
+    run(robot: Georg, state: LeafState) bool
+  }
+  class LeafState {
+    abort_requested : bool
+    canceled : Callable[[], bool]
+    map_pose : tuple[float, float, float] | None
+    refusal : str
+  }
+  class ListObjects {
+    class_ids : list
+    run(robot: Any, state: Any) bool
+  }
   class Listen {
     text : str | None
     wait_s : float
@@ -162,11 +187,13 @@ classDiagram
     goal
     run(robot: Any, state: Any) bool
   }
-  class NavigatePlace {
-    place : str
-    position : tuple[float, float]
+  class LookAround {
     requester : str
-    timeout_s : float
+    run(robot: Any, state: Any) bool
+  }
+  class NavigatePlace {
+    requester : str
+    spot
     run(robot: Any, state: Any) bool
   }
   class NavigatePose {
@@ -209,11 +236,25 @@ classDiagram
     located : Optional[Any]
     map_pose : tuple[float, float, float] | None
     refusal : str
+    remembered : list[Any]
     scene_description : str
     scene_sentences : list[str]
+    turn_started_s : float
+  }
+  class SeeingTools {
+    look_at : dict
+    object_classes : tuple[str, ...]
+    places : dict
+    run_task : Any
+    state : Any
+    detect_objects() str
+    find_object(class_id: str) str
+    locate_object(class_id: str) str
+    look_around() str
   }
   class SeenObject {
     class_id : str
+    stamp_s : float
     x : float
     y : float
   }
@@ -221,6 +262,11 @@ classDiagram
     language : str
     text
     run(robot: Any, state: Any) bool
+  }
+  class Spot {
+    look_at : tuple[float, float] | None
+    name : str
+    position : tuple[float, float]
   }
   class StartDetection {
     request
@@ -231,6 +277,13 @@ classDiagram
     log
     on_run : NoneType
     run(robot, state)
+  }
+  class StepActions {
+    client : Any
+    requests : list
+    finish() None
+    send_goal_async(goal: Any, feedback_callback: Any) Any
+    wait_for_server(timeout_sec: float) bool
   }
   class StopDetection {
     request
@@ -253,18 +306,40 @@ classDiagram
     mission_thread : threading.Thread | None
     robot
     status_pub
+    trees
     is_running() bool
     on_cancel_mission(request: CancelMission.Request, response: CancelMission.Response) CancelMission.Response
     on_heartbeat_timer() None
     on_list_missions(_request: ListMissions.Request, response: ListMissions.Response) ListMissions.Response
     on_progress(progress: Progress) None
     on_start_mission(request: StartMission.Request, response: StartMission.Response) StartMission.Response
-    publish_status(state: int, progress: Progress) None
+    run_tree(mission_id: str) None
     start_run(mission_id: str, target: Callable[..., Any]) None
     stop() None
   }
   class TaskPriority {
     name
+  }
+  class TreeMissions {
+    current : NoneType, TreeRun | None
+    directory : Path
+    events
+    known
+    lock : lock
+    robot
+    runner
+    tasks
+    on_cancel_task(_goal: ServerGoalHandle) CancelResponse
+    on_execute_task(goal: ServerGoalHandle) RunTask.Result
+    on_task_goal(request: RunTask.Goal) GoalResponse
+    run(mission_id: str) Progress
+  }
+  class TreeRun {
+    active : dict[str, str]
+    closing : Event
+    loop : AbstractEventLoop
+    mission_id : str
+    run_id : str
   }
   class Wait {
     poll_s : float
@@ -276,6 +351,7 @@ classDiagram
     timeout_s : float
     run(robot: Any, state: Any) bool
   }
+  AgentTools --|> SeeingTools
   If --|> BaseTask
   DescribeScene --|> BaseTask
   StartDetection --|> BaseTask
@@ -284,9 +360,11 @@ classDiagram
   Gesture --|> BaseTask
   Listen --|> BaseTask
   GestureLocateObject --|> BaseTask
+  LookAround --|> BaseTask
   NavigatePlace --|> BaseTask
   NavigatePose --|> BaseTask
   Detect --|> BaseTask
+  ListObjects --|> BaseTask
   Locate --|> BaseTask
   Remember --|> BaseTask
   Speak --|> BaseTask
@@ -295,15 +373,19 @@ classDiagram
   Ok --|> BaseTask
   Step --|> BaseTask
   Georg --> RobotState : state
+  Leaf --> BaseTask : task
   AgentMode --* TaskManagerNode : agent_mode
   Finish --* AgentRunner : finish
-  Georg --* TaskManagerNode : robot
   TaskManager --* TaskManagerNode : manager
+  Georg --* TaskManagerNode : robot
   FakeFuture --* FakeHandle : result_future
+  TreeMissions --* TaskManagerNode : trees
   AgentRunner --o AgentMode : runner
   RobotState --o PoseTracker : state
   GestureSpec --o Gesture : spec
+  Spot --o NavigatePlace : spot
   TaskPriority --o BaseTask : priority
+  TreeRun --o TreeMissions : current
 ```
 <!-- diagram:end -->
 
@@ -319,17 +401,14 @@ classDiagram
 | `safety/confirm_motion` | `georg_safety_msgs/ConfirmMotion` | client | agent drives only after L4 approved |
 | `perception/detect`, `perception/locate_object` | `georg_perception_msgs` | client | Detect, Locate tasks |
 | `mission_status` | `georg_task_manager_msgs/MissionStatus` | out, latched | state, current task, step |
+| `mission_runner/run_tree` | `btcpp_ros2_interfaces/ExecuteTree` | client | run mounted XML mission |
+| `task_manager/run_task` | `georg_task_manager_msgs/RunTask` | action | execute one leaf of the active tree |
+| `task_manager/task_events` | `georg_task_manager_msgs/TaskEvent` | out | start and result per leaf and run |
 | `vel_locks/task_manager` | `std_msgs/Bool` | out, 5 Hz | heartbeat; silent → twist_mux blocks Nav2 |
 | `speech/speak`, `audio/listen` | `georg_speech_msgs` actions | client | Speak, Listen tasks |
 | `navigate_to_pose` | `nav2_msgs/NavigateToPose` | client | NavigatePose task (map frame, origin = start spot) |
 | `pib_gestures_interface` | `georg_gesture_msgs/PibGesturesInterface` | client | gestures (`tasks/gestures.py`) |
 | `/start_model`, `/stop_model` | `datatypes` services | client | camera detection models |
-
-Priorities: LOW dropped on failure, MID retried after the next task, HIGH retried at once
-(3×), CRITICAL like HIGH but fails the mission. Missions: `mission_selector.py`.
-Conditions that depend on earlier answers: `If(lambda state: ..., then=[...], otherwise=[...])`.
-Agent: RAI (`rai-core` 2.14.1) react agent; tools in `agent_tools.py` wrap the tasks, prompt in
-`agent_prompt.py`; a run succeeds only when the LLM calls `finish(success=true)`.
 
 ## Parameters
 
@@ -338,6 +417,8 @@ Agent: RAI (`rai-core` 2.14.1) react agent; tools in `agent_tools.py` wrap the t
 | Name | Type | Default | Meaning |
 |---|---|---|---|
 | `mode` | str | `missions` | mode after start |
+| `missions_dir` | str | `/missions` | runtime XML path, mounted from `config/missions/` |
+| `agent_allowed_missions` | list | `[""]` | XML IDs RAI may run |
 | `world_file` | str | `/maps/Arena.yaml` | places of the agent (launch: `/maps/$GEORG_MAP`) |
 | `ollama_url` / `llm_model` | str | `http://host.docker.internal:11434` / `qwen3:8b` | LLM |
 | `llm_reasoning` / `llm_timeout_s` | bool / float | false / 120.0 | qwen3 thinking; longest LLM answer [s] |
@@ -348,7 +429,7 @@ Agent: RAI (`rai-core` 2.14.1) react agent; tools in `agent_tools.py` wrap the t
 
 ```bash
 ./projectctl.bash up sim
-docker exec task_manager bash -c "source /ws/install/setup.bash && ros2 service call /start_mission georg_task_manager_msgs/srv/StartMission '{mission_id: nav2_test}'"
+docker exec task_manager /ros_entrypoint.sh ros2 service call /start_mission georg_task_manager_msgs/srv/StartMission '{mission_id: parallel_demo}'
 # agent: set_mode '{mode: agent}', then instruct '{text: "Fahr zum Tisch"}'
-docker run --rm --entrypoint bash task_manager -c "source /ws/install/setup.bash && cd /ws/task_manager && python3 -m pytest -q task_manager"
+docker run --rm task_manager -c "cd /ws/task_manager && python3 -m pytest -q task_manager"
 ```

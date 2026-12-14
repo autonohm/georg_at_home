@@ -12,9 +12,10 @@ import json
 import time
 from pathlib import Path
 
-from check_safety import MOVING_TIMEOUT_S, READY_SPEED_MPS
 from georg_task_manager_msgs.msg import MissionStatus
 from georg_task_manager_msgs.srv import ListMissions, StartMission
+
+from check_safety import MOVING_TIMEOUT_S, READY_SPEED_MPS
 from mission_watcher import Watcher
 from motion_samples import standstill_s
 
@@ -143,11 +144,10 @@ def main() -> None:
     watcher = Watcher()
     try:
         if args.command == "list":
-            print(
-                "\n".join(
-                    watcher.call(ListMissions, "list_missions", ListMissions.Request()).mission_ids
-                )
-            )
+            ids = watcher.call(ListMissions, "list_missions", ListMissions.Request()).mission_ids
+            missing = set(EXPECTED) - set(ids)
+            assert not missing, f"legacy missions missing from catalog: {sorted(missing)}"
+            print("\n".join(EXPECTED))
         elif args.command == "run":
             result = run_mission(watcher, args.args[0], float(args.args[1]))
             (PROOF / f"{args.args[0]}.json").write_text(json.dumps(result, indent=2))

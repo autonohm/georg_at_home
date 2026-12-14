@@ -1,5 +1,7 @@
 task_manager:
   ros__parameters:
+    missions_dir: "/missions"
+    agent_allowed_missions: [""]      # operator-approved XML mission IDs
     mode: "missions"                  # mode after start: missions (fixed missions) or agent (RAI)
     world_file: "/maps/Arena.yaml"    # places of the agent; launch argument world_file overrides
     ollama_url: "http://host.docker.internal:11434"   # Ollama on the host (Docker Desktop)

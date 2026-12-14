@@ -7,11 +7,14 @@
 
 import asyncio
 from dataclasses import dataclass
+from threading import Lock
 from typing import Any, Callable
+from uuid import uuid4
 
 from httpx import HTTPError
 from langchain_core.messages import HumanMessage
 from langchain_core.runnables import Runnable
+from langchain_core.tools import BaseTool
 from langgraph.errors import GraphRecursionError
 from ollama import ResponseError
 
@@ -27,6 +30,7 @@ class Finish:
 
     success: bool | None = None
     summary: str = ""
+    request_id: str = ""
 
 
 class AgentRunner:
@@ -53,6 +57,8 @@ class AgentRunner:
         self.log = log
         self.finish = Finish()
         self.step = 0
+        self.tool_lock = Lock()
+        self.mission_tool: BaseTool | None = None
 
     def run_task(self, task: BaseTask) -> bool:
         """Runs one task to its end; called by the tools in the run's thread.
@@ -63,13 +69,14 @@ class AgentRunner:
         Returns:
             True on success; False if it failed or the run was aborted.
         """
-        if self.state.abort_requested:
-            return False
-        self.step += 1
-        self.report(Progress(task.name, self.step, self.step))
-        ok = asyncio.run(task.run(self.robot, self.state))
-        self.log(f"Agent task {task.name}: {'ok' if ok else 'failed'}")
-        return ok
+        with self.tool_lock:
+            if self.state.abort_requested:
+                return False
+            self.step += 1
+            self.report(Progress(task.name, self.step, self.step))
+            ok = asyncio.run(task.run(self.robot, self.state))
+            self.log(f"Agent task {task.name}: {'ok' if ok else 'failed'}")
+            return ok
 
     def run(self, agent: Runnable, text: str, max_steps: int) -> Outcome:
         """Runs the agent on one instruction and reports the outcome.
@@ -85,6 +92,7 @@ class AgentRunner:
         self.state.abort_requested = False
         # reset in place: the tools hold this object
         self.finish.success, self.finish.summary, self.step = None, "", 0
+        self.finish.request_id = uuid4().hex
         last = self._stream(agent, text, max_steps)
         outcome = outcome_of(self.state.abort_requested, self.finish.success)
         message = self.finish.summary or last or "agent ended without an answer"

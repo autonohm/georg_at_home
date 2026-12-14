@@ -11,6 +11,7 @@ from typing import Callable
 import yaml
 from georg_task_manager_msgs.srv import Instruct, SetMode
 from langchain_core.runnables import Runnable
+from langchain_core.tools import BaseTool
 from langchain_ollama import ChatOllama
 from rai.agents.langchain.core import create_react_runnable
 from rclpy.node import Node
@@ -33,6 +34,7 @@ class AgentMode:
         runner: AgentRunner,
         is_running: Callable[[], bool],
         start_run: Callable[..., None],
+        known: Known,
     ) -> None:
         """Reads the parameters, builds the agent and creates the services on the node.
 
@@ -41,6 +43,7 @@ class AgentMode:
             runner: Runs the agent's tasks on Georg.
             is_running: Tells whether a mission or agent run is active.
             start_run: Starts (mission_id, function, *args) in the node's worker thread.
+            known: Places and object classes from the configured world.
 
         Raises:
             ValueError: If the start mode is unknown or a tool uses a forbidden interface.
@@ -55,8 +58,6 @@ class AgentMode:
             param("agent_writable", [""]).value,
             param("agent_forbidden", [""]).value,
         )
-        world_file = Path(param("world_file", "/maps/Arena.yaml").value)
-        world = yaml.safe_load(world_file.read_text(encoding="utf-8"))
         llm = ChatOllama(
             model=param("llm_model", "qwen3:8b").value,
             base_url=param("ollama_url", "http://host.docker.internal:11434").value,
@@ -65,10 +66,7 @@ class AgentMode:
             client_kwargs={"timeout": param("llm_timeout_s", 120.0).value},
         )
         self.runner = runner
-        classes = tuple(param("object_classes", [""]).value)
-        places = places_from_world(world)
-        known = Known(places, classes, furniture_centres(world, places))
-        self.agent = make_agent(llm, known, runner)
+        self.agent = make_agent(llm, known, runner, runner.mission_tool)
         self.is_running = is_running
         self.start_run = start_run
         node.create_service(SetMode, "set_mode", self.on_set_mode)
@@ -142,16 +140,37 @@ class AgentMode:
         return "" if text.strip() else "empty instruction"
 
 
-def make_agent(llm: ChatOllama, known: Known, runner: AgentRunner) -> Runnable:
+def read_known(node: Node) -> Known:
+    """Load the configured world and object classes for RAI and mission tasks.
+
+    Args:
+        node: Node declaring the world and class parameters.
+
+    Returns:
+        Known places, furniture and object classes.
+    """
+    world_file = Path(node.declare_parameter("world_file", "/maps/Arena.yaml").value)
+    world = yaml.safe_load(world_file.read_text(encoding="utf-8"))
+    classes = tuple(node.declare_parameter("object_classes", [""]).value)
+    places = places_from_world(world)
+    return Known(places, classes, furniture_centres(world, places))
+
+
+def make_agent(
+    llm: ChatOllama, known: Known, runner: AgentRunner, mission_tool: BaseTool | None = None
+) -> Runnable:
     """Builds the RAI react agent.
 
     Args:
         llm: Chat model that supports tool calls.
         known: Places Georg can drive to and the object classes.
         runner: Runs the tasks of the tools; its finish object gets the result.
+        mission_tool: Optional tool for operator-approved XML missions.
 
     Returns:
         The runnable agent.
     """
     tools = AgentTools(runner.run_task, runner.state, known, runner.finish).tools()
+    if mission_tool is not None:
+        tools.append(mission_tool)
     return create_react_runnable(llm, tools, whoami(known, GESTURES))

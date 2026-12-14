@@ -34,7 +34,9 @@ ENV REBUILD=1
 
 COPY ./evaluation /ws/evaluation
 
-RUN source /ws/install/setup.bash && colcon build --symlink-install --packages-select rai_interfaces evaluation
+RUN /ros_entrypoint.sh bash -c 'colcon build --base-paths /ws/rai_interfaces /ws/evaluation \
+    --install-base /opt/evaluation --symlink-install'
+RUN sed -i '/^exec/i source "/opt/evaluation/local_setup.bash"' /ros_entrypoint.sh
 
 ENTRYPOINT ["/ros_entrypoint.sh"]
 CMD ["bash"]

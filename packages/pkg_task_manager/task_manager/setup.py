@@ -29,7 +29,7 @@ setup(
     },
     entry_points={
         "console_scripts": [
-            "task_manager = task_manager.task_manager_node:main",
+            "task_manager = task_manager.spin:main",
         ],
     },
 )
