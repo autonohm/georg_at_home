@@ -43,3 +43,10 @@ def test_splat_named_in_the_map_yaml(tmp_path):
     assert worlds.splat_for(str(world)) == str(splat)
     assert worlds.splat_for(str(missing)) == ""
     assert worlds.splat_for(os.path.join(MAPS, "Wohnung.yaml")) == ""
+
+
+def test_splat_floor_height_from_the_map_yaml(tmp_path):
+    world = tmp_path / "Library.yaml"
+    world.write_text("camera_splat_floor_z: -0.35\npolygons: []\n", encoding="utf-8")
+    assert worlds.splat_floor_for(str(world)) == -0.35
+    assert worlds.splat_floor_for(os.path.join(MAPS, "Wohnung.yaml")) == 0.0

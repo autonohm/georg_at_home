@@ -88,6 +88,17 @@ def splat_for(map_file: str) -> str:
     return splat if splat and os.path.exists(splat) else ""
 
 
+def splat_floor_for(map_file: str) -> float:
+    """Read where the floor lies in the splat (``camera_splat_floor_z``); the map floor is z = 0.
+
+    Args:
+        map_file: World YAML filename.
+    Returns:
+        Floor height in splat metres, 0.0 if the map names none.
+    """
+    return float(_map_entry(map_file, "camera_splat_floor_z") or 0.0)
+
+
 def worlds_json(map_dir: str) -> str:
     """Encode the available world filenames.
 

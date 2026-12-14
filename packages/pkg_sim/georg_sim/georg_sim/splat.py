@@ -14,17 +14,21 @@ from gaussian_renderer.core.gs_renderer import GSRenderer
 class SplatScene:
     """A splat scene on the GPU, seen through one pinhole camera with square pixels."""
 
-    def __init__(self, ply_file: str, size: tuple[int, int], vfov_deg: float) -> None:
+    def __init__(
+        self, ply_file: str, size: tuple[int, int], vfov_deg: float, floor_z: float = 0.0
+    ) -> None:
         """Load the scene onto the GPU.
 
         Args:
             ply_file: Splat file, standard 3DGS or SuperSplat-compressed .ply.
             size: Image width and height in pixels.
             vfov_deg: Vertical field of view in degrees.
+            floor_z: Height of the floor in the splat in metres (the map floor is z = 0).
         """
         self._renderer = GSRenderer({"background": ply_file})
         self._size = size
         self._fovy = np.array([vfov_deg], dtype=float)
+        self._floor = np.array([0.0, 0.0, floor_z])
 
     @torch.no_grad()
     def render(
@@ -33,7 +37,7 @@ class SplatScene:
         """Render colour and, if asked, depth from a camera pose.
 
         Args:
-            position: Optical centre in world metres.
+            position: Optical centre in map metres.
             rotation: Optical axes (x right, y down, z forward) as columns in the world.
             with_depth: Also return depth (computed in the same pass anyway).
         Returns:
@@ -41,7 +45,7 @@ class SplatScene:
             None without depth; empty pixels are black with depth 0.
         """
         rgb, depth = self._renderer.render_batch(
-            np.asarray(position, dtype=float).reshape(1, 3),
+            (np.asarray(position, dtype=float) + self._floor).reshape(1, 3),
             np.asarray(rotation, dtype=float).reshape(1, 9),
             self._size[1],
             self._size[0],

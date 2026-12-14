@@ -91,7 +91,7 @@ class SimCamera(Node):
             # torch and gsplat exist only in the splat image; the MuJoCo camera needs neither
             from georg_sim.splat import SplatScene  # pylint: disable=import-outside-toplevel
 
-            scene = SplatScene(splat, size, self.vfov)
+            scene = SplatScene(splat, size, self.vfov, worlds.splat_floor_for(map_file))
         else:
             scene = MujocoScene(map_file, visuals, size, self.vfov)
         if self.scene is not None:
