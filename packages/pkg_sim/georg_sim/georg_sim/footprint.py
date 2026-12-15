@@ -7,6 +7,7 @@ No MuJoCo and nothing about Georg in here: geometry comes in as vertex arrays.
   ones inside a bigger polygon (things on a table)
 - bounds: axis-aligned box of several vertex arrays
 - centroid: area centroid of a polygon
+- nearest_parts: a polygon cut into the parts nearest to given centres
 """
 
 from collections.abc import Sequence
@@ -90,6 +91,26 @@ def centroid(polygon: list[Point]) -> Point:
     return cx / (6 * a), cy / (6 * a)
 
 
+def nearest_parts(polygon: list[Point], centres: dict[str, Point]) -> dict[str, list[Point]]:
+    """Cut a polygon so that every point goes to the nearest centre (Voronoi cells, clipped).
+
+    Args:
+        polygon: Corners in metres.
+        centres: Name -> centre in metres.
+    Returns:
+        Name -> its part of the polygon in metres; names whose part is empty are left out.
+    """
+    parts = {}
+    for name, centre in centres.items():
+        part = list(polygon)
+        for other, other_centre in centres.items():
+            if other != name:
+                part = _clip(part, np.asarray(centre), np.asarray(other_centre))
+        if len(part) >= 3:
+            parts[name] = part
+    return parts
+
+
 def _signed_area(polygon: Sequence[Point]) -> float:
     return 0.5 * sum(
         x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(polygon, [*polygon[1:], polygon[0]])
@@ -120,3 +141,19 @@ def _half_hull(points: list[Point]) -> list[Point]:
 
 def _cross(o: Point, a: Point, b: Point) -> float:
     return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+
+def _clip(polygon: list[Point], keep: np.ndarray, other: np.ndarray) -> list[Point]:
+    # Sutherland-Hodgman against the half-plane of points nearer to keep than to other
+    mid, normal = (keep + other) / 2, other - keep
+    side = [float(np.dot(np.asarray(p) - mid, normal)) for p in polygon]
+    out: list[Point] = []
+    for i, point in enumerate(polygon):
+        prev, s_prev, s_here = polygon[i - 1], side[i - 1], side[i]
+        if (s_here <= 0) != (s_prev <= 0):
+            t = s_prev / (s_prev - s_here)
+            cut = np.asarray(prev) + t * (np.asarray(point) - np.asarray(prev))
+            out.append((round(float(cut[0]), 3), round(float(cut[1]), 3)))
+        if s_here <= 0:
+            out.append(point)
+    return out

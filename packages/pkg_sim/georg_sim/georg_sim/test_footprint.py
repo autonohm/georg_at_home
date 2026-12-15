@@ -46,3 +46,11 @@ def test_bounds_give_centre_and_size():
     )
     assert centre == pytest.approx((1.25, 2.0, 0.5))
     assert size == pytest.approx((0.7, 0.4, 1.0))
+
+
+def test_nearest_parts_cut_a_polygon_halfway_between_the_centres():
+    square = [(0.0, 0.0), (10.0, 0.0), (10.0, 4.0), (0.0, 4.0)]
+    parts = footprint.nearest_parts(square, {"a": (2.0, 2.0), "b": (8.0, 2.0)})
+    assert min(x for x, _ in parts["a"]) == pytest.approx(0.0)
+    assert max(x for x, _ in parts["a"]) == pytest.approx(5.0)
+    assert min(x for x, _ in parts["b"]) == pytest.approx(5.0)
