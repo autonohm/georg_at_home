@@ -17,7 +17,7 @@ cp "$repo/packages/pkg_slam/maps/$GEORG_MAP" "$output_dir/worlds/"
 export GEORG_SIM_WORLDS_DIR="$output_dir/worlds"
 domain=${GEORG_SIM_DOMAIN_ID:-30}
 ctl="$repo/projectctl.bash"
-tm="$repo/packages/pkg_task_manager/validation"
+tm="$repo/packages/pkg_task_manager/validate"
 run=(docker run --rm --init --network pib-network -e "ROS_DOMAIN_ID=$domain"
     -e "PIB_BACKEND_DOMAIN_ID=$((domain + 1))" -v "$output_dir:/proof")
 

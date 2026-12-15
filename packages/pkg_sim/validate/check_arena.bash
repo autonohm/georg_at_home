@@ -9,7 +9,7 @@ world=Arena_AtHome_thor
 # every place of Arena_AtHome.yaml; Bett and Kleiderschrank lie behind the 0.69 m bedroom door
 places=(Sofa Wohnzimmertisch Esstisch Kuehlschrank Waschmaschine Spuelmaschine Spuele Mitte
     Tuer2 Bett Kleiderschrank Tuer1)
-repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 mkdir -p "$(dirname "$output_dir")"
 mkdir "$output_dir"
 output_dir=$(realpath "$output_dir")
@@ -20,7 +20,7 @@ scene=$(sed -n 's|^camera_scene: /root/molmo/||p' "$repo/packages/pkg_slam/maps/
 test -f "$repo/packages/pkg_sim/assets/molmo/$scene" || { echo "camera scene missing: $scene"; exit 1; }
 ros_run=(docker run --rm --init --network pib-network -e "ROS_DOMAIN_ID=$domain"
     -v "$output_dir:/proof" -v "$repo/packages/pkg_slam/maps:/maps:ro"
-    -v "$repo/packages/pkg_sim:/checks:ro")
+    -v "$repo/packages/pkg_sim/validate:/checks:ro")
 
 stop_all() {
     docker stop p4_recorder >/dev/null 2>&1 || true
@@ -31,10 +31,10 @@ stop_all() {
 }
 trap stop_all EXIT
 
-source "$repo/packages/pkg_sim/nav2_up.bash"
+source "$repo/packages/pkg_sim/validate/nav2_up.bash"
 
 docker run --rm -e MUJOCO_GL=egl -v "$output_dir:/proof" -v "$repo/packages/pkg_slam/maps:/maps:ro" \
-    -v "$repo/packages/pkg_sim:/checks:ro" -v "$repo/packages/pkg_sim/assets/molmo:/root/molmo:ro" \
+    -v "$repo/packages/pkg_sim/validate:/checks:ro" -v "$repo/packages/pkg_sim/assets/molmo:/root/molmo:ro" \
     sim python3 /checks/check_arena_views.py "/maps/$world.yaml" /proof
 "$repo/projectctl.bash" up sim
 status=0

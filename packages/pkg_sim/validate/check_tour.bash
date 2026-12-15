@@ -4,7 +4,7 @@ set -euo pipefail
 
 output_dir=${1:?Usage: check_tour.bash results/YYYY-MM-DD/run}
 places=(Eingang Esstisch Sofa Schreibtisch Bett)
-repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 mkdir -p "$(dirname "$output_dir")"
 mkdir "$output_dir"
 output_dir=$(realpath "$output_dir")
@@ -12,7 +12,7 @@ export GEORG_MAP=Arena.yaml
 domain=${GEORG_SIM_DOMAIN_ID:-30}
 ros_run=(docker run --rm --init --network pib-network -e "ROS_DOMAIN_ID=$domain"
     -v "$output_dir:/proof" -v "$repo/packages/pkg_slam/maps:/maps:ro"
-    -v "$repo/packages/pkg_sim/check_tour.py:/check_tour.py:ro" nav2)
+    -v "$repo/packages/pkg_sim/validate/check_tour.py:/check_tour.py:ro" nav2)
 
 cleanup() {
     docker stop recorder >/dev/null 2>&1 || true

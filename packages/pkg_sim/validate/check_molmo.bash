@@ -7,7 +7,7 @@ set -euo pipefail
 output_dir=${1:?Usage: check_molmo.bash results/YYYY-MM-DD/run}
 house=${GEORG_MOLMO_HOUSE:-val_10}
 places=(Kitchen Bedroom LivingRoom)
-repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 mkdir -p "$(dirname "$output_dir")"
 mkdir "$output_dir"
 output_dir=$(realpath "$output_dir")
@@ -15,7 +15,7 @@ domain=${GEORG_SIM_DOMAIN_ID:-30}
 export GEORG_CHEST_CAMERA=true
 ros_run=(docker run --rm --init --network pib-network -e "ROS_DOMAIN_ID=$domain"
     -v "$output_dir:/proof" -v "$repo/packages/pkg_slam/maps:/maps:ro"
-    -v "$repo/packages/pkg_sim:/checks:ro")
+    -v "$repo/packages/pkg_sim/validate:/checks:ro")
 
 stop_all() {
     docker stop p1_recorder >/dev/null 2>&1 || true

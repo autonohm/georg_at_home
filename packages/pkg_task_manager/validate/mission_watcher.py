@@ -9,11 +9,12 @@ import time
 
 import rclpy
 from georg_task_manager_msgs.msg import MissionStatus
-from motion_samples import Recorder
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from std_msgs.msg import String
+
+from motion_samples import Recorder
 
 SERVICE_WAIT_S = 60.0
 CALL_TIMEOUT_S = 10.0  # task manager services answer at once

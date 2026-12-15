@@ -9,7 +9,7 @@ output_dir=${1:?Usage: check_object_detection.bash results/YYYY-MM-DD/run}
 world=${GEORG_P2_WORLD:-Molmo_val_10_s1}
 # x,y,yaw [m, m, rad]: in front of the kitchen counter, in front of the dining table
 waypoints=(4.7,1.4,3.1416 4.4,3.3,1.5708)
-repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 mkdir -p "$(dirname "$output_dir")"
 mkdir "$output_dir"
 output_dir=$(realpath "$output_dir")
@@ -38,9 +38,9 @@ docker run -d --name p2_recorder --rm --init --stop-signal SIGINT --stop-timeout
 status=0
 docker run --rm --init --network pib-network -e "ROS_DOMAIN_ID=$domain" \
     -e PYTHONPATH=/sim_checks:/checks/object_detection -v "$output_dir:/proof" \
-    -v "$repo/packages/pkg_slam/maps:/maps:ro" -v "$repo/packages/pkg_sim:/sim_checks:ro" \
+    -v "$repo/packages/pkg_slam/maps:/maps:ro" -v "$repo/packages/pkg_sim/validate:/sim_checks:ro" \
     -v "$repo/packages/pkg_object_detection:/checks:ro" evaluation \
-    python3 /checks/check_object_detection.py "/maps/$world.yaml" /proof "${waypoints[@]}" \
+    python3 /checks/validate/check_object_detection.py "/maps/$world.yaml" /proof "${waypoints[@]}" \
     >"$output_dir/survey.log" 2>&1 || status=$?
 stop_all
 trap - EXIT

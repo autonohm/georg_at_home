@@ -4,13 +4,13 @@
 set -euo pipefail
 
 output_dir=${1:?Usage: check_arm.bash results/YYYY-MM-DD/run}
-repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 mkdir -p "$(dirname "$output_dir")"
 mkdir "$output_dir"
 output_dir=$(realpath "$output_dir")
 domain=${GEORG_SIM_DOMAIN_ID:-30}
 ros_run=(docker run --rm --init --network pib-network -e "ROS_DOMAIN_ID=$domain"
-    -v "$output_dir:/proof" -v "$repo/packages/pkg_body_kinematics:/checks:ro")
+    -v "$output_dir:/proof" -v "$repo/packages/pkg_body_kinematics/validate:/checks:ro")
 
 stop_all() {
     docker stop p3_recorder reach_map_right reach_map_left >/dev/null 2>&1 || true
@@ -39,7 +39,7 @@ for side in right left; do
 done
 trap - EXIT
 stop_all
-docker run --rm -v "$output_dir:/proof" -v "$repo/packages/pkg_body_kinematics:/checks:ro" evaluation \
+docker run --rm -v "$output_dir:/proof" -v "$repo/packages/pkg_body_kinematics/validate:/checks:ro" evaluation \
     python3 /checks/render_arm.py /proof
 python3 -c "import json, sys; r = json.load(open(sys.argv[1])); print('ok', r['ok']); \
 [print(t['name'], t['check_reach'], t.get('position_error_m', ''), t['ok']) for t in r['targets']]" \

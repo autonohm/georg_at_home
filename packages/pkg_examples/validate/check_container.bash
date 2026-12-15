@@ -6,7 +6,7 @@ output_dir=${1:?Usage: check_container.bash results/YYYY-MM-DD/run}
 mkdir -p "$(dirname "$output_dir")"
 mkdir "$output_dir"
 output_dir=$(realpath "$output_dir")
-package_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+package_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 sed 's/max_reach_m: 0.6/max_reach_m: 0.42/' "$package_dir/examples/config/params.yaml" \
     >"$output_dir/params.yaml"
 container=$(docker run --detach --init --network none --stop-signal SIGINT --stop-timeout 5 \

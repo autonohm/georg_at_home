@@ -9,7 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     rm -rf /var/lib/apt/lists/*
 
 # both frontier explorers from source at fixed commits (no Jazzy apt packages);
-# P9 compares them in the sim (packages/pkg_explore/check_explore.bash).
+# P9 compares them in the sim (packages/pkg_explore/validate/check_explore.bash).
 # RViz plugin and multi-robot map_merge are not used: rosdep would pull in Qt and OpenCV
 RUN git clone https://github.com/mertgulerx/frontier_exploration_ros2.git /ws/explore_src/frontier && \
     git -C /ws/explore_src/frontier checkout b8999d7 && \

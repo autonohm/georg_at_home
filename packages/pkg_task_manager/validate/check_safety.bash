@@ -13,8 +13,8 @@ export GEORG_MAP=Arena.yaml
 domain=${GEORG_SIM_DOMAIN_ID:-30}
 ctl="$repo/projectctl.bash"
 probe=(docker run --rm --init --network pib-network -e "ROS_DOMAIN_ID=$domain"
-    -v "$output_dir:/proof" -v "$repo/packages/pkg_task_manager/validation/check_safety.py:/check_safety.py:ro"
-    -v "$repo/packages/pkg_task_manager/validation/motion_samples.py:/motion_samples.py:ro"
+    -v "$output_dir:/proof" -v "$repo/packages/pkg_task_manager/validate/check_safety.py:/check_safety.py:ro"
+    -v "$repo/packages/pkg_task_manager/validate/motion_samples.py:/motion_samples.py:ro"
     nav2 python3 /check_safety.py)
 
 cleanup() {

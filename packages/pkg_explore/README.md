@@ -42,6 +42,6 @@ classDiagram
 ## Run
 
 ```bash
-packages/pkg_explore/check_explore.bash results/<date>/p9_explore_frontier frontier   # sim, ~15 min
+packages/pkg_explore/validate/check_explore.bash results/<date>/p9_explore_frontier frontier   # sim, ~15 min
 docker compose -p georg -f packages/pkg_explore/docker-compose.yaml --profile explore_frontier up explore_frontier
 ```

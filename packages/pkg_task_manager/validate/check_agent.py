@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 from georg_task_manager_msgs.srv import CancelMission, Instruct, SetMode, StartMission
+
 from mission_watcher import Watcher
 from motion_samples import standstill_s
 

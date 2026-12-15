@@ -6,7 +6,7 @@ set -euo pipefail
 
 output_dir=${1:?Usage: check_replay.bash results/YYYY-MM-DD/run <recording below results/>}
 source_bag=${2:?Usage: check_replay.bash results/YYYY-MM-DD/run <recording below results/>}
-repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 test -f "$repo/results/$source_bag/metadata.yaml" || { echo "no recording results/$source_bag" >&2; exit 2; }
 mkdir -p "$(dirname "$output_dir")"
 mkdir "$output_dir"
@@ -31,7 +31,7 @@ GEORG_REPLAY_BAG="$source_bag" "$ctl" up replay
     ros2 bag record -s mcap --use-sim-time -o /proof/bag --topics /clock /map /tf /tf_static \
     /merged_scan /odom /sim/ground_truth /plan /mission_status /safety/motion_decisions >/dev/null
 "${run[@]}" -d --name replay_probe -v "$repo/results/$source_bag:/source:ro" \
-    -v "$repo/packages/pkg_replay/check_replay.py:/probe/check_replay.py:ro" -w /probe replay \
+    -v "$repo/packages/pkg_replay/validate/check_replay.py:/probe/check_replay.py:ro" -w /probe replay \
     python3 check_replay.py >/dev/null
 
 status=$(docker wait replay_probe)

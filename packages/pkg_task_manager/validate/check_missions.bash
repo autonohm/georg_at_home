@@ -12,7 +12,7 @@ mkdir "$output_dir"
 output_dir=$(realpath "$output_dir")
 export GEORG_MAP=Arena.yaml
 domain=${GEORG_SIM_DOMAIN_ID:-30}
-here="$repo/packages/pkg_task_manager/validation"
+here="$repo/packages/pkg_task_manager/validate"
 ctl="$repo/projectctl.bash"
 probe=(docker run --rm --init --network pib-network -e "ROS_DOMAIN_ID=$domain"
     -e "PIB_BACKEND_DOMAIN_ID=$((domain + 1))" -v "$output_dir:/proof"

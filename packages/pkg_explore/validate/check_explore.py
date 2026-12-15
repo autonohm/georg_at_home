@@ -11,7 +11,6 @@ import json
 from pathlib import Path
 
 import rclpy
-from core import CELL_M, Point, Track, coverage, path_length_m, reachable_cells, stuck_s
 from explore_lite_msgs.msg import ExploreStatus
 from nav_msgs.msg import OccupancyGrid, Odometry
 from rclpy.node import Node
@@ -19,6 +18,7 @@ from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from std_msgs.msg import Empty
 
+from core import CELL_M, Point, Track, coverage, path_length_m, reachable_cells, stuck_s
 from georg_sim.world import World
 
 SAMPLE_S = 10.0

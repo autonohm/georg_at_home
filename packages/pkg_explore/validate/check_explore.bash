@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Exploration gate (P9): sim with the unknown Arena, one explorer, coverage of the reachable
 # area over time -> <out>/explore.json + explore.mcap.
-#   packages/pkg_explore/check_explore.bash results/<date>/p9_explore_frontier frontier [limit_s]
+#   packages/pkg_explore/validate/check_explore.bash results/<date>/p9_explore_frontier frontier [limit_s]
 set -euo pipefail
 
-repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 output_dir=$1
 explorer=$2  # frontier | lite
 limit_s=${3:-600}
@@ -15,7 +15,7 @@ export GEORG_MAP=Arena.yaml
 domain=${GEORG_SIM_DOMAIN_ID:-30}
 export ROS_DOMAIN_ID=$domain GEORG_SIM_MODE=true
 ctl="$repo/projectctl.bash"
-tm="$repo/packages/pkg_task_manager/validation"
+tm="$repo/packages/pkg_task_manager/validate"
 explore=(docker compose -p georg -f "$repo/packages/pkg_explore/docker-compose.yaml"
     --profile "explore_$explorer")
 run=(docker run --rm --init --network pib-network -e "ROS_DOMAIN_ID=$domain" -v "$output_dir:/proof")
@@ -46,7 +46,7 @@ timeout 300 "${run[@]}" -v "$tm/check_safety.py:/probe/check_safety.py:ro" \
 # probe first: it measures the reachable area, then the explorer starts on its signal
 docker run -d --init --name explore_probe --network pib-network -e "ROS_DOMAIN_ID=$domain" \
     -e PYTHONPATH=/probe -v "$output_dir:/proof" -v "$repo/packages/pkg_sim/georg_sim/georg_sim:/probe/georg_sim:ro" \
-    -v "$repo/packages/pkg_slam/maps:/maps:ro" -v "$repo/packages/pkg_explore:/probe/explore:ro" \
+    -v "$repo/packages/pkg_slam/maps:/maps:ro" -v "$repo/packages/pkg_explore/validate:/probe/explore:ro" \
     -w /probe explore python3 explore/check_explore.py --explorer "$explorer" --limit-s "$limit_s" \
     >/dev/null
 timeout 120 bash -c "until [ -e '$output_dir/probe.ready' ]; do sleep 1; done"

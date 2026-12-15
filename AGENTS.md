@@ -82,6 +82,7 @@ packages/
     ├── README.md                     ← short, from templates/README_template.md
     ├── Dockerfile
     ├── docker-compose.yaml
+    ├── validate/                     ← sim checks: check_<what>.bash/.py and their helpers
     └── <name>/                       ← ament_python, folder name = ROS package name
         ├── package.xml, setup.py, setup.cfg
         ├── resource/<name>           ← empty marker file for ament
@@ -212,7 +213,9 @@ Exceptions only with a reason in a comment and in the PR.
 - **Unit tests are required, but only the simulation proves that something works.**
 - Every function in `core.py` has at least one test in `test_core.py` next to it. Tests run
   without ROS (`pytest`). No `time.sleep()` – wait for the result with a timeout.
-- **Every new capability gets a repeatable sim run** (launch test or scenario).
+- **Every new capability gets a repeatable sim run** (launch test or scenario). Its scripts
+  live in `packages/pkg_<name>/validate/` (`check_<what>.bash` + helpers), never loose in the
+  package root.
 - **"It works" always comes with proof:** the command that was run and the MCAP that shows it.
   If the sim is not possible, say so explicitly: *"unit-tested only, not in sim"*.
 - **MCAP rules:**

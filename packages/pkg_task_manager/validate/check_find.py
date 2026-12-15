@@ -13,8 +13,8 @@ from pathlib import Path
 import yaml
 from georg_perception_msgs.srv import ListObjects
 from georg_task_manager_msgs.srv import Instruct, SetMode
-from mission_watcher import Watcher
 
+from mission_watcher import Watcher
 from task_manager.agent_places import (
     furniture_centres,
     landmarks,

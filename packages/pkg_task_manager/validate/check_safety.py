@@ -13,9 +13,10 @@ from pathlib import Path
 from typing import Callable
 
 import rclpy
-from motion_samples import Recorder, brake_start_s, speed_at, standstill_s
 from nav2_simple_commander.robot_navigator import BasicNavigator
 from rclpy.node import Node
+
+from motion_samples import Recorder, brake_start_s, speed_at, standstill_s
 
 MAX_BRAKE_START_S = 1.0
 DECELERATION_MPS2 = 0.2  # twist_limiter acceleration_limit_linear

@@ -16,7 +16,6 @@ from pathlib import Path
 import numpy as np
 import rclpy
 import yaml
-from check_tour import Tour
 from georg_perception_msgs.srv import ListObjects
 from nav_msgs.msg import OccupancyGrid
 from rclpy.client import Client
@@ -24,6 +23,7 @@ from rclpy.qos import DurabilityPolicy, QoSProfile
 from sensor_msgs.msg import CompressedImage
 from std_srvs.srv import Trigger
 
+from check_tour import Tour
 from object_detection.core_eval import Placed, marked_costmap, match, objects_near, png
 
 # THOR category of the world file -> class of our YOLO model

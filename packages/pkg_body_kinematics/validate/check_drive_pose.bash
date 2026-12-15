@@ -11,7 +11,7 @@ output_dir=${1:?Usage: check_drive_pose.bash results/YYYY-MM-DD/run}
 arena_places=(Sofa Wohnzimmertisch Esstisch Kuehlschrank Waschmaschine Spuelmaschine Spuele Mitte
     Tuer2 Bett Tuer1)
 house_places=(Kitchen Bedroom LivingRoom)
-repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 mkdir -p "$(dirname "$output_dir")"
 mkdir "$output_dir"
 output_dir=$(realpath "$output_dir")
@@ -19,7 +19,7 @@ domain=${GEORG_SIM_DOMAIN_ID:-30}
 export GEORG_ARM_FOOTPRINT=true
 ros_run=(docker run --rm --init --network pib-network -e "ROS_DOMAIN_ID=$domain"
     -v "$output_dir:/proof" -v "$repo/packages/pkg_slam/maps:/maps:ro")
-source "$repo/packages/pkg_sim/nav2_up.bash"
+source "$repo/packages/pkg_sim/validate/nav2_up.bash"
 
 stop_all() {
     docker stop p5_recorder >/dev/null 2>&1 || true
@@ -42,9 +42,9 @@ drive_world() {
         /tf_static /odom /sim/ground_truth /cmd_vel/nav /map /plan /merged_scan /joint_states \
         /local_costmap/published_footprint /local_costmap/costmap \
         /navigate_to_pose/_action/status >/dev/null
-    "${ros_run[@]}" -v "$repo/packages/pkg_body_kinematics:/checks:ro" body_kinematics python3 /checks/check_drive_pose.py \
+    "${ros_run[@]}" -v "$repo/packages/pkg_body_kinematics/validate:/checks:ro" body_kinematics python3 /checks/check_drive_pose.py \
         "/proof/${world}_drive_pose.json" >"$output_dir/${world}_drive_pose.log" 2>&1 || status=$?
-    timeout 2400 "${ros_run[@]}" -v "$repo/packages/pkg_sim:/checks:ro" nav2 python3 \
+    timeout 2400 "${ros_run[@]}" -v "$repo/packages/pkg_sim/validate:/checks:ro" nav2 python3 \
         /checks/check_tour.py "/maps/$world.yaml" "/proof/${world}_tour.json" "$@" \
         >"$output_dir/${world}_tour.log" 2>&1 || status=$?
     stop_all "$world"
