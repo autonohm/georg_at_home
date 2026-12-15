@@ -1,6 +1,9 @@
+# syntax=docker/dockerfile:1
 # Default: the sim image (MuJoCo, CPU rendering). With --build-arg SIM_DEPS=deps_splat (see
 # compose.splat.yaml) the same sim plus PyTorch and gsplat renders 3D Gaussian Splatting scenes.
 ARG SIM_DEPS=deps
+# apt and pip download into cache mounts of BuildKit: when a layer has to be built again, its
+# packages (PyTorch ~2.5 GB) come from there instead of the internet (docs.docker.com/build/cache)
 
 # gsplat compiled ahead of time, so the image needs no CUDA compiler. TORCH_CUDA_ARCH_LIST: GTX
 # 1080 Ti (6.1) and newer desktop GPUs; the Jetson Thor (aarch64) needs its own base (PLAN P6).
@@ -8,9 +11,10 @@ ARG SIM_DEPS=deps
 # one-thread tile sums per thread instead (same result); 7.0 and newer keep the original code.
 FROM nvidia/cuda:12.6.3-devel-ubuntu24.04 AS gsplat_wheel
 ENV DEBIAN_FRONTEND=noninteractive PIP_BREAK_SYSTEM_PACKAGES=1 TORCH_CUDA_ARCH_LIST="6.1;7.5;8.6;8.9"
-RUN apt-get update && apt-get install -y --no-install-recommends python3-pip python3-dev ninja-build \
-    && rm -rf /var/lib/apt/lists/* \
-    && python3 -m pip install --no-cache-dir torch==2.7.1 --index-url https://download.pytorch.org/whl/cu126 \
+RUN rm -f /etc/apt/apt.conf.d/docker-clean
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked --mount=type=cache,target=/var/lib/apt/lists,sharing=locked --mount=type=cache,target=/root/.cache/pip \
+    apt-get update && apt-get install -y --no-install-recommends python3-pip python3-dev ninja-build \
+    && python3 -m pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cu126 \
     && python3 -m pip download --no-deps --no-binary gsplat -d /src gsplat==1.5.3 \
     && tar xzf /src/gsplat-1.5.3.tar.gz -C /src \
     && sed -i -E 's/^(\s*)auto (warp_group_[gc]) = cg::labeled_partition\(warp, ([a-z]+)\);/#if __CUDA_ARCH__ >= 700\n\1auto \2 = cg::labeled_partition(warp, \3);\n#else\n\1auto \2 = cg::tiled_partition<1>(warp);\n#endif/' \
@@ -22,29 +26,30 @@ FROM georg-ros:jazzy AS deps
 
 SHELL ["/bin/bash", "-c"]
 WORKDIR /ws
+RUN rm -f /etc/apt/apt.conf.d/docker-clean
 
-RUN apt-get update && apt-get install -y --no-install-recommends python3-pip \
-    && rm -rf /var/lib/apt/lists/* \
-    && python3 -m pip install --no-cache-dir --break-system-packages mujoco==3.16.0 zstandard==0.23.0
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked --mount=type=cache,target=/var/lib/apt/lists,sharing=locked --mount=type=cache,target=/root/.cache/pip \
+    apt-get update && apt-get install -y --no-install-recommends python3-pip \
+    && python3 -m pip install --break-system-packages mujoco==3.16.0 zstandard==0.23.0
 
 COPY georg_sim/package.xml /tmp/georg_sim/package.xml
-RUN source /ws/install/setup.bash && apt-get update \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    source /ws/install/setup.bash && apt-get update \
     && rosdep install --from-paths /tmp/georg_sim --ignore-src -y \
-    && apt-get install -y --no-install-recommends libegl-mesa0 libgl1-mesa-dri \
-    && rm -rf /var/lib/apt/lists/*
+    && apt-get install -y --no-install-recommends libegl-mesa0 libgl1-mesa-dri
 
 FROM deps AS deps_splat
 COPY --from=gsplat_wheel /wheels /tmp/wheels
-RUN python3 -m pip install --no-cache-dir --break-system-packages torch==2.7.1 \
+RUN --mount=type=cache,target=/root/.cache/pip python3 -m pip install --break-system-packages torch==2.7.1 \
         --index-url https://download.pytorch.org/whl/cu126 \
-    && python3 -m pip install --no-cache-dir --break-system-packages /tmp/wheels/gsplat-*.whl \
+    && python3 -m pip install --break-system-packages /tmp/wheels/gsplat-*.whl \
         gaussian_renderer==0.2.0 jaxtyping==0.3.11 plyfile==1.1.2 scipy==1.15.3 trimesh==5.2.4 \
     && rm -rf /tmp/wheels
 
 FROM ${SIM_DEPS} AS sim
 # InteriorGS apartments come from Hugging Face (georg_sim.interiorgs_world, PLAN P6b); here and
 # not in deps, so the PyTorch layers of the splat image stay cached
-RUN python3 -m pip install --no-cache-dir --break-system-packages huggingface_hub==2.7.0
+RUN --mount=type=cache,target=/root/.cache/pip python3 -m pip install --break-system-packages huggingface_hub==2.7.0
 COPY georg_sim /ws/georg_sim
 RUN source /ws/install/setup.bash && colcon build --packages-select georg_sim
 
