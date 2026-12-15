@@ -15,7 +15,13 @@ services:
         runner: service:mission_runner
     networks:
       - pib-network
-    depends_on: [mission_runner]
+    depends_on:
+      mission_runner:
+        condition: service_started
+      # an InteriorGS world must be built before the agent reads its places (pkg_sim worlds)
+      worlds:
+        condition: service_completed_successfully
+        required: false
     volumes:
       - ${GEORG_MISSIONS_DIR:-./task_manager/config/missions}:/missions:ro
       # places of the agent (world files of the sim; on the robot its own map)

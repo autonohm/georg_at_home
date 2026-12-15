@@ -7,3 +7,5 @@ services:
       args:
         SIM_DEPS: deps_splat
     gpus: all
+  worlds:
+    image: sim_splat

@@ -1,10 +1,32 @@
 services:
+  # InteriorGS apartment a GEORG_MAP names (interiorgs/<scene>.yaml, PLAN P6b): fetched once into
+  # the volume, map built into pkg_slam/maps/interiorgs/; any other map: nothing to do
+  worlds:
+    image: sim
+    container_name: worlds
+    profiles: [sim]
+    networks: [pib-network]
+    volumes:
+      - georg_interiorgs:/root/interiorgs
+      - ../pkg_slam/maps/interiorgs:/root/georg_maps/interiorgs
+    environment:
+      # only this service gets the token; the dataset's terms must be accepted on huggingface.co
+      HF_TOKEN: ${HF_TOKEN:-}
+    stop_signal: SIGINT
+    stop_grace_period: 5s
+    command: >-
+      python3 -m georg_sim.interiorgs_world prepare
+      /root/interiorgs /root/georg_maps ${GEORG_MAP:-Arena.yaml}
+
   sim:
     image: sim
     container_name: sim
     profiles: [sim]
     build: .
     networks: [pib-network]
+    depends_on:
+      worlds:
+        condition: service_completed_successfully
     volumes:
       # GEORG_SIM_WORLDS_DIR: world variants of the evaluation night run (pkg_eval), else the maps
       - ${GEORG_SIM_WORLDS_DIR:-../pkg_slam/maps}:/root/georg_maps:ro
@@ -13,6 +35,8 @@ services:
       - ./assets/molmo:/root/molmo:ro
       # 3D Gaussian Splatting scenes a map names under camera_splat (compose.splat.yaml), not in git
       - ./assets/splats:/root/splats:ro
+      # InteriorGS scenes (worlds): non-commercial research only, never in git or an image
+      - georg_interiorgs:/root/interiorgs:ro
     environment:
       ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
       MUJOCO_GL: egl
@@ -26,6 +50,10 @@ services:
       chest_camera:=${GEORG_CHEST_CAMERA:-false}
       perception:=${GEORG_PERCEPTION:-world}
       pib_backend_domain_id:=${PIB_BACKEND_DOMAIN_ID:?set PIB_BACKEND_DOMAIN_ID}
+
+volumes:
+  georg_interiorgs:
+    name: georg_interiorgs
 
 networks:
   pib-network:
