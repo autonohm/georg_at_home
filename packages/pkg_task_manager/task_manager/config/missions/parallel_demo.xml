@@ -1,22 +1,22 @@
 <root BTCPP_format="4" main_tree_to_execute="parallel_demo">
   <include path="../georg_nodes.xml"/>
   <BehaviorTree ID="parallel_demo">
-    <Sequence>
-      <Parallel success_count="-1" failure_count="1">
-        <NavigateToPlace place="Eingang"/>
-        <Sequence>
+    <Sequence name="1 → 2 → 3">
+      <Parallel name="1. Eingang" success_count="-1" failure_count="1">
+        <NavigateToPlace name="Zum Eingang fahren" place="Eingang"/>
+        <Sequence name="Ansage → Pause">
           <Speak text="I am going to the entrance."/>
           <Wait name="Pause" seconds="3.0"/>
         </Sequence>
       </Parallel>
-      <Parallel success_count="-1" failure_count="1">
-        <NavigateToPlace place="Esstisch"/>
-        <Sequence>
+      <Parallel name="2. Esstisch" success_count="-1" failure_count="1">
+        <NavigateToPlace name="Zum Esstisch fahren" place="Esstisch"/>
+        <Sequence name="Ansage → Pause">
           <Speak text="I am heading to the dining table."/>
           <Wait name="Pause" seconds="3.0"/>
         </Sequence>
       </Parallel>
-      <Speak text="I have reached the dining table."/>
+      <Speak name="3. Ankunft" text="I have reached the dining table."/>
     </Sequence>
   </BehaviorTree>
 </root>
