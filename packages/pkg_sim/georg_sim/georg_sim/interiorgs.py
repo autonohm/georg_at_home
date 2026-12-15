@@ -1,0 +1,95 @@
+"""World of the simulation from an InteriorGS apartment: obstacles, rooms, places, objects (P6b).
+
+No ROS and no files in here: the parsed dataset files come in as dicts and arrays.
+
+- scene_objects: graspable things of labels.json for the simulated perception
+- world_doc: map YAML with rooms, room and furniture places, objects and the splat
+"""
+
+from functools import partial
+
+import numpy as np
+
+from georg_sim import molmo
+from georg_sim.interiorgs_grid import carve_doors, in_reach, obstacles, reach_map
+from georg_sim.interiorgs_places import free_spot, furniture_places, room_places
+from georg_sim.interiorgs_rooms import Item, items, room_polygons
+from georg_sim.world import Point, World
+
+# Georg with the arms down is 0.60 m long and 0.58 m wide (pkg_arm footprint)
+# half the width; the occupancy image already makes every obstacle up to one 5 cm cell bigger
+DOOR_RADIUS_M = 0.29
+# labels.json -> object class of the simulated perception (COCO names, as YOLO reports them)
+GRASPABLE = {
+    "cup": "cup",
+    "bottle": "bottle",
+    "bowl": "bowl",
+    "apple": "apple",
+    "orange": "orange",
+    "banana": "banana",
+    "vase": "vase",
+    "red_wine_glass": "wine_glass",
+}
+
+
+def scene_objects(found: list[Item]) -> dict:
+    """List the graspable things for the simulated perception.
+
+    Args:
+        found: Items of the apartment.
+    Returns:
+        ``<class>_<n>`` -> class, position and size in metres, in the format of the map YAML.
+    """
+    objects, counts = {}, {}
+    for item in found:
+        category = GRASPABLE.get(item.label)
+        if not category:
+            continue
+        counts[category] = counts.get(category, 0) + 1
+        corners = np.asarray(item.footprint)
+        size = (*(corners.max(axis=0) - corners.min(axis=0)), item.z[1] - item.z[0])
+        objects[f"{category}_{counts[category]}"] = {
+            "category": category,
+            "frame": "map",
+            "position": [round(v, 3) for v in (*item.centre, (item.z[0] + item.z[1]) / 2)],
+            "dimensions_m": [round(float(v), 3) for v in size],
+        }
+    return objects
+
+
+def world_doc(
+    structure: dict, labels: list[dict], occupancy: np.ndarray, meta: dict, splat: str
+) -> dict:
+    """Assemble the map YAML of an apartment.
+
+    Args:
+        structure: Parsed structure.json.
+        labels: Parsed labels.json.
+        occupancy: occupancy.png as array.
+        meta: Parsed occupancy.json.
+        splat: Splat file the camera renders, as a path inside the sim container.
+    Returns:
+        Data for georg_sim.map_yaml.dump_map, with ``rooms``: name -> floor polygon.
+    """
+    found, rooms = items(labels), room_polygons(structure, labels)
+    carved = carve_doors(occupancy, meta, structure.get("holes", []))
+    polygons = obstacles(carved, meta)
+    world = World([], polygons, [], {})
+    home = "LivingRoom" if "LivingRoom" in rooms else next(iter(rooms))
+    start = free_spot(rooms[home], world)
+    can_reach = partial(in_reach, reach_map(carved, meta, start, DOOR_RADIUS_M), meta)
+    places = room_places(rooms, world, can_reach)
+    things, outlines = furniture_places(found, rooms, world, can_reach)
+    doc = molmo.world_yaml(polygons, places | things, home, scene_objects(found), "")
+    del doc["camera_scene"]
+    doc["map"]["source"] = "pkg_sim georg_sim.interiorgs_world (InteriorGS)"
+    doc["polygons"] += [
+        {"name": name, "type": "obstacle", "frame": "map", "points": _points(outline)}
+        for name, outline in outlines.items()
+    ]
+    doc["rooms"] = {name: _points(polygon) for name, polygon in rooms.items()}
+    return doc | {"camera_splat": splat, "camera_splat_floor_z": 0.0}
+
+
+def _points(polygon: list[Point]) -> list[list[float]]:
+    return [[round(float(x), 3), round(float(y), 3)] for x, y in polygon]
