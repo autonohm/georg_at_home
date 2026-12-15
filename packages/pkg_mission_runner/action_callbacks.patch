@@ -1,0 +1,19 @@
+--- a/include/behaviortree_ros2/bt_action_node.hpp
++++ b/include/behaviortree_ros2/bt_action_node.hpp
+@@ -422,3 +422,10 @@
+     goal_options.result_callback = [this](const WrappedResult& result) {
+-      if(goal_handle_->get_goal_id() == result.goal_id)
++      // A fast server can finish before the tick has stored the accepted goal.
++      auto handle = goal_handle_;
++      if(!handle && future_goal_handle_.valid() &&
++         future_goal_handle_.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready)
++      {
++        handle = future_goal_handle_.get();
++      }
++      if(handle && handle->get_goal_id() == result.goal_id)
+       {
+@@ -436,3 +443,3 @@
+             RCLCPP_ERROR(logger(), "Goal was rejected by server");
+-            return onFailure(GOAL_REJECTED_BY_SERVER);
++            return;
+           }

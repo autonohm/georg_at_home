@@ -23,6 +23,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends libboost-dev &&
     rm -rf /var/lib/apt/lists/*
 COPY --from=interfaces /opt/mission_interfaces /opt/mission_interfaces
 COPY --from=interfaces /ws/bt_ros2/behaviortree_ros2 /ws/behaviortree_ros2
+# The pinned action wrapper's accepted-goal callback must return void.
+COPY action_callbacks.patch /tmp/action_callbacks.patch
+RUN patch -d /ws/behaviortree_ros2 -p1 < /tmp/action_callbacks.patch
 RUN test -s /opt/mission_interfaces/include/georg_task_manager_msgs/georg_task_manager_msgs/action/run_task.hpp
 RUN source /opt/ros/jazzy/setup.bash && source /opt/mission_interfaces/local_setup.bash && \
     CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --base-paths /ws/behaviortree_ros2 \
