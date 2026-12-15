@@ -146,12 +146,12 @@
     # Drive Kinematic
     skid:
       length:
-        x: 0.25
+        x: 0.27
         y: 0.32
       wheel_diameter: 0.17
 
     mecanum:
       length:
-        x: 0.25
-        y: 0.36
-      wheel_diameter: 0.1
+        x: 0.27
+        y: 0.41
+      wheel_diameter: 0.101
