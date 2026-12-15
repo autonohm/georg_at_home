@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 
 PROJECT_NAME="georg"
-PACKAGES_DIR="software"
+PACKAGES_DIR="packages"
 
 # Space-separated package names to skip, for example:
 #SKIP_PACKAGES=("drive" "examples")
@@ -35,15 +35,22 @@ log_state() {
 }
 
 is_skipped() {
- 	  if [[ "${SKIP_PACKAGES[*]}" == *"$1"* ]]; then # if array contains x
+	  if [[ "${SKIP_PACKAGES[*]}" == *"$1"* ]]; then # if array contains x
+        return 0
+    fi
+    return 1
+}
+
+is_ignored() {
+	  if [ -f "$PACKAGES_DIR/pkg_$1/PKG_IGNORE" ]; then # if file exists
         return 0
     fi
     return 1
 }
 
 path_to_package_name() {
-    local dir=$1  # software/pkg_xxx/
-    dir=${dir%/}  # software/pkg_xxx
+    local dir=$1  # packages/pkg_xxx/
+    dir=${dir%/}  # packages/pkg_xxx
     dir=${dir##*/}  # pkg_xxx
     printf '%s\n' "${dir#pkg_}"  # xxx
 }
@@ -55,6 +62,9 @@ check_packages() {
     shopt -s nullglob
     for dir in "$PACKAGES_DIR"/pkg_*/; do
         package=$(path_to_package_name "$dir")
+        if is_ignored "$package"; then
+            continue
+        fi
         found_packages+=("$package")
     done
     log_ok "found pkgs: ${found_packages[*]:-}"
@@ -68,18 +78,16 @@ check_packages() {
         fi
     done
 
-    for dir in "$PACKAGES_DIR"/pkg_*/; do
-        package=$(path_to_package_name "$dir")
-
+    for package in "${found_packages[@]}"; do
         if is_skipped "$package"; then
             continue
         fi
 
-        if [[ ! -f "$dir/docker-compose.yaml" ]]; then
+        if [[ ! -f "$PACKAGES_DIR/pkg_$package/docker-compose.yaml" ]]; then
             log_fatal "package $package missing docker-compose.yaml"
         fi
 
-        if [[ ! -f "$dir/README.md" ]]; then
+        if [[ ! -f "$PACKAGES_DIR/pkg_$package/README.md" ]]; then
             log_warn "package $package missing README.md"
         fi
     done
@@ -87,7 +95,7 @@ check_packages() {
 
 build_base_image() {
     log_state "build georg-ros image"
-    docker build -t georg-ros:jazzy software/docker_base_image/
+    docker build -t georg-ros:jazzy packages/docker_base_image/
 }
 
 docker_cmd() {
@@ -97,6 +105,9 @@ docker_cmd() {
     for dir in "$PACKAGES_DIR"/pkg_*/; do
         package=$(path_to_package_name "$dir")
 
+        if is_ignored "$package"; then
+            continue
+        fi
         if is_skipped "$package"; then
             continue
         fi
@@ -118,6 +129,9 @@ docker_logs() {
         package=$(path_to_package_name "$dir")
         packages+=($(path_to_package_name "$dir"))
 
+        if is_ignored "$package"; then
+            continue
+        fi
         if is_skipped "$package"; then
             continue
         fi
@@ -140,7 +154,7 @@ install_completion() {
   if grep -q "projectctl-completion.bash" "$HOME/.bashrc" ; then
       log_warn "Completion is already installed in bashrc. Skipping"
   else
-      echo -e "\n# setup autocomplete for georg_at_home project control script\nsource $SCRIPT_DIR/software/projectctl-completion.bash" >> "$HOME/.bashrc"
+      echo -e "\n# setup autocomplete for georg_at_home project control script\nsource $SCRIPT_DIR/packages/projectctl-completion.bash" >> "$HOME/.bashrc"
       log_ok "Completion installed to $HOME/.bashrc. Run \`source $HOME/.bashrc\` or open a new terminal to apply"
   fi
 }
