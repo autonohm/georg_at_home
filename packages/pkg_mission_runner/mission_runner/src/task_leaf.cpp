@@ -24,7 +24,7 @@ public:
   bool setGoal(Goal & goal) override
   {
     goal.run_id = config().blackboard->rootBlackboard()->get<std::string>("run_id");
-    goal.step_id = fullPath();
+    goal.step_id = fullPath() + "#" + std::to_string(UID());
     goal.task_type = Type;
     if constexpr (Type == Goal::NAVIGATE_TO_PLACE) return getInput("place", goal.place).has_value();
     if constexpr (Type == Goal::SPEAK) return getInput("text", goal.text).has_value();
