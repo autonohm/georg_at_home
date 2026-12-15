@@ -42,6 +42,9 @@ RUN python3 -m pip install --no-cache-dir --break-system-packages torch==2.7.1 \
     && rm -rf /tmp/wheels
 
 FROM ${SIM_DEPS} AS sim
+# InteriorGS apartments come from Hugging Face (georg_sim.interiorgs_world, PLAN P6b); here and
+# not in deps, so the PyTorch layers of the splat image stay cached
+RUN python3 -m pip install --no-cache-dir --break-system-packages huggingface_hub==2.7.0
 COPY georg_sim /ws/georg_sim
 RUN source /ws/install/setup.bash && colcon build --packages-select georg_sim
 
