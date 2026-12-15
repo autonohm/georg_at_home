@@ -11,6 +11,7 @@ _projectctl_completion() {
         build
         start
         stop
+        watch
         build_base_image
         logs
         check_pkgs

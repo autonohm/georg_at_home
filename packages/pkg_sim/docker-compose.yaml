@@ -43,6 +43,24 @@ services:
     init: true
     stop_signal: SIGINT
     stop_grace_period: 5s
+    # ./projectctl.bash watch sim: changed code and config reach the running sim without a build
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./georg_sim/georg_sim
+          target: /ws/install/georg_sim/lib/python3.12/site-packages/georg_sim
+          ignore: [__pycache__/]
+        - action: sync+restart
+          path: ./georg_sim/config
+          target: /ws/install/georg_sim/share/georg_sim/config
+        - action: sync+restart
+          path: ./georg_sim/launch
+          target: /ws/install/georg_sim/share/georg_sim/launch
+        # new nodes or dependencies need the image built again
+        - action: rebuild
+          path: ./georg_sim/setup.py
+        - action: rebuild
+          path: ./georg_sim/package.xml
     command: >-
       ros2 launch georg_sim georg_sim.launch.py
       map_file:=/root/georg_maps/${GEORG_MAP:-Splat_library.yaml}

@@ -215,6 +215,7 @@ Commands:
   build_base_image    Build base image used for software packages' containers
   start <mode>        Bring up the selected profile with its current configuration
   stop [mode]         Stop the containers of [mode] (all if empty)
+  watch <mode>        Sync changed code into the running containers of <mode> (develop: watch)
   logs [service ...]  View logs for the given services (all if empty)
   config <mode>       Show resolved Compose configuration
   mode                Show the device mode from /etc/georg/mode
@@ -252,6 +253,12 @@ main() {
         stop)
             log_state "stop containers ${mode:-(all)}"
             docker_cmd "$mode" stop
+            ;;
+        watch)
+            # code changes without a build: services with a develop section (e.g. pkg_sim)
+            [[ -n "$mode" ]] || log_fatal "watch needs a mode: ${MODES[*]}"
+            check_mode "$mode"
+            docker_cmd "$mode" watch --no-up
             ;;
         build)
             [[ -n "$mode" ]] || log_fatal "build needs a mode"
