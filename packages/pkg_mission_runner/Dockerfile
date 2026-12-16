@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM georg-ros:jazzy AS interfaces
 SHELL ["/bin/bash", "-c"]
 WORKDIR /ws
@@ -15,12 +16,12 @@ FROM georg-ros:jazzy
 SHELL ["/bin/bash", "-c"]
 WORKDIR /ws
 ARG BT_CPP_VERSION=4.11.0-1noble.20261109.015207
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends \
     ros-jazzy-behaviortree-cpp="${BT_CPP_VERSION}" \
-    ros-jazzy-generate-parameter-library ros-jazzy-ament-cmake-gtest ros-jazzy-nav2-msgs && \
-    rm -rf /var/lib/apt/lists/*
-RUN apt-get update && apt-get install -y --no-install-recommends libboost-dev && \
-    rm -rf /var/lib/apt/lists/*
+    ros-jazzy-generate-parameter-library ros-jazzy-ament-cmake-gtest ros-jazzy-nav2-msgs
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends libboost-dev
 COPY --from=interfaces /opt/mission_interfaces /opt/mission_interfaces
 COPY --from=interfaces /ws/bt_ros2/behaviortree_ros2 /ws/behaviortree_ros2
 # Fix goal acceptance and cancellation in the pinned action wrapper.
