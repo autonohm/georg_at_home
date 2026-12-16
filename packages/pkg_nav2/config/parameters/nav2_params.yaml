@@ -114,7 +114,9 @@ controller_server:
         enabled: true
         cost_power: 1
         cost_weight: 3.81
-        near_collision_cost: 253
+        # 254: the critic scores the centre cost; turning into a 0.8 m door the centre passes
+        # within the inscribed radius of the frame (253), and +300 there made MPPI stop before it
+        near_collision_cost: 254
         critical_cost: 300.0
         consider_footprint: true   # rectangular footprint, not a circle
         collision_cost: 1000000.0
