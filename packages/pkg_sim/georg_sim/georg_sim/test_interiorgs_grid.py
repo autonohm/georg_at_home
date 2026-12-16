@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from georg_sim import interiorgs_grid
+from georg_sim import interiorgs, interiorgs_grid
 
 
 def test_obstacles_map_image_pixels_to_metres_like_the_dataset():
@@ -80,3 +80,11 @@ def test_points_outside_the_image_are_out_of_reach():
     occupancy, meta = _wall_with_gap(12)
     reach = interiorgs_grid.reach_map(occupancy, meta, (1.0, 0.4), 0.25)
     assert not interiorgs_grid.in_reach(reach, meta, (5.0, 0.4))
+
+
+@pytest.mark.parametrize(("gap_px", "passable"), [(14, False), (16, True)])
+def test_georg_passes_a_door_of_0_8_m_but_not_a_gap_of_0_7_m(gap_px, passable):
+    # measured in the 0744 sim: Nav2 drives through 0.8 m doors and stalls in a 0.7 m gap
+    occupancy, meta = _wall_with_gap(gap_px)
+    reach = interiorgs_grid.reach_map(occupancy, meta, (1.0, 0.4), interiorgs.DOOR_RADIUS_M)
+    assert interiorgs_grid.in_reach(reach, meta, (1.0, 1.6)) is passable

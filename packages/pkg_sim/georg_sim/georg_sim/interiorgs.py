@@ -16,9 +16,9 @@ from georg_sim.interiorgs_places import free_spot, furniture_places, room_places
 from georg_sim.interiorgs_rooms import Item, items, room_polygons
 from georg_sim.world import Point, World
 
-# Georg with the arms down is 0.60 m long and 0.58 m wide (pkg_arm footprint)
-# half the width; the occupancy image already makes every obstacle up to one 5 cm cell bigger
-DOOR_RADIUS_M = 0.29
+# Georg with the arms down is 0.58 m wide, but Nav2 needs room beside him: in the 0744 sim it
+# drives through 0.8 m doors and stalls in a 0.7 m gap. 0.375 m lets gaps from 0.75 m through.
+DOOR_RADIUS_M = 0.375
 # labels.json -> object class of the simulated perception (COCO names, as YOLO reports them)
 GRASPABLE = {
     "cup": "cup",
