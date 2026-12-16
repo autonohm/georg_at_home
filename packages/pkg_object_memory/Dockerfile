@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM georg-ros:jazzy
 
 SHELL ["/bin/bash", "-c"]
@@ -8,11 +9,13 @@ WORKDIR /ws
 ENV REBUILD=1
 
 # georg_perception_msgs comes from the base image
-COPY ./object_memory /ws/object_memory
+# package.xml first: a code change does not run rosdep again; apt cache mount see base image
+COPY ./object_memory/package.xml /ws/object_memory/package.xml
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    source /ws/install/setup.bash && apt-get update && \
+    rosdep install --from-paths object_memory --ignore-src -r -y
 
-RUN source /ws/install/setup.bash && apt-get update && \
-    rosdep install --from-paths object_memory --ignore-src -r -y && \
-    rm -rf /var/lib/apt/lists/*
+COPY ./object_memory /ws/object_memory
 
 RUN source /ws/install/setup.bash && colcon build --packages-select object_memory
 

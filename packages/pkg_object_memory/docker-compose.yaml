@@ -5,6 +5,24 @@ services:
   object_memory:
     profiles: [sim, real]
     image: object_memory
+    # projectctl watch: code changes reach the running container without a build
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./object_memory/object_memory
+          target: /ws/install/object_memory/lib/python3.12/site-packages/object_memory
+          ignore: [__pycache__/]
+        - action: sync+restart
+          path: ./object_memory/config
+          target: /ws/install/object_memory/share/object_memory/config
+        - action: sync+restart
+          path: ./object_memory/launch
+          target: /ws/install/object_memory/share/object_memory/launch
+        # new nodes or dependencies need the image built again
+        - action: rebuild
+          path: ./object_memory/setup.py
+        - action: rebuild
+          path: ./object_memory/package.xml
     container_name: object_memory
     build:
       context: .
