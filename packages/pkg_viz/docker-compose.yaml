@@ -73,6 +73,28 @@ services:
     stop_signal: SIGINT
     stop_grace_period: 5s
 
+  # SuperSplat with the splat of the current world, only on this machine (InteriorGS: no passing on);
+  # projectctl opens http://localhost:8082/?load=<splat of GEORG_MAP>
+  splat_viewer:
+    profiles: [sim]
+    container_name: splat_viewer
+    image: splat_viewer
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+      target: splat_viewer
+    ports:
+      - "127.0.0.1:8082:80"
+    volumes:
+      - georg_interiorgs:/usr/share/nginx/html/interiorgs:ro
+      - ../pkg_sim/assets/splats:/usr/share/nginx/html/splats:ro
+    stop_signal: SIGINT
+    stop_grace_period: 5s
+
+volumes:
+  georg_interiorgs:
+    name: georg_interiorgs
+
 networks:
   pib-network:
     name: pib-network

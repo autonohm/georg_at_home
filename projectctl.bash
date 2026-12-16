@@ -39,14 +39,30 @@ log_state() {
     printf '%s  %s  %s\n' "$BOLD_MAGENTA" "$1" "$RESET"
 }
 
-open_lichtblick() {
-    log_ok "Lichtblick: $LICHTBLICK_URL"
+open_url() {
     if grep -qi microsoft /proc/version; then
         # WSL: the Windows default browser; explorer.exe exits 1 even when it opened the URL
-        explorer.exe "$LICHTBLICK_URL" || true
+        explorer.exe "$1" || true
     elif [[ -n "${DISPLAY:-}" ]] && command -v xdg-open >/dev/null; then
-        xdg-open "$LICHTBLICK_URL" >/dev/null 2>&1 || true
+        xdg-open "$1" >/dev/null 2>&1 || true
     fi
+}
+
+open_lichtblick() {
+    log_ok "Lichtblick: $LICHTBLICK_URL"
+    open_url "$LICHTBLICK_URL"
+}
+
+open_splat_viewer() {
+    # SuperSplat (pkg_viz splat_viewer) with the splat the camera of the current world renders
+    local map splat
+    map=$(env_setting GEORG_MAP)
+    splat=$(sed -n 's/^camera_splat: //p' "$PACKAGES_DIR/pkg_slam/maps/${map:-Splat_library.yaml}" 2>/dev/null)
+    [[ -n "$splat" ]] || return 0
+    splat=${splat/#\/root\/interiorgs\//interiorgs/}
+    splat=${splat/#\/root\/splats\//splats/}
+    log_ok "Splat viewer: http://localhost:8082/?load=/$splat"
+    open_url "http://localhost:8082/?load=/$splat"
 }
 
 is_skipped() {
@@ -239,6 +255,7 @@ main() {
             docker_cmd "$mode" up -d
             if [[ "$mode" == sim ]]; then
                 open_lichtblick
+                open_splat_viewer
             fi
             ;;
         down)
