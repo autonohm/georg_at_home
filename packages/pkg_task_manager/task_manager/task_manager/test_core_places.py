@@ -41,4 +41,11 @@ def test_after_arrival_georg_turns_to_the_furniture():
     _, turn = place_goal((0.55, 0.0, 0.0), (0.55, 2.65), (1.7, 2.65))
     assert math.isclose(turn, -math.pi / 2)
     _, turn = place_goal((5.0, 2.65, 0.0), (0.55, 2.65), (-1.0, 2.65))
-    assert math.isclose(abs(turn), 0.0, abs_tol=1e-9)
+    assert turn == 0.0  # float rest of 1e-16 would start a Nav2 spin
+
+
+def test_tiny_turns_are_skipped():
+    _, turn = place_goal(None, (0.0, 0.0), (1.0, 0.04))
+    assert turn == 0.0
+    _, turn = place_goal(None, (0.0, 0.0), (1.0, 0.06))
+    assert turn > 0.05

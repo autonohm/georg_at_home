@@ -12,6 +12,7 @@ import math
 from dataclasses import dataclass
 
 Places = dict[str, tuple[float, float]]  # name -> x, y in the map frame [m]
+MIN_TURN_RAD = 0.05  # smaller turns after arrival are skipped (also float rest of 1e-16)
 
 
 @dataclass(frozen=True)
@@ -111,11 +112,13 @@ def place_goal(
         look_at: x, y Georg faces there (its furniture); None = no turn.
 
     Returns:
-        (x, y, yaw_deg) of the goal and the turn [rad], counterclockwise, within [-pi, pi].
+        (x, y, yaw_deg) of the goal and the turn [rad], counterclockwise, within [-pi, pi];
+        0 below MIN_TURN_RAD.
     """
     x, y = position
     yaw = 0.0 if start is None else math.atan2(y - start[1], x - start[0])
     if look_at is None:
         return (x, y, math.degrees(yaw)), 0.0
     turn = math.atan2(look_at[1] - y, look_at[0] - x) - yaw
-    return (x, y, math.degrees(yaw)), math.atan2(math.sin(turn), math.cos(turn))
+    turn = math.atan2(math.sin(turn), math.cos(turn))
+    return (x, y, math.degrees(yaw)), turn if abs(turn) >= MIN_TURN_RAD else 0.0
