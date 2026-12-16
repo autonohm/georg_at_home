@@ -211,7 +211,7 @@ Commands:
   up <mode>           Check packages and bring up the containers of <mode> (in background)
   down [mode]         Bring down the containers of [mode] (all if empty)
   run <mode> <args>   One-off container of a profile (docker compose run)
-  build <mode>        Check packages and build base image and profile containers
+  build <mode> [svc]  Check packages and build base image and profile containers (or only svc)
   build_base_image    Build base image used for software packages' containers
   start <mode>        Bring up the selected profile with its current configuration
   stop [mode]         Stop the containers of [mode] (all if empty)
@@ -265,8 +265,9 @@ main() {
             check_mode "$mode"
             check_packages
             build_base_image
-            log_state "build containers ${mode:-(all)}"
-            docker_cmd "$mode" build
+            log_state "build containers ${mode:-(all)} ${*:3}"
+            # services after the mode build only those, e.g. build sim sim lichtblick
+            docker_cmd "$mode" build "${@:3}"
             ;;
         run)
             # one-off container of a profile, e.g. run sim -d --no-deps --name task_manager task_manager
