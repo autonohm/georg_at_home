@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM georg-ros:jazzy
 
 SHELL ["/bin/bash", "-c"]
@@ -10,13 +11,14 @@ RUN git clone https://github.com/EduArt-Robotik/edu_robot.git && \
     git clone https://github.com/EduArt-Robotik/edu_robot_control.git && \
     git -C edu_robot_control checkout 3a0cc4a960a98ffac8e047a8149f704ed112736b
 
-COPY ./drive /ws/drive
-
-RUN source /ws/install/setup.bash && \
+# package.xml first: a code change does not run rosdep again
+COPY ./drive/package.xml /ws/drive/package.xml
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    source /ws/install/setup.bash && \
     apt-get update && \
-    rosdep install --from-paths . --ignore-src -r -y && \
-    rm -rf /var/lib/apt/lists/*
+    rosdep install --from-paths . --ignore-src -r -y
 
+COPY ./drive /ws/drive
 RUN source /ws/install/setup.bash && colcon build
 
 ENTRYPOINT ["/ros_entrypoint.sh"]
