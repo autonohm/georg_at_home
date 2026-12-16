@@ -520,6 +520,13 @@
         "field": "angular-z",
         "value": -0.6
       }
+    },
+    "CallService!setobject": {
+      "serviceName": "/sim/set_object",
+      "layout": "vertical",
+      "buttonText": "Objekt setzen",
+      "buttonColor": "#ef6c00",
+      "requestPayload": "{\n \"name\": \"cup_1\",\n \"class_id\": \"cup\",\n \"on\": \"DiningRoom_DiningTable\",\n \"position\": {\n  \"x\": 0.0,\n  \"y\": 0.0,\n  \"z\": 0.0\n }\n}"
     }
   },
   "globalVariables": {},
@@ -536,7 +543,11 @@
         "first": "Image!1jm1byo",
         "second": {
           "direction": "column",
-          "first": "CallService!2y7u4tr",
+          "first": {
+            "direction": "row",
+            "first": "CallService!2y7u4tr",
+            "second": "CallService!setobject"
+          },
           "second": {
             "direction": "row",
             "first": {
