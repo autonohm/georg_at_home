@@ -53,6 +53,10 @@ sim_chest_camera:
     mount_frames: [base_link, chest_camera_link]
     mount_xyz: [0.12, 0.0, 1.15]  # assumed chest position until the camera is on the robot
     mount_rpy: [0.0, 0.5, 0.0]    # 29 deg down: tables and the floor in front of Georg
+sim_objects:
+  ros__parameters:
+    use_sim_time: true
+    map_file: /root/georg_maps/Arena.yaml
 sim_perception:
   ros__parameters:
     use_sim_time: true

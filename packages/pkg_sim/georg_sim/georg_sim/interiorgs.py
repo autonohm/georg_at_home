@@ -12,7 +12,7 @@ import numpy as np
 
 from georg_sim import molmo
 from georg_sim.interiorgs_grid import carve_doors, in_reach, obstacles, reach_map
-from georg_sim.interiorgs_places import free_spot, furniture_places, room_places
+from georg_sim.interiorgs_places import free_spot, furniture_places, furniture_top, room_places
 from georg_sim.interiorgs_rooms import Item, items, room_polygons
 from georg_sim.world import Point, World
 
@@ -84,7 +84,13 @@ def world_doc(
     del doc["camera_scene"]
     doc["map"]["source"] = "pkg_sim georg_sim.interiorgs_world (InteriorGS)"
     doc["polygons"] += [
-        {"name": name, "type": "furniture", "frame": "map", "points": _points(outline)}
+        {
+            "name": name,
+            "type": "furniture",
+            "frame": "map",
+            "points": _points(outline),
+            "top_z_m": round(furniture_top(outline, found), 3),
+        }
         for name, outline in outlines.items()
     ]
     doc["rooms"] = {name: _points(polygon) for name, polygon in rooms.items()}

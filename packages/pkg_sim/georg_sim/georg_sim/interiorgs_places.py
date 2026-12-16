@@ -3,6 +3,7 @@
 - free_spot: the free spot nearest to the centre of a room, e.g. where Georg starts
 - room_places: one place per room, near its centre
 - furniture_places: one place in front of each piece of furniture, named <room>_<thing>
+- furniture_top: height of the top of a piece of furniture, where objects stand
 """
 
 import math
@@ -19,6 +20,7 @@ from georg_sim.world import Point, World, _dist_point_segment, _edges, _inside
 CLEARANCE_M = 0.52
 REACH_M = 0.9  # a furniture place is at most this far from the furniture
 SPOT_GRID_M = 0.1
+TABLE_TOP_M = 0.75  # a dining table only known from its chairs has no box: usual table height
 Reach = Callable[[Point], bool]  # True for points Georg can drive to
 # furniture of labels.json that becomes a place, as in the @Home arena (Sofa, Esstisch, ...)
 THINGS = {
@@ -100,6 +102,18 @@ def furniture_places(
         if spot is not None:
             places[name], outlines[name] = spot, outline
     return places, outlines
+
+
+def furniture_top(outline: list[Point], found: list[Item]) -> float:
+    """Height of the top of a piece of furniture.
+
+    Args:
+        outline: Outline of the furniture as furniture_places returns it.
+        found: Items of the apartment.
+    Returns:
+        Top of the item with this outline in metres; TABLE_TOP_M for a table derived from chairs.
+    """
+    return next((i.z[1] for i in found if i.footprint == outline), TABLE_TOP_M)
 
 
 def _things(found: list[Item], rooms: dict[str, list[Point]]) -> dict[str, tuple[list, list]]:

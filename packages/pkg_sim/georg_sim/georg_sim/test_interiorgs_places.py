@@ -66,3 +66,10 @@ def test_free_spot_ignores_reach_and_avoids_furniture():
     sofa = items([_label("sofa", 2.5, 1.5, 3.5, 2.5)])[0]
     spot = interiorgs_places.free_spot(ROOM, World(ROOM, [sofa.footprint], [], {}))
     assert _distance(spot, sofa.footprint) > interiorgs_places.CLEARANCE_M
+
+
+def test_furniture_top_is_the_top_of_its_box_or_a_table_height_when_derived():
+    table = items([_label("dining table", 1.0, 1.0, 2.0, 2.0)])
+    assert interiorgs_places.furniture_top(table[0].footprint, table) == 0.8
+    between_chairs = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0)]
+    assert interiorgs_places.furniture_top(between_chairs, table) == interiorgs_places.TABLE_TOP_M

@@ -2,7 +2,7 @@
 """Simulated object detection: Detect and LocateObject from the objects of the sim world.
 
 - SimPerception: serves perception/detect and perception/locate_object, streams what is in view
-  on perception/detections (the topic pkg_object_memory listens to)
+  on perception/detections (the topic pkg_object_memory listens to); objects from sim/objects
 - main: starts the node
 """
 
@@ -10,7 +10,6 @@ import math
 from functools import partial
 from pathlib import Path
 
-import yaml
 from georg_perception_msgs.action import LocateObject
 from georg_perception_msgs.srv import Detect
 from nav_msgs.msg import Odometry
@@ -21,11 +20,12 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.task import Future
 from std_msgs.msg import String
-from vision_msgs.msg import Detection3D, Detection3DArray, ObjectHypothesisWithPose
+from vision_msgs.msg import Detection3D, Detection3DArray
 
 from georg_sim import worlds
 from georg_sim.core import Pose
-from georg_sim.perception import SceneObject, View, scene_objects, visible_objects
+from georg_sim.object_msgs import from_detections, to_detections
+from georg_sim.perception import SceneObject, View, visible_objects
 from georg_sim.sim2d_node import run_node
 from georg_sim.world import World
 
@@ -48,11 +48,13 @@ class SimPerception(Node):
             occlusion_margin_m=param("occlusion_margin_m", 0.8).value,
         )
         self.path = Path(param("map_file", "/root/georg_maps/Arena.yaml").value)
-        self.world, self.objects = _load(self.path)
+        self.world = World.from_yaml(str(self.path))
+        self.objects: list[SceneObject] = []
         self.pose: Pose | None = None
         self.create_subscription(Odometry, "sim/ground_truth", self.on_truth, 10)
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.create_subscription(String, "sim/world", self.on_world, latched)
+        self.create_subscription(Detection3DArray, "sim/objects", self.on_objects, latched)
         self.detect_service = self.create_service(Detect, "perception/detect", self.on_detect)
         self.stream = self.create_publisher(Detection3DArray, "perception/detections", 10)
         self.create_timer(param("stream_period_s", 0.5).value, self.on_stream_timer)
@@ -74,8 +76,16 @@ class SimPerception(Node):
         yaw = math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
         self.pose = Pose(msg.pose.pose.position.x, msg.pose.pose.position.y, yaw)
 
+    def on_objects(self, msg: Detection3DArray) -> None:
+        """Takes the objects of the world as they are now.
+
+        Args:
+            msg: All objects, from sim_objects.
+        """
+        self.objects = from_detections(msg)
+
     def on_world(self, msg: String) -> None:
-        """Loads the objects of the world the simulator switched to.
+        """Loads the walls and furniture of the world the simulator switched to.
 
         Args:
             msg: File name of the current world.
@@ -84,8 +94,8 @@ class SimPerception(Node):
         if path is None or Path(path) == self.path:
             return
         self.path = Path(path)
-        self.world, self.objects = _load(self.path)
-        self.get_logger().info(f"World {self.path.name}: {len(self.objects)} scene objects")
+        self.world = World.from_yaml(str(self.path))
+        self.get_logger().info(f"World {self.path.name}")
 
     def on_stream_timer(self) -> None:
         """Publishes the objects in view now (nothing before the first true pose)."""
@@ -140,38 +150,14 @@ class SimPerception(Node):
         if self.pose is None:
             return []
         seen = visible_objects(self.objects, self.pose, self.world, self.view)
-        stamp = self.get_clock().now().to_msg()
-        return [
-            _detection(obj, stamp) for obj in seen if not class_ids or obj.category in class_ids
-        ]
+        wanted = [obj for obj in seen if not class_ids or obj.category in class_ids]
+        return list(to_detections(wanted, FRAME, self.get_clock().now().to_msg()).detections)
 
     async def _pause(self, seconds: float) -> None:
         elapsed = Future()
         timer = self.create_timer(seconds, partial(elapsed.set_result, True))
         await elapsed
         self.destroy_timer(timer)
-
-
-def _load(path: Path) -> tuple[World, list[SceneObject]]:
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    return World.from_yaml(str(path)), scene_objects(data)
-
-
-def _detection(obj: SceneObject, stamp) -> Detection3D:
-    detection = Detection3D()
-    detection.header.frame_id = FRAME
-    detection.header.stamp = stamp
-    detection.id = obj.name
-    hypothesis = ObjectHypothesisWithPose()
-    hypothesis.hypothesis.class_id = obj.category
-    hypothesis.hypothesis.score = 1.0
-    hypothesis.pose.pose.position.x, hypothesis.pose.pose.position.y = obj.x, obj.y
-    hypothesis.pose.pose.position.z = obj.z
-    hypothesis.pose.pose.orientation.w = 1.0
-    detection.results = [hypothesis]
-    detection.bbox.center = hypothesis.pose.pose
-    detection.bbox.size.x, detection.bbox.size.y, detection.bbox.size.z = obj.size
-    return detection
 
 
 def main() -> None:

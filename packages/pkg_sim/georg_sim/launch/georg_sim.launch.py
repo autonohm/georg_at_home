@@ -43,6 +43,7 @@ def generate_launch_description() -> LaunchDescription:
                 output="screen",
                 condition=IfCondition(LaunchConfiguration("chest_camera")),
             ),
+            Node(package="georg_sim", executable="sim_objects", parameters=shared, output="screen"),
             Node(
                 package="georg_sim",
                 executable="sim_perception",

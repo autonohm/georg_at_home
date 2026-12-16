@@ -51,7 +51,7 @@ def test_world_doc_has_rooms_places_furniture_objects_and_the_splat(tmp_path):
     kinds = {name: entry["type"] for name, entry in doc["objects"].items()}
     assert kinds["LivingRoom"] == kinds["DiningRoom"] == kinds["DiningRoom_DiningTable"] == "place"
     assert kinds["Start"] == "sim_start"
-    assert {"name": "DiningRoom_DiningTable", "type": "furniture"}.items() <= next(
+    assert {"name": "DiningRoom_DiningTable", "type": "furniture", "top_z_m": 0.8}.items() <= next(
         p for p in doc["polygons"] if p["name"] == "DiningRoom_DiningTable"
     ).items()
     assert doc["scene_objects"]["cup_1"]["category"] == "cup"
