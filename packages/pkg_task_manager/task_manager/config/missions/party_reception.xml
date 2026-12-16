@@ -9,7 +9,7 @@
       <Wait seconds="5.0"/>
       <Speak text="Guest should be arriving right about now I m gonna take a look if they are already at the entrance."/>
       <SubTree ID="DriveToPose" pose="2.9;1.35;-90"/>
-      <SubTree ID="IntroduceAndAsk" name="{name}" drink="{drink}"/>
+      <SubTree ID="IntroduceAndAsk" person="{person}" drink="{drink}"/>
       <SubTree ID="TakeItem" item="welcoming gift"/>
       <Script code="line := name .. ', please follow me to the living room.'"/>
       <Speak text="{line}"/>

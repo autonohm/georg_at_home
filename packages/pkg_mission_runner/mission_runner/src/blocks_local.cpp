@@ -67,11 +67,11 @@ public:
   static BT::PortsList providedPorts()
   {
     return {BT::InputPort<std::string>("text", "Answer to: what's your name?"),
-            BT::OutputPort<std::string>("name", "The name; empty if none was found")};
+            BT::OutputPort<std::string>("person", "The name; empty if none was found")};
   }
   BT::NodeStatus tick() override
   {
-    setOutput("name", extract_name(getInput<std::string>("text").value_or("")));
+    setOutput("person", extract_name(getInput<std::string>("text").value_or("")));
     return BT::NodeStatus::SUCCESS;
   }
 };

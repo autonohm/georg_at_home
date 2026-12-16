@@ -30,7 +30,10 @@ public:
   }
 };
 
-BT::NodeStatus status(bool ok) { return ok ? BT::NodeStatus::SUCCESS : BT::NodeStatus::FAILURE; }
+BT::NodeStatus to_status(bool ok)
+{
+  return ok ? BT::NodeStatus::SUCCESS : BT::NodeStatus::FAILURE;
+}
 
 class StartDetection : public Block<datatypes::srv::StartModel>
 {
@@ -49,7 +52,7 @@ public:
   }
   BT::NodeStatus onResponseReceived(const Response::SharedPtr & response) override
   {
-    return status(response->success);
+    return to_status(response->success);
   }
 };
 
@@ -68,7 +71,7 @@ public:
   }
   BT::NodeStatus onResponseReceived(const Response::SharedPtr & response) override
   {
-    return status(response->success);
+    return to_status(response->success);
   }
 };
 
@@ -88,7 +91,7 @@ public:
   BT::NodeStatus onResponseReceived(const Response::SharedPtr & response) override
   {
     setOutput("text", response->text);
-    return status(response->success);
+    return to_status(response->success);
   }
 };
 

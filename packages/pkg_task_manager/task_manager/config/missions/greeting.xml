@@ -3,7 +3,7 @@
   <include path="../georg_nodes.xml"/>
   <BehaviorTree ID="greeting">
     <Sequence>
-      <SubTree ID="IntroduceAndAsk" name="{name}" drink="{drink}"/>
+      <SubTree ID="IntroduceAndAsk" person="{person}" drink="{drink}"/>
       <Script code="line := name .. ', please follow me to the living room.'"/>
       <Speak text="{line}"/>
     </Sequence>
