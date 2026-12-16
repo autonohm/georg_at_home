@@ -7,7 +7,6 @@ from contextlib import AbstractContextManager
 from langchain_core.tools import StructuredTool
 
 from .core_missions import xml_missions
-from .mission_selector import MISSIONS
 from .tree_mission import TreeMissions
 
 
@@ -38,12 +37,12 @@ def mission_tool(
         Returns:
             Available IDs, or the execution outcome and reason.
         """
-        catalog, _ = xml_missions(trees.directory, MISSIONS)
+        catalog, _ = xml_missions(trees.directory)
         available = set(approved()) & catalog.keys()
         if mission_id not in available:
             return f"Available approved missions: {', '.join(sorted(available)) or 'none'}"
         with tool_lock:
-            if trees.robot.state.abort_requested:
+            if trees.canceled():
                 return "The agent request was canceled."
             progress = asyncio.run(trees.run(mission_id, request_id()))
         return f"{mission_id}: {progress.outcome.value}. {progress.message}"

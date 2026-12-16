@@ -16,7 +16,6 @@ from pathlib import Path
 
 import yaml
 from georg_task_manager_msgs.srv import CancelMission, Instruct, SetMode
-from mission_watcher import Watcher
 from nav_msgs.msg import OccupancyGrid, Odometry
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from rosbag2_interfaces.srv import Snapshot
@@ -24,7 +23,8 @@ from std_msgs.msg import String
 from std_srvs.srv import Trigger
 
 from evaluation.core_scenario import RunFacts, Scenario, judge, load_scenarios, vary_world
-from task_manager.agent_places import places_from_world
+from mission_watcher import Watcher
+from task_manager.core_places import places_from_world
 
 SCENARIOS = Path("/ws/install/evaluation/share/evaluation/config/scenarios.yaml")
 WORLDS = Path("/worlds")  # rw here, the sim's world folder (GEORG_SIM_WORLDS_DIR)
@@ -65,7 +65,11 @@ class Night:
             time.sleep(0.2)
 
     def on_world(self, message: String) -> None:
-        """Remembers the world the sim runs."""
+        """Remembers the world the sim runs.
+
+        Args:
+            message: Name of the world.
+        """
         self.world_name = message.data
 
     def on_map(self, _message: OccupancyGrid) -> None:
@@ -73,7 +77,11 @@ class Night:
         self.maps += 1
 
     def on_truth(self, message: Odometry) -> None:
-        """Remembers the true position."""
+        """Remembers the true position.
+
+        Args:
+            message: Ground-truth odometry of the sim.
+        """
         self.pose = (message.pose.pose.position.x, message.pose.pose.position.y)
 
     def run(self, scenario: Scenario, repeat: int, seed: int) -> dict:

@@ -16,7 +16,7 @@ def test_agent_tool_runs_only_approved_existing_xml(tmp_path: Path) -> None:
     trees = SimpleNamespace(
         directory=tmp_path,
         run=runner,
-        robot=SimpleNamespace(state=SimpleNamespace(abort_requested=False)),
+        canceled=lambda: False,
     )
 
     def request_id() -> str:

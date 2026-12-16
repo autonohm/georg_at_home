@@ -1,10 +1,11 @@
-"""Named places of a world for the agent: where Georg can drive and what is near an object.
+"""Named places of a world: where Georg drives and what is near an object. No ROS in here.
 
 - places_from_world: name -> (x, y) of every place in a world file's content
 - nearest_place: the place closest to a point
 - landmarks: points that name a place, its furniture where there is one
 - furniture_centres: centre of the furniture polygon named like a place
-- Known: what the agent knows about the world, places, what to face there, object classes
+- Known: what is known about the world, places, what to face there, object classes
+- place_goal: goal at a place facing the way there, and the turn to face its furniture
 """
 
 import math
@@ -15,7 +16,7 @@ Places = dict[str, tuple[float, float]]  # name -> x, y in the map frame [m]
 
 @dataclass(frozen=True)
 class Known:
-    """What the agent knows about the world.
+    """What the task manager knows about the world.
 
     Attributes:
         places: Places Georg can drive to.
@@ -92,3 +93,29 @@ def nearest_place(places: Places, x: float, y: float) -> str:
         Name of the nearest place.
     """
     return min(places, key=lambda name: math.dist(places[name], (x, y)))
+
+
+def place_goal(
+    start: tuple[float, float, float] | None,
+    position: tuple[float, float],
+    look_at: tuple[float, float] | None,
+) -> tuple[tuple[float, float, float], float]:
+    """Goal at a place facing the way there, and the turn after arrival to face look_at.
+
+    Facing the furniture already in the Nav2 goal made the controller give up at the table
+    spot (results/2026-12-10/p7_regression_agent_3), so the turn comes after arrival.
+
+    Args:
+        start: Georg's (x, y, yaw_deg) in the map frame; None keeps yaw 0.
+        position: x, y of the place [m].
+        look_at: x, y Georg faces there (its furniture); None = no turn.
+
+    Returns:
+        (x, y, yaw_deg) of the goal and the turn [rad], counterclockwise, within [-pi, pi].
+    """
+    x, y = position
+    yaw = 0.0 if start is None else math.atan2(y - start[1], x - start[0])
+    if look_at is None:
+        return (x, y, math.degrees(yaw)), 0.0
+    turn = math.atan2(look_at[1] - y, look_at[0] - x) - yaw
+    return (x, y, math.degrees(yaw)), math.atan2(math.sin(turn), math.cos(turn))

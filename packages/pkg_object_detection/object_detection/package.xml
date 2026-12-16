@@ -13,6 +13,7 @@
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>georg_perception_msgs</exec_depend>
   <exec_depend>vision_msgs</exec_depend>
+  <exec_depend>datatypes</exec_depend>
   <exec_depend>yolo_msgs</exec_depend>
   <exec_depend>yolo_ros</exec_depend>
   <exec_depend>image_transport</exec_depend>

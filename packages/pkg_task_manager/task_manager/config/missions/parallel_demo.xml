@@ -1,13 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <root BTCPP_format="4" main_tree_to_execute="parallel_demo">
   <include path="../georg_nodes.xml"/>
   <BehaviorTree ID="parallel_demo">
     <Sequence name="1 → 2 → 3">
       <Parallel name="1. Eingang" success_count="-1" failure_count="1">
         <NavigateToPlace name="Zum Eingang fahren" place="Eingang"/>
-        <Sequence name="Ansage → Pause">
+        <ReactiveSequence name="Ansage → Pause">
           <Speak text="I am going to the entrance."/>
           <Wait name="Pause" seconds="3.0"/>
-        </Sequence>
+        </ReactiveSequence>
       </Parallel>
       <Parallel name="2. Esstisch" success_count="-1" failure_count="1">
         <NavigateToPlace name="Zum Esstisch fahren" place="Esstisch"/>
@@ -19,4 +20,15 @@
       <Speak name="3. Ankunft" text="I have reached the dining table."/>
     </Sequence>
   </BehaviorTree>
+  <TreeNodesModel>
+    <Action ID="NavigateToPlace">
+      <input_port name="place" type="std::string"/>
+    </Action>
+    <Action ID="Speak">
+      <input_port name="text" type="std::string"/>
+    </Action>
+    <Action ID="Wait">
+      <input_port name="seconds" type="double"/>
+    </Action>
+  </TreeNodesModel>
 </root>

@@ -15,6 +15,8 @@ services:
       ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
     volumes:
       - ${GEORG_MISSIONS_DIR:-../pkg_task_manager/task_manager/config/missions}:/missions:ro
+      # block models and SubTrees; BTView reads the same file next to the missions
+      - ../pkg_task_manager/task_manager/config/georg_nodes.xml:/georg_nodes.xml:ro
     command: >-
       ros2 launch mission_runner mission_runner.launch.py
       use_sim_time:=${GEORG_SIM_MODE:?set GEORG_SIM_MODE}

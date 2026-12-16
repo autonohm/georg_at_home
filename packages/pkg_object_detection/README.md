@@ -14,6 +14,8 @@ flowchart LR
     Y -->|yolo/chest/detections_3d| N(object_detection)
     N --> D[/perception/detections/]
     B[brain] -->|perception/detect, perception/locate_object| N
+    P[/detections/coco, detections/georg: pib-backend/] --> S(scene_description)
+    R[mission_runner] -->|perception/describe_scene| S
 ```
 
 ## Classes
@@ -42,6 +44,13 @@ classDiagram
     y : float
     z : float
   }
+  class SceneDescription {
+    frames : dict[str, deque]
+    max_labels
+    min_score
+    window_s
+    on_describe_scene(request: DescribeScene.Request, response: DescribeScene.Response) DescribeScene.Response
+  }
   class Seen {
     class_id : str
     position : tuple
@@ -64,6 +73,8 @@ classDiagram
 | `perception/detect` | `georg_perception_msgs/Detect` | service | objects in view now |
 | `perception/locate_object` | `georg_perception_msgs/LocateObject` | action | waits until a class is in view |
 | `yolo/chest/debug_image/compressed` | `sensor_msgs/CompressedImage` | out | image with boxes |
+| `/detections/<model>` | `datatypes/DetectionArray` | in | pib-backend camera detections (scene_description) |
+| `perception/describe_scene` | `georg_perception_msgs/DescribeScene` | service | sentence about the last `window_s` of a model |
 
 ## Parameters
 
@@ -74,6 +85,8 @@ classDiagram
 | `max_age_s` | float | 1.0 | `perception/detect` answers with detections this young [s] |
 | `default_locate_timeout_s` | float | 10.0 | `locate_object` goals with timeout 0 [s] |
 | `config/yolo.yaml` | file | | yolo_ros: model, camera topics, threshold, target frame |
+| `scene_description.model_ids` | list | `[coco, georg]` | pib-backend models it listens to |
+| `scene_description.window_s` / `min_score` / `max_position_labels` | float / float / int | 1.5 / 0.5 / 2 | frames used [s], lowest score, labels with a position |
 
 ## Run
 

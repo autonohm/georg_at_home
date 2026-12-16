@@ -1,46 +1,41 @@
-"""Tools of the RAI agent: thin wrappers around the mission tasks, one per L0 capability.
+"""Tools of the RAI agent: thin wrappers that call Georg's capabilities directly.
+
+Motion safety sits at the motors (pkg_safety), so the tools need no approval step; a refusal
+of pkg_safety comes back as the reason why Georg did not move.
 
 - TOOL_INTERFACES: the ROS interface each tool uses (checked against writable/forbidden)
 - check_interfaces: refuses tools that use a forbidden or not writable interface
-- AgentTools: the LangChain tools (seeing tools in agent_tools_seeing.py); each runs one task
+- AgentTools: the LangChain tools (seeing tools in agent_tools_seeing.py)
 """
 
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from fnmatch import fnmatch
 from typing import Any
 
 from langchain_core.tools import BaseTool, StructuredTool
 
-from .agent_places import Known
 from .agent_tools_seeing import SeeingTools
-from .tasks.base import BaseTask
-from .tasks.gestures import go_rest, greet_person, offer_hand
-from .tasks.listen import Listen
-from .tasks.navigate_place import NavigatePlace, Spot
-from .tasks.speak import Speak
-from .tasks.wait import Wait
+from .core_places import Known, place_goal
 
 LANGUAGE = "de"
 MAX_WAIT_S = 60.0
-GESTURES = {
-    "wave": lambda: greet_person("right", "wave"),
-    "offer_hand": lambda: offer_hand("right"),
-    "rest": go_rest,
+GESTURES = {  # tool name -> pib gesture, side, mode
+    "wave": ("greet_person", "right", "wave"),
+    "offer_hand": ("offer_hand", "right", "horizontal_hand"),
+    "rest": ("go_rest", "", "arms_down"),
 }
 TOOL_INTERFACES = {
-    "navigate_to_place": ("safety/confirm_motion", "navigate_to_pose"),
+    "navigate_to_place": ("navigate_to_pose", "spin"),
     "speak": ("speech/speak",),
     "listen": ("audio/listen",),
     "gesture": ("pib_gestures_interface",),
     "detect_objects": ("perception/detect",),
     "locate_object": ("perception/locate_object",),
-    "look_around": ("safety/confirm_motion", "spin", "perception/list_objects"),
+    "look_around": ("spin", "perception/list_objects"),
     "find_object": ("perception/list_objects",),
     "wait": (),
     "finish": (),
 }
-
-RunTask = Callable[[BaseTask], bool]
 
 
 def check_interfaces(
@@ -67,17 +62,19 @@ def check_interfaces(
 class AgentTools(SeeingTools):
     """The agent's tools; docstrings are the descriptions the LLM reads."""
 
-    def __init__(self, run_task: RunTask, state: Any, known: Known, result: Any) -> None:
+    def __init__(self, run_step: Any, robot: Any, perception: Any, known: Known, result: Any):
         """Keeps what the tools need.
 
         Args:
-            run_task: Runs one task to its end and returns its success.
-            state: Mission state the tasks write (detections, located, refusal).
+            run_step: AgentRunner.run_step: runs one call and reports it.
+            robot: Georg: speech, gestures, driving, pose and safety refusals.
+            perception: Perception: detect, locate, list_objects.
             known: Places Georg can drive to and the object classes.
             result: Object whose success and summary the finish tool sets.
         """
-        self.run_task = run_task
-        self.state = state
+        self.run_step = run_step
+        self.robot = robot
+        self.perception = perception
         self.places = known.places
         self.object_classes = known.object_classes
         self.look_at = known.look_at
@@ -109,10 +106,16 @@ class AgentTools(SeeingTools):
                 f"Unknown place '{place}', nothing moved. Known places: {names}. Do not drive"
                 " to another place instead: tell the person and finish with success=false."
             )
-        spot = Spot(place, self.places[place], self.look_at.get(place))
-        if self.run_task(NavigatePlace(spot, "agent")):
-            return f"Arrived at {place}."
-        return f"Could not reach {place}: {self.state.refusal or 'navigation failed'}. Stopped."
+        position, look_at = self.places[place], self.look_at.get(place)
+        goal, turn = place_goal(self.robot.state.map_pose, position, look_at)
+        start = self.robot.now_s()
+        if not self.run_step(f"DriveTo({place})", lambda: self.robot.drive(goal)):
+            reason = self.robot.refusal_since(start) or "navigation failed"
+            return f"Could not reach {place}: {reason}. Stopped."
+        # a narrow spot may have no room to turn to the furniture: tried, not required
+        if turn:
+            self.run_step("Spin", lambda: self.robot.spin(turn))
+        return f"Arrived at {place}."
 
     def speak(self, text: str) -> str:
         """Say a sentence out loud.
@@ -123,7 +126,8 @@ class AgentTools(SeeingTools):
         Returns:
             Whether it was spoken.
         """
-        return "Spoken." if self.run_task(Speak(text, language=LANGUAGE)) else "Speaking failed."
+        spoken = self.run_step("Speak", lambda: self.robot.speak(text, LANGUAGE))
+        return "Spoken." if spoken else "Speaking failed."
 
     def listen(self, wait_s: float = 8.0) -> str:
         """Listen for one answer of a person.
@@ -134,8 +138,8 @@ class AgentTools(SeeingTools):
         Returns:
             What was heard.
         """
-        task = Listen(max_silent_before=min(wait_s, MAX_WAIT_S))
-        return f"Heard: {task.text}" if self.run_task(task) else "Heard nothing."
+        heard = self.run_step("Listen", lambda: self.robot.listen(min(wait_s, MAX_WAIT_S)))
+        return f"Heard: {heard}" if heard else "Heard nothing."
 
     def gesture(self, name: str) -> str:
         """Make a gesture with the arms.
@@ -148,7 +152,8 @@ class AgentTools(SeeingTools):
         """
         if name not in GESTURES:
             return f"Unknown gesture '{name}'. Gestures: {', '.join(GESTURES)}."
-        return "Done." if self.run_task(GESTURES[name]()) else "Gesture failed."
+        done = self.run_step(f"Gesture({name})", lambda: self.robot.gesture(*GESTURES[name]))
+        return "Done." if done else "Gesture failed."
 
     def wait(self, seconds: float) -> str:
         """Wait a while.
@@ -159,7 +164,7 @@ class AgentTools(SeeingTools):
         Returns:
             Done.
         """
-        self.run_task(Wait(min(seconds, MAX_WAIT_S)))
+        self.run_step("Wait", lambda: self.robot.wait(min(seconds, MAX_WAIT_S)))
         return "Waited."
 
     def finish(self, success: bool, summary: str) -> str:

@@ -77,11 +77,11 @@ def overlap(events: list[TaskEvent]) -> dict[str, float]:
         stamp = event.stamp.sec + 1e-9 * event.stamp.nanosec
         intervals.setdefault(event.step_id, {"task": event.task})[event.state] = stamp
     drives = sorted(
-        (row for row in intervals.values() if row["task"].startswith("NavigatePlace")),
+        (row for row in intervals.values() if row["task"].startswith("NavigateToPose(")),
         key=lambda row: row[TaskEvent.STARTED],
     )
     waits = sorted(
-        (row for row in intervals.values() if row["task"] == "Wait"),
+        (row for row in intervals.values() if row["task"].startswith("Wait(")),
         key=lambda row: row[TaskEvent.STARTED],
     )
     assert len(drives) == len(waits) == 2, intervals
@@ -177,7 +177,7 @@ def prove(watcher: Watcher) -> dict:
     report["standstill_after_cancel_s"] = cancel_run(watcher, nav_statuses)
     assert watcher.outcome(MISSION, since, 15) == "aborted"
     assert any(event.state == TaskEvent.CANCELED for event in events)
-    assert not any(event.task == "NavigatePlace(Esstisch)" for event in events)
+    assert not any(event.task == "NavigateToPose(Esstisch)" for event in events)
     assert first_run_id != events[0].run_id
     return report | {"hot_reload": True, "nav2_goal_canceled": True, "legacy_mission": True}
 

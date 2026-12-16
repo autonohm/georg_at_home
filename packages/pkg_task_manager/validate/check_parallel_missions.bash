@@ -24,7 +24,9 @@ network="${project}_pib-network"
 
 docker compose --project-directory "$repo" -f "$repo/compose.yaml" --profile sim config --format json |
     python3 -c '
-import json, sys
+import json, re, sys
+from pathlib import Path
+
 config = json.load(sys.stdin)
 services = ("sim", "pib_model", "drive", "slam", "nav2", "safety", "pib_bridge", "mission_runner", "task_manager")
 config["services"] = {name: config["services"][name] for name in services}
@@ -38,9 +40,20 @@ config["networks"]["pib-network"].pop("name", None)
 probe = {"type": "bind", "source": sys.argv[4], "target": "/probe", "read_only": True}
 proof = {"type": "bind", "source": sys.argv[5], "target": "/proof"}
 config["services"]["task_manager"].setdefault("volumes", []).extend([probe, proof])
-config["services"]["nav2"].setdefault("volumes", []).append(probe)
+# The loaded sim missed the 20 ms Nav2 planner acknowledgements during replanning.
+nav2_params = Path(sys.argv[6]) / "packages/pkg_nav2/config/parameters/nav2_params.yaml"
+params = re.sub(r"(?m)^    default_cancel_timeout:.*\n", "", nav2_params.read_text())
+params, replaced = re.subn(r"(?m)^    default_server_timeout:.*$",
+                           "    default_server_timeout: 1000\n    default_cancel_timeout: 1000", params)
+assert replaced == 1, "expected one Nav2 action acknowledgement timeout"
+nav2_proof = Path(sys.argv[5]) / "nav2_params.yaml"
+nav2_proof.write_text(params)
+config["services"]["nav2"].setdefault("volumes", []).extend([
+    probe, {"type": "bind", "source": str(nav2_proof),
+            "target": "/config/parameters/nav2_params.yaml", "read_only": True}
+])
 json.dump(config, sys.stdout, indent=2)
-' "$task_image" "$drive_image" "$runner_image" "$here" "$output_dir" > "$output_dir/compose.json"
+' "$task_image" "$drive_image" "$runner_image" "$here" "$output_dir" "$repo" > "$output_dir/compose.json"
 
 cleanup() {
     docker kill --signal SIGINT "${project}_recorder" "${project}_speech" >/dev/null 2>&1 || true
@@ -87,7 +100,7 @@ docker run -d --name "${project}_speech" --rm --init --stop-signal SIGINT --stop
     ros2 bag record -s mcap -o /proof/speech --topics /fake_pib_backend/spoken >/dev/null
 
 timeout 240 "${stack[@]}" exec -T --workdir /probe -e "PIB_BACKEND_DOMAIN_ID=$PIB_BACKEND_DOMAIN_ID" \
-    task_manager /ros_entrypoint.sh python3 check_parallel_missions.py | tee "$output_dir/probe.log"
+    task_manager /ros_entrypoint.sh python3 check_parallel_missions.py 2>&1 | tee "$output_dir/probe.log"
 
 cat "$output_dir/parallel_missions.json"
 snapshot >"$output_dir/containers_after.txt"

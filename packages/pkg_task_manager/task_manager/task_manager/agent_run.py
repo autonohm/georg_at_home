@@ -1,11 +1,12 @@
 """One run of the RAI agent: the LLM picks tools until it calls finish. No rclpy in here.
 
 - Finish: what the finish tool reported
-- AgentRunner: runs the tool tasks, reports progress, stops on abort, decides the outcome
+- AgentRunner: runs the tools' steps, reports progress, stops on abort, decides the outcome
 - outcome_of: the outcome from abort flag and finish report
 """
 
 import asyncio
+from collections.abc import Awaitable
 from dataclasses import dataclass
 from threading import Lock
 from typing import Any, Callable
@@ -19,7 +20,6 @@ from langgraph.errors import GraphRecursionError
 from ollama import ResponseError
 
 from .core import Outcome, Progress
-from .tasks.base import BaseTask
 
 LLM_ERRORS = (ConnectionError, HTTPError, ResponseError)  # LLM server down or failing
 
@@ -34,24 +34,21 @@ class Finish:
 
 
 class AgentRunner:
-    """Runs agent tasks one at a time and reports them like mission steps."""
+    """Runs agent steps one at a time and reports them like mission steps."""
 
     def __init__(
         self,
-        robot: Any,
         state: Any,
         report: Callable[[Progress], None],
         log: Callable[[str], None],
     ) -> None:
-        """Keeps what the tasks need and where the progress goes.
+        """Keeps where the progress goes.
 
         Args:
-            robot: Georg's ROS interfaces, passed to every task.
-            state: Shared mission state; abort_requested stops the run.
-            report: Called before each task and once at the end.
+            state: Shared run state; abort_requested stops the run.
+            report: Called before each step and once at the end.
             log: Writes one line to the log.
         """
-        self.robot = robot
         self.state = state
         self.report = report
         self.log = log
@@ -60,23 +57,24 @@ class AgentRunner:
         self.tool_lock = Lock()
         self.mission_tool: BaseTool | None = None
 
-    def run_task(self, task: BaseTask) -> bool:
-        """Runs one task to its end; called by the tools in the run's thread.
+    def run_step(self, name: str, step: Callable[[], Awaitable[Any]]) -> Any:
+        """Runs one call to its end; called by the tools in the run's thread.
 
         Args:
-            task: The task a tool built.
+            name: What runs, for mission_status and the log, e.g. "Speak".
+            step: Creates the coroutine of the call.
 
         Returns:
-            True on success; False if it failed or the run was aborted.
+            The call's result; None if the run was aborted before it started.
         """
         with self.tool_lock:
             if self.state.abort_requested:
-                return False
+                return None
             self.step += 1
-            self.report(Progress(task.name, self.step, self.step))
-            ok = asyncio.run(task.run(self.robot, self.state))
-            self.log(f"Agent task {task.name}: {'ok' if ok else 'failed'}")
-            return ok
+            self.report(Progress(name, self.step, self.step))
+            result = asyncio.run(step())
+            self.log(f"Agent step {name}: {result!r}")
+            return result
 
     def run(self, agent: Runnable, text: str, max_steps: int) -> Outcome:
         """Runs the agent on one instruction and reports the outcome.

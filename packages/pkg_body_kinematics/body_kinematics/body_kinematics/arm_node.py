@@ -54,7 +54,7 @@ class ArmNode(Node):
         self.arrival: tuple[dict[str, float], Future] | None = None
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
-        self.apply = self.create_client(ApplyJointTrajectory, "apply_joint_trajectory")
+        self.apply = self.create_client(ApplyJointTrajectory, "safety/apply_joint_trajectory")
         self.create_subscription(JointState, "joint_states", self.on_joint_states, 10)
         self.reach_service = self.create_service(CheckReach, "arm/check_reach", self.on_check)
         self.move_server = ActionServer(self, MoveArm, "arm/move_to_pose", self.on_move)

@@ -3,7 +3,7 @@
 <package format="3">
   <name>safety</name>
   <version>0.1.0</version>
-  <description>L4 safety: confirm every motion of the brain before it starts, log each decision</description>
+  <description>Motion gate: locks base and arms unless the operator holds enable</description>
   <maintainer email="271824205+lennykossyk@users.noreply.github.com">Lenny Kossyk</maintainer>
   <license>Apache-2.0</license>
 
@@ -12,6 +12,10 @@
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>georg_safety_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>action_msgs</exec_depend>
+  <exec_depend>datatypes</exec_depend>
 
   <test_depend>python3-pytest</test_depend>
 

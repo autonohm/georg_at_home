@@ -1,8 +1,8 @@
-"""Task manager node: runs fixed missions or RAI agent instructions in a worker thread.
+"""Task manager node: runs XML missions on the mission runner or RAI agent instructions.
 
 - TaskManagerNode: start/cancel/list_missions, set_mode, instruct (AgentMode); mission_status
 - Heartbeat: publishes vel_locks/task_manager; twist_mux blocks Nav2 when it stops
-- TreeMissions: submits XML missions and executes existing tasks
+- PlacePose: places/get_pose for the DriveTo block
 """
 
 import asyncio
@@ -20,10 +20,10 @@ from std_msgs.msg import Bool
 from .agent_missions import mission_tool
 from .agent_mode import AgentMode, read_known
 from .agent_run import AgentRunner
-from .core import Outcome, Progress, TaskManager
+from .core import Outcome, Progress
 from .core_missions import xml_missions
-from .georg import connect
-from .mission_selector import MISSIONS, build_mission
+from .georg import Georg
+from .place_pose import PlacePose
 from .tree_mission import TreeMissions
 
 HEARTBEAT_PERIOD_S = 0.2  # twist_mux lock timeout is 0.5 s (pkg_drive)
@@ -42,12 +42,11 @@ class TaskManagerNode(Node):
     def __init__(self) -> None:
         """Creates Georg's interfaces, mission loop, agent mode, services, status, heartbeat."""
         super().__init__("task_manager")
-        self.robot = connect(self)
-        log = self.get_logger().info
-        self.manager = TaskManager(self.robot, self.robot.state, self.on_progress, log)
-        runner = AgentRunner(self.robot, self.robot.state, self.on_progress, log)
+        self.robot = Georg(self)
+        runner = AgentRunner(self.robot.state, self.on_progress, self.get_logger().info)
         known = read_known(self)
-        self.trees = TreeMissions(self.robot, known)
+        self.trees = TreeMissions(self, lambda: self.robot.state.abort_requested)
+        PlacePose(self, known, self.robot.state)  # its service keeps it alive
         self.declare_parameter("agent_allowed_missions", [""])
         runner.mission_tool = mission_tool(
             self.trees,
@@ -55,7 +54,7 @@ class TaskManagerNode(Node):
             runner.tool_lock,
             lambda: runner.finish.request_id,
         )
-        self.agent_mode = AgentMode(self, runner, self.is_running, self.start_run, known)
+        self.agent_mode = AgentMode(self, runner, self.robot, known)
         self.mission_id = ""
         self.mission_thread: threading.Thread | None = None
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -89,21 +88,18 @@ class TaskManagerNode(Node):
             response.reason = f"mission {self.mission_id} is running"
             return response
         mission_id = request.mission_id
-        if mission_id in MISSIONS:
-            self.start_run(mission_id, asyncio.run, self.manager.run(build_mission(mission_id)))
-        else:
-            xml, errors = xml_missions(self.trees.directory, MISSIONS)
-            if mission_id not in xml:
-                response.reason = errors.get(mission_id, f"unknown mission {mission_id!r}")
-                return response
-            self.start_run(mission_id, asyncio.run, self.run_tree(mission_id))
+        xml, errors = xml_missions(self.trees.directory)
+        if mission_id not in xml:
+            response.reason = errors.get(mission_id, f"unknown mission {mission_id!r}")
+            return response
+        self.start_run(mission_id, asyncio.run, self.run_tree(mission_id))
         response.accepted = True
         return response
 
     def on_cancel_mission(
         self, request: CancelMission.Request, response: CancelMission.Response
     ) -> CancelMission.Response:
-        """Asks the running mission to stop; running goals are cancelled by their tasks.
+        """Asks the running mission to stop; the runner or the agent cancels its goals.
 
         Args:
             request: Id of the mission to cancel; empty = whatever runs.
@@ -117,7 +113,7 @@ class TaskManagerNode(Node):
         elif request.mission_id and request.mission_id != self.mission_id:
             response.reason = f"mission {self.mission_id} is running, not {request.mission_id}"
         else:
-            self.manager.request_abort()
+            self.robot.state.abort_requested = True
             response.accepted = True
         return response
 
@@ -132,11 +128,11 @@ class TaskManagerNode(Node):
         Returns:
             Ids and display names.
         """
-        xml, errors = xml_missions(self.trees.directory, MISSIONS)
+        xml, errors = xml_missions(self.trees.directory)
         for error in errors.values():
             self.get_logger().warning(error, throttle_duration_sec=5.0)
-        response.mission_ids = [*MISSIONS, *xml]
-        response.display_names = [label for label, _ in MISSIONS.values()] + list(xml)
+        response.mission_ids = list(xml)
+        response.display_names = list(xml)
         return response
 
     async def run_tree(self, mission_id: str) -> None:
@@ -190,7 +186,7 @@ class TaskManagerNode(Node):
         """
         self.get_logger().info("Stop requested: heartbeat off, aborting mission")
         self.heartbeat_timer.cancel()
-        self.manager.request_abort()
+        self.robot.state.abort_requested = True
         # wall time on purpose: with use_sim_time the node clock may no longer advance
         end = time.monotonic() + STOP_TIMEOUT_S
         while self.is_running():

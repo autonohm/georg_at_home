@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root BTCPP_format="4" main_tree_to_execute="greeting">
+  <include path="../georg_nodes.xml"/>
+  <BehaviorTree ID="greeting">
+    <Sequence>
+      <SubTree ID="IntroduceAndAsk" name="{name}" drink="{drink}"/>
+      <Script code="line := name .. ', please follow me to the living room.'"/>
+      <Speak text="{line}"/>
+    </Sequence>
+  </BehaviorTree>
+</root>

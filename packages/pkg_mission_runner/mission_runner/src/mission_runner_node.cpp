@@ -1,6 +1,7 @@
 // Receives ROS goals and owns a worker for BehaviorTree.CPP ticks and halts.
+#include "blocks.hpp"
 #include "mission_tree.hpp"
-#include "task_leaf.hpp"
+#include "task_events.hpp"
 
 #include <atomic>
 #include <csignal>
@@ -26,8 +27,9 @@ class MissionRunner : public rclcpp::Node
 public:
   MissionRunner() : Node("mission_runner"),
     missions_dir_(declare_parameter<std::string>("missions_dir", "/missions")),
+    palette_(declare_parameter<std::string>("palette_file", "/georg_nodes.xml")),
     tick_period_(rclcpp::Duration::from_seconds(declare_parameter("tick_period_s", 0.02))),
-    task_timeout_(static_cast<int>(1000.0 * declare_parameter("task_server_timeout_s", 0.5)))
+    events_(create_publisher<mission_runner::TaskEvents::Event>("task_manager/task_events", 50))
   {
     server_ = rclcpp_action::create_server<ExecuteTree>(
       this, "mission_runner/run_tree",
@@ -77,13 +79,8 @@ private:
 
   void work()
   {
-    BT::RosNodeParams params;
-    params.nh = shared_from_this();
-    params.default_port_value = "task_manager/run_task";
-    params.wait_for_server_timeout = task_timeout_;
-    params.server_timeout = task_timeout_;
     BT::BehaviorTreeFactory factory;
-    mission_runner::register_tasks(factory, params);
+    mission_runner::register_blocks(factory, shared_from_this());
     while (true)
     {
       std::unique_lock lock(mutex_);
@@ -102,8 +99,14 @@ private:
     try
     {
       const auto & request = *goal->get_goal();
-      auto tree = mission_runner::load_tree(
-        factory, missions_dir_ / (request.target_tree + ".xml"), request.target_tree, request.payload);
+      const auto payload = mission_runner::parse_payload(request.payload);
+      const auto mission = missions_dir_ / (request.target_tree + ".xml");
+      auto tree = mission_runner::load_tree(factory, palette_, mission, request.target_tree);
+      mission_runner::TaskEvents::Event base;
+      base.mission_id = request.target_tree;
+      base.run_id = payload.run_id;
+      base.request_id = payload.request_id.empty() ? payload.run_id : payload.request_id;
+      mission_runner::TaskEvents events(tree, *this, events_, base);
       state = tick(tree, *goal);
       tree.haltTree();
     }
@@ -138,8 +141,9 @@ private:
   }
 
   std::filesystem::path missions_dir_;
+  std::filesystem::path palette_;
   rclcpp::Duration tick_period_;
-  std::chrono::milliseconds task_timeout_;
+  rclcpp::Publisher<mission_runner::TaskEvents::Event>::SharedPtr events_;
   std::atomic<bool> busy_{false};
   std::atomic<bool> stopping_{false};
   std::mutex mutex_;

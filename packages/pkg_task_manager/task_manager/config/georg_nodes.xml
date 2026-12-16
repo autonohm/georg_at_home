@@ -1,13 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Georg's mission palette for BTView and the mission runner (pkg_mission_runner).
+     Motion safety is central: pkg_safety locks Nav2 and the arms unless the operator holds
+     enable (sim: always) and cancels Nav2 goals at once, so a block fails with the reason on
+     safety/motion_decisions. -->
 <root BTCPP_format="4">
+  <BehaviorTree ID="DriveTo">
+    <Sequence>
+      <PlacePose place="{place}" goal="{goal}" turn_rad="{turn_rad}"/>
+      <NavigateToPose goal="{goal}"/>
+      <!-- a narrow spot may have no room to turn to the furniture: tried, not required -->
+      <Precondition if="turn_rad != 0" else="SUCCESS">
+        <ForceSuccess>
+          <Spin angle_rad="{turn_rad}"/>
+        </ForceSuccess>
+      </Precondition>
+    </Sequence>
+  </BehaviorTree>
+  <BehaviorTree ID="LookAround">
+    <Spin angle_rad="6.2832"/>
+  </BehaviorTree>
+  <BehaviorTree ID="ArmsReady">
+    <Sequence>
+      <ForceSuccess><Gesture gesture="look_at" target_mm="1000;0;200"/></ForceSuccess>
+      <ForceSuccess><Gesture gesture="go_rest" mode="arms_down"/></ForceSuccess>
+      <ForceSuccess><Gesture gesture="open_hand" side="left"/></ForceSuccess>
+      <ForceSuccess><Gesture gesture="open_hand" side="right"/></ForceSuccess>
+    </Sequence>
+  </BehaviorTree>
+  <BehaviorTree ID="IntroduceAndAsk">
+    <Sequence>
+      <Speak text="Hi, my name is Georg."/>
+      <ForceSuccess><Gesture gesture="greet_person" side="right" mode="wave" target_mm="1000;0;200"/></ForceSuccess>
+      <ForceSuccess><Gesture gesture="go_rest" mode="arms_down"/></ForceSuccess>
+      <Speak text="What's your name?"/>
+      <Listen text="{answer}"/>
+      <ExtractName text="{answer}" name="{name}"/>
+      <Script code="line := 'Nice to meet you ' .. name .. ', you are welcome!'"/>
+      <Speak text="{line}"/>
+      <Script code="line := name .. ', what is your favorite drink?'"/>
+      <Speak text="{line}"/>
+      <Listen text="{drink}"/>
+      <Script code="line := 'All right, ' .. drink .. ' is a good choice'"/>
+      <Speak text="{line}"/>
+    </Sequence>
+  </BehaviorTree>
+  <BehaviorTree ID="TakeItem">
+    <Sequence>
+      <Script code="line := 'Do you have a ' .. item .. ' with you?'"/>
+      <Speak text="{line}"/>
+      <Listen text="{answer}"/>
+      <IfThenElse>
+        <HeardWords text="{answer}" words="yes"/>
+        <Sequence>
+          <ForceSuccess><Gesture gesture="offer_hand" side="left" mode="horizontal_hand"/></ForceSuccess>
+          <Script code="line := 'Okay, I will take your ' .. item .. '. Please put it in my hand and I will close my hand after 5 seconds.'"/>
+          <Speak text="{line}"/>
+          <Wait seconds="5.0"/>
+          <ForceSuccess><Gesture gesture="close_hand" side="left"/></ForceSuccess>
+          <Wait seconds="2.0"/>
+        </Sequence>
+        <Speak text="Okay."/>
+      </IfThenElse>
+      <ForceSuccess><Gesture gesture="go_rest" mode="arms_down"/></ForceSuccess>
+    </Sequence>
+  </BehaviorTree>
+  <BehaviorTree ID="DriveToPose">
+    <NavigateToPose goal="{pose}"/>
+  </BehaviorTree>
   <TreeNodesModel>
-    <Action ID="NavigateToPlace">
-      <input_port name="place" type="std::string">Place in the configured world map</input_port>
-    </Action>
+    <SubTree ID="DriveTo">
+      <input_port name="place" type="std::string">Place in the world map, e.g. Esstisch</input_port>
+    </SubTree>
+    <SubTree ID="LookAround"/>
+    <SubTree ID="DriveToPose">
+      <input_port name="pose" type="std::string">x;y;yaw_deg in the map frame, e.g. 2.9;1.35;-90</input_port>
+    </SubTree>
+    <SubTree ID="ArmsReady"/>
+    <SubTree ID="IntroduceAndAsk">
+      <output_port name="name" type="std::string">Guest's name</output_port>
+      <output_port name="drink" type="std::string">Guest's favourite drink</output_port>
+    </SubTree>
+    <SubTree ID="TakeItem">
+      <input_port name="item" type="std::string">What to ask for, e.g. bag</input_port>
+    </SubTree>
     <Action ID="Speak">
-      <input_port name="text" type="std::string">Text to speak</input_port>
+      <input_port name="text" type="std::string">What Georg says</input_port>
+      <input_port name="language" type="std::string" default="">e.g. de; empty = bridge default</input_port>
+    </Action>
+    <Action ID="Listen">
+      <input_port name="wait_s" type="double" default="8.0">Seconds to wait for someone to speak</input_port>
+      <output_port name="text" type="std::string">What was heard; empty if nothing</output_port>
+    </Action>
+    <Action ID="Gesture">
+      <input_port name="gesture" type="std::string">greet_person, look_at, point_to, go_rest, open_hand, close_hand, offer_hand</input_port>
+      <input_port name="side" type="std::string" default="">left or right</input_port>
+      <input_port name="mode" type="std::string" default="">e.g. wave, arms_down, bent_arm, horizontal_hand</input_port>
+      <input_port name="hand" type="std::string" default="">e.g. open_hand</input_port>
+      <input_port name="target_mm" type="std::string" default="">x;y;z in the camera frame [mm]</input_port>
     </Action>
     <Action ID="Wait">
       <input_port name="seconds" type="double">Duration in seconds of ROS time</input_port>
     </Action>
+    <Action ID="StartDetection">
+      <input_port name="model" type="std::string">Camera model, e.g. yolov6n_coco_640x640</input_port>
+      <input_port name="shaves" type="int" default="0">Camera compute units; 0 = model default</input_port>
+    </Action>
+    <Action ID="StopDetection">
+      <input_port name="model" type="std::string">Camera model to stop</input_port>
+    </Action>
+    <Action ID="DescribeScene">
+      <input_port name="model" type="std::string" default="yolov6n_coco_640x640">Running camera model</input_port>
+      <output_port name="text" type="std::string">Two sentences about what is seen</output_port>
+    </Action>
+    <Action ID="ExtractName">
+      <input_port name="text" type="std::string">Answer to: what's your name?</input_port>
+      <output_port name="name" type="std::string">The name; empty if none was found</output_port>
+    </Action>
+    <Condition ID="HeardWords">
+      <input_port name="text" type="std::string">What was heard (from Listen)</input_port>
+      <input_port name="words" type="std::string">Words that must all occur, e.g. yes go</input_port>
+      <input_port name="max_words" type="int" default="0">Longest accepted answer; 0 = any</input_port>
+    </Condition>
   </TreeNodesModel>
 </root>

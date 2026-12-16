@@ -1,16 +1,20 @@
 # pkg_mission_runner
 
-Runs mounted BehaviorTree.CPP XML missions and delegates their leaves to the task manager.
+Runs mounted BehaviorTree.CPP XML missions; its blocks call Georg's ROS interfaces directly.
 
-Owner: Lenny Kossyk · Status: simulation
+Owner: Lenny Kossyk · Status: unit-tested only, not in sim (direct blocks)
 
 ## Flow
 
 ```mermaid
 flowchart LR
-    X[Mounted XML] --> N(mission_runner)
+    X[missions/*.xml + georg_nodes.xml] --> N(mission_runner)
     T[task_manager] -->|ExecuteTree| N
-    N -->|RunTask| T
+    N -->|Speak, Listen, Gesture| P[pib_bridge, gestures]
+    N -->|NavigateToPose, Spin| V[Nav2]
+    N -->|StartDetection, DescribeScene| D[object_detection]
+    N -->|PlacePose| T
+    N --> E[/task_manager/task_events/]
 ```
 
 ## Classes
@@ -22,16 +26,22 @@ flowchart LR
 
 | Name | Type | Direction | Content |
 |---|---|---|---|
-| `mission_runner/run_tree` | `btcpp_ros2_interfaces/ExecuteTree` | in | Mission ID, run ID |
-| `task_manager/run_task` | `georg_task_manager_msgs/RunTask` | out | Typed task goal |
+| `mission_runner/run_tree` | `btcpp_ros2_interfaces/ExecuteTree` | in | mission id, payload `{run_id, request_id}` |
+| `task_manager/task_events` | `georg_task_manager_msgs/TaskEvent` | out | start and end of every block |
+| `speech/speak`, `audio/listen` | `georg_speech_msgs` actions | client | Speak, Listen |
+| `pib_gestures_interface` | `georg_gesture_msgs/PibGesturesInterface` | client | Gesture |
+| `navigate_to_pose`, `spin` | `nav2_msgs` actions | client | NavigateToPose, Spin (pkg_safety may cancel them) |
+| `/start_model`, `/stop_model` | `datatypes` services | client | StartDetection, StopDetection |
+| `perception/describe_scene` | `georg_perception_msgs/DescribeScene` | client | DescribeScene |
+| `places/get_pose` | `georg_task_manager_msgs/GetPlacePose` | client | PlacePose (inside SubTree DriveTo) |
 
 ## Parameters
 
 | Name | Type | Default | Meaning |
 |---|---|---|---|
-| `missions_dir` | string | `/missions` | Mounted mission XML files |
-| `tick_period_s` | float | 0.02 | Tree tick period in ROS seconds |
-| `task_server_timeout_s` | float | 0.5 | Leaf goal and cancellation response timeout |
+| `missions_dir` | string | `/missions` | mounted mission XML files |
+| `palette_file` | string | `/georg_nodes.xml` | blocks and SubTrees for BTView (task_manager config) |
+| `tick_period_s` | float | 0.02 | tree tick period in ROS seconds |
 
 ## Run
 

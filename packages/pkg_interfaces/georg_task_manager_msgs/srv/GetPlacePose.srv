@@ -1,0 +1,7 @@
+# Where Georg drives for a named place of the world (served by the task manager).
+string place                       # e.g. "Esstisch"
+---
+bool found
+geometry_msgs/PoseStamped goal     # at the place in map, facing the way from Georg to it
+float64 turn_rad                   # turn after arrival to face the place's furniture; 0 = none
+string reason                      # why not found

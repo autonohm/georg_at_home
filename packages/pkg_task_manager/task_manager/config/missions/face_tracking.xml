@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root BTCPP_format="4" main_tree_to_execute="face_tracking">
+  <include path="../georg_nodes.xml"/>
+  <BehaviorTree ID="face_tracking">
+    <Sequence>
+      <RetryUntilSuccessful num_attempts="4"><StartDetection model="yolov6n_coco_640x640"/></RetryUntilSuccessful>
+      <RetryUntilSuccessful num_attempts="2"><StartDetection model="face_detection_yunet_160x120" shaves="4"/></RetryUntilSuccessful>
+      <SubTree ID="ArmsReady"/>
+      <SubTree ID="IntroduceAndAsk" name="{name}" drink="{drink}"/>
+      <SubTree ID="TakeItem" item="bag"/>
+      <ForceSuccess><Gesture gesture="point_to" side="right" mode="bent_arm" hand="open_hand" target_mm="1000;-500;-200"/></ForceSuccess>
+      <Script code="line := name .. ', please come in. To my right is the living room.'"/>
+      <Speak text="{line}"/>
+      <ForceSuccess><Gesture gesture="look_at" target_mm="1000;0;200"/></ForceSuccess>
+      <ForceSuccess><Gesture gesture="go_rest" mode="arms_down"/></ForceSuccess>
+      <Speak text="Please take a free seat and make your self at home."/>
+      <StopDetection model="face_detection_yunet_160x120"/>
+      <StopDetection model="yolov6n_coco_640x640"/>
+    </Sequence>
+  </BehaviorTree>
+</root>

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # P5 gate: every mission of list_missions runs in the sim, started per service; each must end as
-# check_missions.py EXPECTED says (priority_test: unreachable goal fails the mission). Before that
-# the task_manager container is restarted in the middle of safety_test: Georg must stop and
-# nothing may start again. Writes per-mission JSON, p5_missions.json and one MCAP.
+# check_missions.py EXPECTED says. Before that the task_manager container is restarted in the
+# middle of safety_test: Georg must stop and nothing may start again. Writes per-mission JSON, p5_missions.json and one MCAP.
 set -euo pipefail
 
 output_dir=${1:?Usage: check_missions.bash results/YYYY-MM-DD/run}

@@ -1,8 +1,9 @@
-// Loads one XML file and reserves exclusive resources across parallel branches.
+// Loads one mission and reserves exclusive resources across parallel branches.
 #include "mission_tree.hpp"
 
 #include <algorithm>
 
+#include <behaviortree_cpp/contrib/json.hpp>
 #include <behaviortree_cpp/decorator_node.h>
 #include <behaviortree_cpp/xml_parsing.h>
 
@@ -12,6 +13,10 @@ namespace
 {
 constexpr int BASE = 1;
 constexpr int SPEECH = 2;
+constexpr int ARMS = 4;
+const std::map<std::string, int> LEAF_RESOURCES = {
+  {"NavigateToPose", BASE}, {"Spin", BASE}, {"Speak", SPEECH}, {"Listen", SPEECH},
+  {"Gesture", ARMS}};
 
 int resources(const BT::TreeNode & node);
 
@@ -29,7 +34,7 @@ int children_resources(const BT::ControlNode & node)
     const auto needed = resources(*child);
     if (parallel && (exclusive & needed))
     {
-      throw BT::RuntimeError("Parallel branches share the base or speech resource at ",
+      throw BT::RuntimeError("Parallel branches share the base, speech or arms at ",
                              node.fullPath());
     }
     exclusive |= needed;
@@ -39,38 +44,47 @@ int children_resources(const BT::ControlNode & node)
 
 int resources(const BT::TreeNode & node)
 {
-  const auto & id = node.registrationName();
-  if (id == "Sequence" || id == "Parallel")
+  if (const auto * control = dynamic_cast<const BT::ControlNode *>(&node))
   {
-    return children_resources(dynamic_cast<const BT::ControlNode &>(node));
+    return children_resources(*control);
   }
-  if (id == "SubTree")
+  if (const auto * decorator = dynamic_cast<const BT::DecoratorNode *>(&node))
   {
-    return resources(*dynamic_cast<const BT::DecoratorNode &>(node).child());
+    return resources(*decorator->child());
   }
-  if (node.config().input_ports.count("action_name"))
+  const auto & ports = node.config().input_ports;
+  if (ports.count("action_name") || ports.count("service_name"))
   {
-    throw BT::RuntimeError("Task action endpoint is fixed: ", node.fullPath());
+    throw BT::RuntimeError("Block endpoints are fixed: ", node.fullPath());
   }
-  if (id == "NavigateToPlace") return BASE;
-  if (id == "Speak") return SPEECH;
-  if (id == "Wait") return 0;
-  throw BT::RuntimeError("Unsupported mission node: ", id);
+  const auto found = LEAF_RESOURCES.find(node.registrationName());
+  return found == LEAF_RESOURCES.end() ? 0 : found->second;
 }
 }  // namespace
 
-BT::Tree load_tree(const BT::BehaviorTreeFactory & factory, const std::filesystem::path & file,
-                   const std::string & tree_id, const std::string & run_id)
+Payload parse_payload(const std::string & json)
+{
+  const auto data = nlohmann::json::parse(json, nullptr, false);
+  if (!data.is_object() || !data.contains("run_id") || !data["run_id"].is_string() ||
+      data["run_id"].get<std::string>().empty())
+  {
+    throw BT::RuntimeError("payload needs a JSON object with run_id");
+  }
+  return {data["run_id"].get<std::string>(), data.value("request_id", "")};
+}
+
+BT::Tree load_tree(const BT::BehaviorTreeFactory & factory, const std::filesystem::path & palette,
+                   const std::filesystem::path & mission, const std::string & tree_id)
 {
   BT::XMLParser parser(factory);
-  parser.loadFromFile(file, false);
-  auto blackboard = BT::Blackboard::create();
-  blackboard->set("run_id", run_id);
+  parser.loadFromFile(palette, false);
+  parser.loadFromFile(mission, false);
   const auto ids = parser.registeredBehaviorTrees();
   if (std::find(ids.begin(), ids.end(), tree_id) == ids.end())
   {
-    throw BT::RuntimeError("No matching tree ID in ", file.string());
+    throw BT::RuntimeError("No tree ", tree_id, " in ", mission.string());
   }
+  auto blackboard = BT::Blackboard::create();
   auto tree = parser.instantiateTree(blackboard, tree_id);
   resources(*tree.rootNode());
   return tree;

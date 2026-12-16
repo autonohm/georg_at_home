@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root BTCPP_format="4" main_tree_to_execute="describe_scene">
+  <include path="../georg_nodes.xml"/>
+  <BehaviorTree ID="describe_scene">
+    <Sequence>
+      <DescribeScene text="{scene}"/>
+      <Speak text="{scene}"/>
+    </Sequence>
+  </BehaviorTree>
+</root>

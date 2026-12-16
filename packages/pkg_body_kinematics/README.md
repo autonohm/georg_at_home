@@ -11,7 +11,7 @@ Owner: Lenny Kossyk · Status: sim (fake motors of pkg_pib_model); robot needs a
 flowchart LR
     B[brain] -->|arm/check_reach, arm/move_to_pose| N(arm)
     T[/tf: target frame to root/] --> N
-    N -->|apply_joint_trajectory| M(fake motors / pib-backend)
+    N -->|safety/apply_joint_trajectory| G(pkg_safety gate) -->|apply_joint_trajectory| M(fake motors / pib-backend)
     M -->|joint_states| N
     U[/pib-3d URDF + config/pib_arms.srdf/] --> R(reachability_map) --> V[/arm/reach_map_right, _left/]
     T --> F(arm_footprint) -->|local_costmap/footprint, global_costmap/footprint| C(Nav2 costmaps)
@@ -77,7 +77,7 @@ classDiagram
 |---|---|---|---|
 | `arm/check_reach` | `georg_arm_msgs/CheckReach` | service | reachable? reason code, motor angles |
 | `arm/move_to_pose` | `georg_arm_msgs/MoveArm` | action | palm to a pose; unreachable = aborted with reason |
-| `apply_joint_trajectory` | `datatypes/ApplyJointTrajectory` | client | motor targets [rad] |
+| `safety/apply_joint_trajectory` | `datatypes/ApplyJointTrajectory` | client | motor targets [rad], through the pkg_safety gate |
 | `joint_states` | `sensor_msgs/JointState` | in | motor angles [centidegree] |
 | `arm/reach_map_<side>` | `visualization_msgs/MarkerArray` | out | reachable voxels in frame `root` (launch `reach_map`) |
 | `local_costmap/footprint`, `global_costmap/footprint` | `geometry_msgs/Polygon` | out | base + arms (`arm_footprint`, launch `footprint:=true`) |

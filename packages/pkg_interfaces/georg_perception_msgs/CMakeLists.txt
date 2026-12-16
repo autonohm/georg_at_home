@@ -8,6 +8,7 @@ find_package(vision_msgs REQUIRED)
 rosidl_generate_interfaces(${PROJECT_NAME}
   "srv/Detect.srv"
   "srv/ListObjects.srv"
+  "srv/DescribeScene.srv"
   "action/LocateObject.action"
   DEPENDENCIES vision_msgs
 )

@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from task_manager.tasks import timeout_watcher as tw
+from task_manager import ros_calls as tw
 
 
 class FakeFuture:
@@ -80,8 +80,8 @@ class FakeClient:
 
 
 class Response:
-    def __init__(self, result):
-        self.result = result
+    def __init__(self, result, status=4):  # 4 = GoalStatus.STATUS_SUCCEEDED
+        self.result, self.status = result, status
 
 
 @pytest.fixture(autouse=True)
@@ -116,6 +116,12 @@ def test_cancel_goal_returns_true_with_confirmation():
 def test_wait_for_action_result_returns_result():
     client = FakeClient([FakeHandle(result=Response("done"))])
     assert asyncio.run(tw.wait_for_action_result(client, "goal", timeout=1.0)) == "done"
+
+
+def test_wait_for_action_result_is_none_when_the_server_cancelled_the_goal():
+    # pkg_safety cancels Nav2 goals while locked; the empty result must not count
+    client = FakeClient([FakeHandle(result=Response("empty", status=5))])
+    assert asyncio.run(tw.wait_for_action_result(client, "goal", timeout=1.0)) is None
 
 
 def test_wait_for_action_result_abort_cancels_without_confirmation():

@@ -62,7 +62,7 @@ def generate_launch_description() -> LaunchDescription:
             **screen,
             package="edu_robot_control",
             executable="remote_control",
-            parameters=[str(config / "edu_robot_control.yaml")],
+            parameters=[str(config / "edu_robot_controller.yaml")],
             remappings=[("cmd_vel", "cmd_vel/teleop_raw")],
         ),
         Node(

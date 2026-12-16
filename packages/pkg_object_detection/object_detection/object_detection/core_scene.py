@@ -3,6 +3,7 @@
 - stabilize: median count per label over several frames (removes flicker)
 - describe: two sentences, what is seen and where
 - count_phrase: "an apple", "two people"
+- recent: the frames of the last few seconds
 """
 
 import statistics
@@ -87,9 +88,7 @@ def plural(label: str, count: int) -> str:
     if " of " in label:
         head, tail = label.split(" of ", 1)
         return f"{plural(head, count)} of {tail}"
-    if label.endswith(("s", "x", "ch", "sh")):
-        return label + "es"
-    return label + "s"
+    return label + ("es" if label.endswith(("s", "x", "ch", "sh")) else "s")
 
 
 def count_phrase(label: str, count: int) -> str:
@@ -130,6 +129,20 @@ def stabilize(frames: list[Any], min_score: float) -> tuple[dict[str, list[Any]]
         if dets:
             result[label] = dets
     return result, (last.frame_width or DEFAULT_FRAME_WIDTH)
+
+
+def recent(stamped: list[tuple[float, Any]], now_s: float, window_s: float) -> list[Any]:
+    """Keeps the frames received within the last window_s.
+
+    Args:
+        stamped: (receive time [s], frame) pairs, oldest first.
+        now_s: Current time on the same clock [s].
+        window_s: Length of the window [s].
+
+    Returns:
+        The frames, oldest first.
+    """
+    return [frame for stamp_s, frame in stamped if now_s - stamp_s <= window_s]
 
 
 def describe(stable: dict[str, list[Any]], frame_width: int, max_position_labels: int) -> list[str]:

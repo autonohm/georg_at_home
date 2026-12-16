@@ -17,22 +17,22 @@ WORKDIR /ws
 ARG BT_CPP_VERSION=4.11.0-1noble.20261109.015207
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ros-jazzy-behaviortree-cpp="${BT_CPP_VERSION}" \
-    ros-jazzy-generate-parameter-library ros-jazzy-ament-cmake-gtest && \
+    ros-jazzy-generate-parameter-library ros-jazzy-ament-cmake-gtest ros-jazzy-nav2-msgs && \
     rm -rf /var/lib/apt/lists/*
 RUN apt-get update && apt-get install -y --no-install-recommends libboost-dev && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=interfaces /opt/mission_interfaces /opt/mission_interfaces
 COPY --from=interfaces /ws/bt_ros2/behaviortree_ros2 /ws/behaviortree_ros2
-# The pinned action wrapper's accepted-goal callback must return void.
+# Fix goal acceptance and cancellation in the pinned action wrapper.
 COPY action_callbacks.patch /tmp/action_callbacks.patch
 RUN patch -d /ws/behaviortree_ros2 -p1 < /tmp/action_callbacks.patch
-RUN test -s /opt/mission_interfaces/include/georg_task_manager_msgs/georg_task_manager_msgs/action/run_task.hpp
+RUN test -s /opt/mission_interfaces/include/georg_task_manager_msgs/georg_task_manager_msgs/srv/get_place_pose.hpp
 RUN source /opt/ros/jazzy/setup.bash && source /opt/mission_interfaces/local_setup.bash && \
     CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --base-paths /ws/behaviortree_ros2 \
       --install-base /opt/bt_ros2
 COPY mission_runner /ws/mission_runner
-RUN source /opt/ros/jazzy/setup.bash && source /opt/mission_interfaces/local_setup.bash && \
-    source /opt/bt_ros2/local_setup.bash && \
+RUN source /opt/ros/jazzy/setup.bash && source /ws/install/setup.bash && \
+    source /opt/mission_interfaces/local_setup.bash && source /opt/bt_ros2/local_setup.bash && \
     CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --base-paths /ws/mission_runner \
       --install-base /opt/mission_runner
 RUN sed -i '/source "\/ws\/install/a source "/opt/mission_interfaces/local_setup.bash"\nsource "/opt/bt_ros2/local_setup.bash"\nsource "/opt/mission_runner/local_setup.bash"' /ros_entrypoint.sh

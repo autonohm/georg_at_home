@@ -1,14 +1,19 @@
 # pkg_safety
 
-L4 safety: every motion of the brain is confirmed here before it starts, and every decision is logged.
+Motion gate: base and arms move only while the operator holds enable; refusals are reported.
 
-Owner: Lenny Kossyk · Status: sim (auto approval), robot refuses every motion until an operator confirmation exists
+Owner: Lenny Kossyk · Status: sim (auto approval), robot: enable device still open
 
 ## Flow
 
 ```mermaid
 flowchart LR
-    B[brain: task manager] -->|safety/confirm_motion| N(motion_gate)
+    E[/safety/operator_enable/] --> N(motion_gate)
+    V[/cmd_vel/nav/] --> N
+    A[arm clients] -->|safety/apply_joint_trajectory| N
+    N -->|allowed| J[pib-backend /apply_joint_trajectory]
+    N --> L[/safety/velocity_lock/] --> T[twist_mux]
+    N -->|cancel on refusal| G[Nav2 navigate_to_pose, spin]
     N --> D[/safety/motion_decisions/]
 ```
 
@@ -18,14 +23,22 @@ flowchart LR
 ```mermaid
 classDiagram
   class Decision {
-    approved : bool
+    allowed : bool
     reason : str
   }
   class MotionGate {
-    allowed_frames : tuple
     auto_approve
+    base_refused : bool
+    cancel_clients
     decisions
-    on_confirm_motion(request: ConfirmMotion.Request, response: ConfirmMotion.Response) ConfirmMotion.Response
+    enable_timeout_s
+    last_enable_s : NoneType, float | None
+    lock
+    motors
+    on_apply_joint_trajectory(request: ApplyJointTrajectory.Request, response: ApplyJointTrajectory.Response) ApplyJointTrajectory.Response
+    on_lock_timer() None
+    on_nav_command(msg: Twist) None
+    on_operator_enable(msg: Bool) None
   }
 ```
 <!-- diagram:end -->
@@ -34,15 +47,19 @@ classDiagram
 
 | Name | Type | Direction | Content |
 |---|---|---|---|
-| `safety/confirm_motion` | `georg_safety_msgs/ConfirmMotion` | service | requester, description, goal pose → approved, reason |
-| `safety/motion_decisions` | `georg_safety_msgs/MotionDecision` | out | every decision with time stamp |
+| `safety/operator_enable` | `std_msgs/Bool` | in | true while the operator holds enable |
+| `cmd_vel/nav` | `geometry_msgs/Twist` | in | Nav2 wants to move while locked → cancel its goals |
+| `safety/apply_joint_trajectory` | `datatypes/ApplyJointTrajectory` | service | forwarded to `/apply_joint_trajectory` only if allowed |
+| `safety/velocity_lock` | `std_msgs/Bool` | out | twist_mux lock (priority 50), true = base locked |
+| `safety/motion_decisions` | `georg_safety_msgs/MotionDecision` | out | every refusal with requester and reason |
 
 ## Parameters
 
 | Name | Type | Default | Meaning |
 |---|---|---|---|
-| `auto_approve` | bool | false | approve every valid request; `true` only in profile `sim` (`GEORG_SIM_MODE`) |
-| `allowed_frames` | list | `["map"]` | frames a goal pose may use |
+| `auto_approve` | bool | false | allow every motion; `true` only in profile `sim` (`GEORG_SIM_MODE`) |
+| `enable_timeout_s` | float | 0.5 | enable counts this long after its last true [s] |
+| `nav2_actions` | list | `["navigate_to_pose", "spin"]` | Nav2 actions cancelled on a refusal |
 
 ## Run
 

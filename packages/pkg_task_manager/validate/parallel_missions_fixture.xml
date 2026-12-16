@@ -2,14 +2,14 @@
   <BehaviorTree ID="live_parallel_proof">
     <Sequence>
       <Parallel success_count="-1" failure_count="1">
-        <NavigateToPlace place="Eingang"/>
+        <NavigateToPose name="Eingang" goal="1.6;0.65;0"/>
         <Sequence>
           <Speak text="I am going to the entrance."/>
           <Wait name="Pause" seconds="3.0"/>
         </Sequence>
       </Parallel>
       <Parallel success_count="-1" failure_count="1">
-        <NavigateToPlace place="Esstisch"/>
+        <NavigateToPose name="Esstisch" goal="0.55;2.65;90"/>
         <Sequence>
           <Speak text="I am heading to the dining table."/>
           <Wait name="Pause" seconds="3.0"/>

@@ -1,5 +1,6 @@
-"""Tests for the agent core with a scripted fake LLM (no ROS, no Ollama)."""
+"""Tests for the agent with a scripted fake LLM and a fake Georg (no ROS, no Ollama)."""
 
+import asyncio
 from types import SimpleNamespace
 
 import pytest
@@ -8,19 +9,12 @@ from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from rai.agents.langchain.core import create_react_runnable
 
-from task_manager.agent_places import (
-    Known,
-    furniture_centres,
-    landmarks,
-    nearest_place,
-    places_from_world,
-)
 from task_manager.agent_prompt import whoami
 from task_manager.agent_run import AgentRunner, outcome_of
 from task_manager.agent_tools import TOOL_INTERFACES, AgentTools, check_interfaces
 from task_manager.core import Outcome
-from task_manager.tasks.base import BaseTask
-from task_manager.tasks.perception import SeenObject
+from task_manager.core_places import Known
+from task_manager.georg_perception import SeenObject
 
 PLACES = {"Eingang": (1.6, 0.65), "Esstisch": (0.55, 2.65)}
 KNOWN = Known(PLACES, ("bottle", "mug"), {})
@@ -43,39 +37,56 @@ class FakeLLM(BaseChatModel):
         return "fake"
 
 
+class FakeGeorg:
+    """Records the calls; drive fails with a safety refusal if refuse is set."""
+
+    def __init__(self, refuse: str = "", clock_s: float = 0.0):
+        self.state = SimpleNamespace(abort_requested=False, map_pose=None)
+        self.calls = []
+        self.refuse = refuse
+        self.clock_s = clock_s
+
+    async def drive(self, pose):
+        self.calls.append(("drive", pose))
+        return not self.refuse
+
+    async def spin(self, angle_rad):
+        self.calls.append(("spin", angle_rad))
+        return True
+
+    async def speak(self, text, _language=""):
+        self.calls.append(("speak", text))
+        return True
+
+    def refusal_since(self, _start_s):
+        return self.refuse
+
+    def now_s(self):
+        return self.clock_s
+
+
+class FakePerception:
+    """Returns the remembered objects."""
+
+    def __init__(self, remembered=()):
+        self.remembered = list(remembered)
+
+    async def list_objects(self, class_ids=()):
+        return [obj for obj in self.remembered if not class_ids or obj.class_id in class_ids]
+
+
 def _call(name: str, **args) -> AIMessage:
     return AIMessage("", tool_calls=[{"name": name, "args": args, "id": name}])
 
 
-def _agent(replies, abort_on=None):
-    """Runner, tasks run so far and the runnable; abort_on aborts when that task runs."""
-    state = SimpleNamespace(abort_requested=False, refusal="", detections=[], located=None)
+def _agent(replies, robot=None):
+    """Runner, Georg, the reports and the runnable."""
+    robot = robot or FakeGeorg()
     reports = []
-    runner = AgentRunner(None, state, reports.append, lambda _line: None)
-    ran = []
-
-    def run_task(task):
-        ran.append(task.name)
-        state.abort_requested = task.name == abort_on
-        return not state.abort_requested
-
-    tools = AgentTools(run_task, state, KNOWN, runner.finish).tools()
-    return runner, ran, reports, create_react_runnable(FakeLLM(replies=replies), tools, "test")
-
-
-def test_places_from_world_keeps_only_places():
-    world = {"objects": {"Sofa": {"type": "place", "position": [1, 2]}, "S": {"type": "sim_start"}}}
-    assert places_from_world(world) == {"Sofa": (1.0, 2.0)}
-    world["polygons"] = [{"name": "Sofa", "points": [[0, 0], [2, 0], [2, 1], [0, 1]]}]
-    assert furniture_centres(world, {"Sofa": (1.0, 2.0)}) == {"Sofa": (1.0, 0.5)}
-
-
-def test_objects_are_named_by_the_furniture_they_lie_on():
-    places = {"Esstisch": (0.55, 2.65), "Person_Kueche": (2.85, 2.1)}
-    table = {"Esstisch": (1.7, 2.65)}
-    assert nearest_place(places, 2.04, 2.45) == "Person_Kueche"
-    assert nearest_place(landmarks(places, table), 2.04, 2.45) == "Esstisch"
-    assert nearest_place(PLACES, 0.5, 2.5) == "Esstisch"
+    runner = AgentRunner(robot.state, reports.append, lambda _line: None)
+    tools = AgentTools(runner.run_step, robot, FakePerception(), KNOWN, runner.finish).tools()
+    agent = create_react_runnable(FakeLLM(replies=replies), tools, "test")
+    return runner, robot, reports, agent
 
 
 def test_whoami_names_places_and_tables():
@@ -94,7 +105,7 @@ def test_check_interfaces_refuses_forbidden_and_unlisted():
 
 
 def test_run_drives_speaks_and_succeeds():
-    runner, ran, reports, agent = _agent(
+    runner, robot, reports, agent = _agent(
         [
             _call("navigate_to_place", place="Esstisch"),
             _call("speak", text="Hallo"),
@@ -103,39 +114,40 @@ def test_run_drives_speaks_and_succeeds():
         ]
     )
     assert runner.run(agent, "Fahr zum Tisch", 20) == Outcome.SUCCEEDED
-    assert ran == ["NavigatePlace(Esstisch)", "Speak"]
+    assert robot.calls == [("drive", (0.55, 2.65, 0.0)), ("speak", "Hallo")]
+    assert [r.task for r in reports[:2]] == ["DriveTo(Esstisch)", "Speak"]
     assert (reports[-1].outcome, reports[-1].message) == (Outcome.SUCCEEDED, "done")
 
 
 def test_unknown_place_moves_nothing_and_fails_without_finish():
-    runner, ran, reports, agent = _agent(
+    runner, robot, reports, agent = _agent(
         [_call("navigate_to_place", place="Bad"), AIMessage("Bad kenne ich nicht.")]
     )
     assert runner.run(agent, "Fahr ins Bad", 20) == Outcome.FAILED
-    assert not ran
+    assert not robot.calls
     assert reports[-1].message == "Bad kenne ich nicht."
 
 
-def test_abort_during_a_tool_stops_the_run():
-    replies = [_call("navigate_to_place", place="Eingang"), _call("speak", text="x")]
-    runner, ran, reports, agent = _agent(replies, abort_on="NavigatePlace(Eingang)")
-    assert runner.run(agent, "Geh zur Tür", 20) == Outcome.ABORTED
-    assert ran == ["NavigatePlace(Eingang)"]
-    assert reports[-1].outcome == Outcome.ABORTED
+def test_a_safety_refusal_is_the_reason_the_drive_failed():
+    robot = FakeGeorg(refuse="operator does not hold enable")
+    answer = AgentTools(lambda _n, step: _run(step), robot, None, KNOWN, None).navigate_to_place(
+        "Eingang"
+    )
+    assert answer == "Could not reach Eingang: operator does not hold enable. Stopped."
 
 
-def test_run_task_reports_each_step_and_refuses_after_abort():
-    class Ok(BaseTask):
-        async def run(self, robot, state):
-            return True
-
+def test_run_step_reports_each_step_and_refuses_after_abort():
     state = SimpleNamespace(abort_requested=False)
     reports = []
-    runner = AgentRunner(None, state, reports.append, lambda _line: None)
-    assert runner.run_task(Ok("Ok"))
+    runner = AgentRunner(state, reports.append, lambda _line: None)
+
+    async def ok():
+        return True
+
+    assert runner.run_step("Ok", ok)
     assert (reports[0].task, reports[0].step) == ("Ok", 1)
     state.abort_requested = True
-    assert not runner.run_task(Ok("Ok"))
+    assert runner.run_step("Ok", ok) is None
 
 
 def test_outcome_needs_finish_success():
@@ -144,27 +156,23 @@ def test_outcome_needs_finish_success():
     assert outcome_of(True, True) == Outcome.ABORTED
 
 
-def _tools_with(remembered, turn_started_s=0.0):
-    state = SimpleNamespace(abort_requested=False, refusal="", remembered=[], turn_started_s=0.0)
-
-    def run_task(task):
-        if task.name == "LookAround":
-            state.turn_started_s = turn_started_s
-        if task.name == "ListObjects":
-            state.remembered = list(remembered)
-        return True
-
-    return AgentTools(run_task, state, KNOWN, None)
-
-
 def test_find_object_names_the_place_or_says_how_to_search():
     bottle = SeenObject("bottle", 0.6, 2.6, 5.0)
-    assert "bottle near Esstisch (0.6, 2.6)" in _tools_with([bottle]).find_object("bottle")
-    assert "look_around" in _tools_with([]).find_object("bottle")
-    assert "English names: bottle, mug" in _tools_with([bottle]).find_object("Flasche")
+    assert "bottle near Esstisch (0.6, 2.6)" in _seeing([bottle]).find_object("bottle")
+    assert "look_around" in _seeing([]).find_object("bottle")
+    assert "English names: bottle, mug" in _seeing([bottle]).find_object("Flasche")
 
 
 def test_look_around_reports_only_what_was_seen_during_the_turn():
     old, new = SeenObject("mug", 1.6, 0.7, 5.0), SeenObject("bottle", 0.6, 2.6, 12.0)
-    answer = _tools_with([new, old], turn_started_s=10.0).look_around()
+    answer = _seeing([new, old], clock_s=10.0).look_around()
     assert answer == "Turned around. Seen: bottle near Esstisch (0.6, 2.6)."
+
+
+def _seeing(remembered, clock_s=0.0):
+    robot = FakeGeorg(clock_s=clock_s)
+    return AgentTools(lambda _n, step: _run(step), robot, FakePerception(remembered), KNOWN, None)
+
+
+def _run(step):
+    return asyncio.run(step())

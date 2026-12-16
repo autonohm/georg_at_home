@@ -13,7 +13,7 @@ flowchart LR
     P[/pib/pose robot only/] --> N
     N --> A[/pib-backend /play_audio_from_speech/]
     N --> R[/pib-backend /record_audio/]
-    N --> J[/pib-backend /apply_joint_trajectory/]
+    N -->|safety/apply_joint_trajectory| G(pkg_safety gate) --> J[/pib-backend /apply_joint_trajectory/]
 ```
 
 ## Classes
@@ -75,7 +75,7 @@ classDiagram
 |---|---|---|---|
 | `speech/speak` | `georg_speech_msgs/Speak` | action | text → `/play_audio_from_speech` (voice `M1`, `de`) |
 | `audio/listen` | `georg_speech_msgs/Listen` | action | SPEECH: `/record_audio` → transcript; DOORBELL: `doorbell_topic` |
-| `pib/pose` | `georg_gesture_msgs/PibPose` | action | robot only (same domain): pose → `/apply_joint_trajectory`, limits checked, dry run by default |
+| `pib/pose` | `georg_gesture_msgs/PibPose` | action | robot only (same domain): pose → `safety/apply_joint_trajectory` (gate) → `/apply_joint_trajectory`, limits checked, dry run by default |
 
 One process, two ROS domains (stack `ROS_DOMAIN_ID`, pib-backend `backend_domain_id`). No drive commands, no sensor data cross.
 

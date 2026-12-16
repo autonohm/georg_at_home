@@ -16,6 +16,7 @@ flowchart LR
     U -->|cmd_vel/teleop, priority 100| M(twist_mux)
     N[/cmd_vel/nav/] -->|priority 10| M
     L[/vel_locks/task_manager/] -->|lock, priority 50| M
+    S[/safety/velocity_lock/] -->|lock, priority 50| M
     M -->|cmd_vel/limiter| T(twist_limiter)
     T --> C[/cmd_vel/]
     C --> D(edu_robot)
@@ -52,6 +53,7 @@ classDiagram
 |---|---|---|---|
 | `cmd_vel/nav` | `geometry_msgs/Twist` | in | Nav2, priority 10 |
 | `vel_locks/task_manager` | `std_msgs/Bool` | in | heartbeat of the task manager; silent 0.5 s → Nav2 blocked |
+| `safety/velocity_lock` | `std_msgs/Bool` | in | pkg_safety; locked or silent 0.5 s → Nav2 blocked |
 | `cmd_vel/teleop_raw` | `geometry_msgs/Twist` | in | joystick via `remote_control` |
 | `/cmd_vel` | `geometry_msgs/Twist` | out | limited velocity, 20 Hz; zeros for `hold_zeros_s` after the last motion, then silent |
 | `odom/wheel` | `nav_msgs/Odometry` | out | wheel odometry (robot only) |
@@ -69,7 +71,7 @@ classDiagram
 | `hold_zeros_s` | float | 10.0 | zeros after the last motion, then silent [s] |
 | `input_timeout_s` | float | 0.3 | no input this long → brake to zero [s] |
 | `topics`, `locks` | – | `twist_mux` in `params.yaml` | sources and locks with priority and timeout |
-| `joy_mapping` | – | `config/edu_robot_control.yaml` | buttons and axes of the Logitech controller |
+| `joy_mapping` | – | `config/edu_robot_controller.yaml` | buttons and axes of the Logitech controller |
 
 ## Run
 

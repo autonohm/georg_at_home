@@ -5,7 +5,7 @@
 areas:
   Fahren und Karte: [pkg_drive, pkg_slam, pkg_nav2, pkg_explore, pkg_safety]
   Wahrnehmung: [pkg_object_detection, pkg_object_memory]
-  Gehirn: [pkg_task_manager]
+  Gehirn: [pkg_task_manager, pkg_mission_runner]
   Arm und Körper: [pkg_body_kinematics, pkg_pib_model, pkg_gestures, pkg_pib_bridge, pkg_face_ui]
   Sim und Auswertung: [pkg_sim, pkg_replay, pkg_eval]
   Werkzeuge: [pkg_viz, pkg_examples, pkg_interfaces, docker_base_image]
@@ -19,7 +19,11 @@ outside:
 # Interfaces of packages whose README has no Interfaces table yet (REVIEW N1) and of the
 # outside systems: [name, direction] with the directions of the README tables.
 interfaces:
-  pkg_drive: [[cmd_vel/nav, in], [vel_locks/task_manager, in], [cmd_vel, out]]
+  pkg_drive:
+    - [cmd_vel/nav, in]
+    - [vel_locks/task_manager, in]
+    - [safety/velocity_lock, in]
+    - [cmd_vel, out]
   pkg_slam: [[merged_scan, in], [map, out], [odom/lidar, out]]
   pkg_nav2:
     - [map, in]
@@ -31,6 +35,7 @@ interfaces:
     - [cmd_vel/nav, out]
     - [global_costmap/costmap, out]
     - [navigate_to_pose, action]
+    - [spin, action]
   pkg_face_ui: [[face/emotion, in]]
   pib_backend:
     - [start_model, service]

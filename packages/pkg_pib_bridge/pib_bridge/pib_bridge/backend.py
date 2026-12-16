@@ -50,8 +50,9 @@ class Backend(Node):
             PlayAudioFromSpeech, "/play_audio_from_speech", callback_group=group
         )
         self.record = ActionClient(self, RecordAudio, "/record_audio", callback_group=group)
+        # through pkg_safety's joint gate: moves only while the operator holds enable
         self.joints = self.create_client(
-            ApplyJointTrajectory, "/apply_joint_trajectory", callback_group=group
+            ApplyJointTrajectory, "safety/apply_joint_trajectory", callback_group=group
         )
         self._lock = threading.Lock()
         self._doorbell_waiters: list[Future] = []

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root BTCPP_format="4" main_tree_to_execute="party_reception">
+  <include path="../georg_nodes.xml"/>
+  <BehaviorTree ID="party_reception">
+    <Sequence>
+      <Speak text="STARTING MISSION PartyReception driving to start position"/>
+      <SubTree ID="ArmsReady"/>
+      <SubTree ID="DriveToPose" pose="0;0;0"/>
+      <Wait seconds="5.0"/>
+      <Speak text="Guest should be arriving right about now I m gonna take a look if they are already at the entrance."/>
+      <SubTree ID="DriveToPose" pose="2.9;1.35;-90"/>
+      <SubTree ID="IntroduceAndAsk" name="{name}" drink="{drink}"/>
+      <SubTree ID="TakeItem" item="welcoming gift"/>
+      <Script code="line := name .. ', please follow me to the living room.'"/>
+      <Speak text="{line}"/>
+      <SubTree ID="DriveToPose" pose="0.77;-0.24;-30"/>
+      <Wait seconds="3.0"/>
+      <Script code="line := 'May I introduce ' .. name .. ', his favorite drink is ' .. drink .. ' also he got a welcoming gift for you'"/>
+      <Speak text="{line}"/>
+      <Script code="line := name .. ', I have a free seat for you'"/>
+      <Speak text="{line}"/>
+      <ForceSuccess><Gesture gesture="look_at" target_mm="1000;-800;-200"/></ForceSuccess>
+      <ForceSuccess><Gesture gesture="point_to" side="right" mode="bent_arm" hand="open_hand" target_mm="1000;-500;-200"/></ForceSuccess>
+      <Speak text="Please take the seat to my right"/>
+      <Wait seconds="2.0"/>
+      <SubTree ID="ArmsReady"/>
+      <Speak text="I am going to bring your welcoming gift to the host now"/>
+      <SubTree ID="DriveToPose" pose="1.16;0.44;-30"/>
+      <Speak text="Here is your welcoming gift, please take it"/>
+      <ForceSuccess><Gesture gesture="offer_hand" side="left" mode="horizontal_hand"/></ForceSuccess>
+      <ForceSuccess><Gesture gesture="open_hand" side="left"/></ForceSuccess>
+      <Wait seconds="3.0"/>
+      <ForceSuccess><Gesture gesture="go_rest" mode="arms_down"/></ForceSuccess>
+      <Speak text="I am going to drive back to wait for the next guest now, please enjoy your time together"/>
+      <SubTree ID="DriveToPose" pose="0;0;0"/>
+    </Sequence>
+  </BehaviorTree>
+</root>

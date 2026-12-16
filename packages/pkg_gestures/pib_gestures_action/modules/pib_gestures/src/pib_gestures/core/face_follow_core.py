@@ -31,11 +31,10 @@ import threading
 import time
 
 import rclpy
-from rclpy.node import Node
-from rclpy.signals import SignalHandlerOptions
-
 from datatypes.msg import DetectionArray
 from datatypes.srv import ApplyJointTrajectory, StartModel, StopModel
+from rclpy.node import Node
+from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float32MultiArray
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
@@ -79,16 +78,12 @@ class FaceFollower(Node):
         self._yunet_last_msg = 0.0
         self._yunet_requested = False
 
-        self._client = self.create_client(
-            ApplyJointTrajectory, "apply_joint_trajectory"
-        )
+        self._client = self.create_client(ApplyJointTrajectory, "safety/apply_joint_trajectory")
         self._start_model = self.create_client(StartModel, "start_model")
         self._stop_model = self.create_client(StopModel, "stop_model")
         if not args.no_yunet:
             self._request_yunet()
-        self.create_subscription(
-            Float32MultiArray, "face_center", self._on_face_center, 10
-        )
+        self.create_subscription(Float32MultiArray, "face_center", self._on_face_center, 10)
         self.create_subscription(DetectionArray, YUNET_TOPIC, self._on_yunet, 10)
         self.create_subscription(JointState, "joint_states", self._on_joints, 10)
         self.create_timer(1.0 / args.rate, self._step)
@@ -108,9 +103,7 @@ class FaceFollower(Node):
         request.shaves = 0  # the model's compiled default
         request.owner = MODEL_OWNER
         self._yunet_requested = True
-        self.get_logger().info(
-            "starting YuNet on the camera (pipeline rebuild, a few seconds)..."
-        )
+        self.get_logger().info("starting YuNet on the camera (pipeline rebuild, a few seconds)...")
         # Async: the camera answers only after the rebuild; Haar covers meanwhile.
         self._start_model.call_async(request).add_done_callback(self._on_yunet_started)
 
@@ -159,9 +152,7 @@ class FaceFollower(Node):
         faces = list(msg.detections)
         if not faces:
             return
-        best = max(
-            faces, key=lambda d: (d.x_max - d.x_min) * (d.y_max - d.y_min)
-        )
+        best = max(faces, key=lambda d: (d.x_max - d.x_min) * (d.y_max - d.y_min))
         cx = (best.x_min + best.x_max) / 2.0 - width / 2.0
         cy = height / 2.0 - (best.y_min + best.y_max) / 2.0  # up is positive
         self._note_face(offset_to_deg(cx, width), offset_to_deg(cy, width), "yunet")
@@ -228,9 +219,7 @@ class FaceFollower(Node):
 
     def _send(self, goals: dict[str, float]) -> None:
         if not self._client.service_is_ready():
-            self.get_logger().warning(
-                "apply_joint_trajectory not ready", throttle_duration_sec=5.0
-            )
+            self.get_logger().warning("apply_joint_trajectory not ready", throttle_duration_sec=5.0)
             return
         # One request per motor, exactly like the voice assistant does.
         for motor, deg in goals.items():
@@ -244,38 +233,62 @@ class FaceFollower(Node):
             self._client.call_async(request)
             self._target[motor] = deg
         self._last_command = time.monotonic()
-        self.get_logger().info(
-            "  ".join(f"{m}={d:+.1f}deg" for m, d in goals.items())
-        )
+        self.get_logger().info("  ".join(f"{m}={d:+.1f}deg" for m, d in goals.items()))
 
 
 def parse_args(argv=None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--gain", type=float, default=0.6,
-                   help="fraction of the offset corrected per update (0..1)")
-    p.add_argument("--deadband", type=float, default=3.0,
-                   help="ignore offsets smaller than this many degrees")
+    p.add_argument(
+        "--gain", type=float, default=0.6, help="fraction of the offset corrected per update (0..1)"
+    )
+    p.add_argument(
+        "--deadband", type=float, default=3.0, help="ignore offsets smaller than this many degrees"
+    )
     p.add_argument("--rate", type=float, default=10.0, help="control loop Hz")
-    p.add_argument("--max-age", type=float, default=0.6,
-                   help="ignore face observations older than this (s)")
-    p.add_argument("--settle", type=float, default=0.4,
-                   help="trust last command over joint_states for this long (s)")
-    p.add_argument("--min-interval", type=float, default=0.3,
-                   help="minimum time between head commands (s)")
+    p.add_argument(
+        "--max-age", type=float, default=0.6, help="ignore face observations older than this (s)"
+    )
+    p.add_argument(
+        "--settle",
+        type=float,
+        default=0.4,
+        help="trust last command over joint_states for this long (s)",
+    )
+    p.add_argument(
+        "--min-interval", type=float, default=0.3, help="minimum time between head commands (s)"
+    )
     p.add_argument("--no-tilt", action="store_true", help="pan only")
-    p.add_argument("--no-yunet", action="store_true",
-                   help="don't start YuNet on the camera; use Haar face_center only")
+    p.add_argument(
+        "--no-yunet",
+        action="store_true",
+        help="don't start YuNet on the camera; use Haar face_center only",
+    )
     # Verified on the robot: face right of centre -> negative turn_head_motor,
     # face above centre -> positive tilt_forward_motor.
-    p.add_argument("--pan-sign", type=float, default=-1.0, choices=[1.0, -1.0],
-                   help="flip if the head turns away from your face")
-    p.add_argument("--tilt-sign", type=float, default=1.0, choices=[1.0, -1.0],
-                   help="flip if the head nods away from your face")
+    p.add_argument(
+        "--pan-sign",
+        type=float,
+        default=-1.0,
+        choices=[1.0, -1.0],
+        help="flip if the head turns away from your face",
+    )
+    p.add_argument(
+        "--tilt-sign",
+        type=float,
+        default=1.0,
+        choices=[1.0, -1.0],
+        help="flip if the head nods away from your face",
+    )
     p.add_argument("--pan-limit", type=float, default=80.0, help="+/- degrees")
     p.add_argument("--tilt-min", type=float, default=-20.0)
     p.add_argument("--tilt-max", type=float, default=30.0)
-    p.add_argument("--return-home", type=float, default=None, metavar="SECONDS",
-                   help="re-centre the head after no face for this long")
+    p.add_argument(
+        "--return-home",
+        type=float,
+        default=None,
+        metavar="SECONDS",
+        help="re-centre the head after no face for this long",
+    )
     p.add_argument("-v", "--verbose", action="store_true")
     return p.parse_args(argv if argv is not None else [])
 

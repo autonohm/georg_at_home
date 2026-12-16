@@ -4,21 +4,17 @@
 """
 
 import re
-from collections.abc import Collection
 from pathlib import Path
 from xml.etree import ElementTree
 
 MISSION_ID = re.compile(r"[a-z][a-z0-9_]*")
 
 
-def xml_missions(
-    directory: Path, reserved: Collection[str]
-) -> tuple[dict[str, Path], dict[str, str]]:
+def xml_missions(directory: Path) -> tuple[dict[str, Path], dict[str, str]]:
     """Read fresh mission metadata from the configured directory.
 
     Args:
         directory: Directory containing one XML file per mission.
-        reserved: Mission IDs provided by the Python catalog.
 
     Returns:
         Valid IDs mapped to files and rejected IDs mapped to error descriptions.
@@ -26,7 +22,7 @@ def xml_missions(
     missions, errors = {}, {}
     for file in sorted(directory.glob("*.xml")):
         try:
-            _read_main_tree(file, reserved)
+            _read_main_tree(file)
         except (ElementTree.ParseError, OSError, ValueError) as error:
             errors[file.stem] = f"{file.name}: {error}"
         else:
@@ -34,10 +30,10 @@ def xml_missions(
     return missions, errors
 
 
-def _read_main_tree(file: Path, reserved: Collection[str]) -> None:
+def _read_main_tree(file: Path) -> None:
     mission_id = file.stem
-    if not MISSION_ID.fullmatch(mission_id) or mission_id in reserved:
-        raise ValueError("invalid or duplicate mission ID")
+    if not MISSION_ID.fullmatch(mission_id):
+        raise ValueError("invalid mission ID")
     root = ElementTree.parse(file).getroot()
     if root.tag != "root" or root.get("BTCPP_format") != "4":
         raise ValueError("expected BehaviorTree.CPP XML format 4")

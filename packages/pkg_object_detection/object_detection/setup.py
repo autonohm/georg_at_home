@@ -24,6 +24,7 @@ setup(
     entry_points={
         "console_scripts": [
             f"object_detection_node = {PACKAGE}.object_detection_node:main",
+            f"scene_description_node = {PACKAGE}.scene_description_node:main",
         ]
     },
 )

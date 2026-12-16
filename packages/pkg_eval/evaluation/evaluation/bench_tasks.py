@@ -1,12 +1,12 @@
 """rai_bench tasks for Georg: the real whoami and tools, tasks answered by a fake world.
 
-- FakeTasks: runs the agent's tasks against a FakeWorld instead of ROS
+- FakeGeorg, FakePerception: answer the agent's calls from a FakeWorld instead of ROS
 - ParsedArgsSubTask: checks a call after the tool's own argument parsing
 - GeorgTask: one bench case as a rai_bench Task
 - make_tasks: all bench cases as tasks, each with its own fresh world
 """
 
-from types import SimpleNamespace
+import asyncio
 from typing import Any
 
 from langchain_core.tools import BaseTool
@@ -15,60 +15,16 @@ from rai_bench.tool_calling_agent.interfaces import SubTaskValidationError, Task
 from rai_bench.tool_calling_agent.subtasks import CheckArgsToolCallSubTask
 from rai_bench.tool_calling_agent.validators import OrderedCallsValidator
 
-from task_manager.agent_places import Known
 from task_manager.agent_prompt import whoami
 from task_manager.agent_run import Finish
 from task_manager.agent_tools import GESTURES, AgentTools
-from task_manager.tasks.listen import Listen
-from task_manager.tasks.look_around import LookAround
-from task_manager.tasks.navigate_place import NavigatePlace
-from task_manager.tasks.perception import Detect, ListObjects, Locate, SeenObject
+from task_manager.core_places import Known
 
+from .bench_fakes import FakeGeorg, FakePerception
 from .core import BenchCase, ExpectedCall, FakeWorld, Thing
 
 TASK_TYPE = "georg"  # task type column in the rai_bench results
 VIEW_RADIUS_M = 2.0  # like the sim camera at a place: the furniture and what lies on it
-
-
-class FakeTasks:
-    """Answers the agent's tasks from a FakeWorld; speaking, gestures and waiting just succeed."""
-
-    def __init__(self, world: FakeWorld, state: Any) -> None:
-        """Connects the world with the state the tools read.
-
-        Args:
-            world: Where Georg is and what there is.
-            state: Mission state the tools read (detections, located, remembered, ...).
-        """
-        self.world = world
-        self.state = state
-
-    def run(self, task: Any) -> bool:
-        """Runs one task like the sim would.
-
-        Args:
-            task: Task the tool built.
-
-        Returns:
-            Success of the task; Listen hears nothing, Locate fails if nothing is in view.
-        """
-        if isinstance(task, NavigatePlace):
-            self.world.drive_to(task.spot.position)
-        elif isinstance(task, Detect):
-            self.state.detections = [_seen(thing) for thing in self.world.in_view()]
-        elif isinstance(task, LookAround):
-            self.state.turn_started_s = float(self.world.look())
-        elif isinstance(task, ListObjects):
-            recalled = self.world.recall(tuple(task.class_ids))
-            self.state.remembered = [_seen(thing, look) for thing, look in recalled]
-        elif isinstance(task, Locate):
-            return self._locate(task.goal.class_id)
-        return not isinstance(task, Listen)
-
-    def _locate(self, class_id: str) -> bool:
-        found = [thing for thing in self.world.in_view() if thing.class_id == class_id]
-        self.state.located = _seen(found[0]) if found else None
-        return bool(found)
 
 
 class ParsedArgsSubTask(CheckArgsToolCallSubTask):
@@ -123,15 +79,9 @@ class GeorgTask(Task):
             known: Places and object classes, as on the robot.
             world: Fresh world for this case only.
         """
-        state = SimpleNamespace(
-            abort_requested=False,
-            refusal="",
-            detections=[],
-            located=None,
-            remembered=[],
-            turn_started_s=0.0,
-        )
-        self._tools = AgentTools(FakeTasks(world, state).run, state, known, Finish()).tools()
+        self._tools = AgentTools(
+            _run_step, FakeGeorg(world), FakePerception(world), known, Finish()
+        ).tools()
         by_name = {tool.name: tool for tool in self._tools}
         subtasks = [ParsedArgsSubTask(call, by_name) for call in case.calls]
         validators = [OrderedCallsValidator(subtasks)]
@@ -185,5 +135,5 @@ def make_tasks(
     return [GeorgTask(case, known, FakeWorld(things, start, VIEW_RADIUS_M)) for case in cases]
 
 
-def _seen(thing: Thing, look: int = 0) -> SeenObject:
-    return SeenObject(thing.class_id, thing.x, thing.y, float(look))
+def _run_step(_name: str, step: Any) -> Any:
+    return asyncio.run(step())

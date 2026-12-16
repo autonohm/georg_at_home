@@ -19,7 +19,7 @@ setup(
     install_requires=["setuptools"],
     zip_safe=True,
     maintainer="Lenny Kossyk",
-    description="L4 safety: confirm every motion of the brain before it starts, log decisions.",
+    description="Motion gate: locks base and arms unless the operator holds enable.",
     license="Apache-2.0",
     entry_points={"console_scripts": [f"motion_gate_node = {PACKAGE}.motion_gate_node:main"]},
 )

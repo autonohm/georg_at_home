@@ -17,3 +17,11 @@
 -            return onFailure(GOAL_REJECTED_BY_SERVER);
 +            return;
            }
+@@ -560 +567,7 @@
++  // Halting a sibling can already have received this leaf's terminal result.
++  if(!goal_handle_ || result_.code != rclcpp_action::ResultCode::UNKNOWN)
++  {
++    return;
++  }
++
+   auto& action_client = client_instance_->action_client;

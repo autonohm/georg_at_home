@@ -1,14 +1,17 @@
-"""Await ROS actions and services from asyncio tasks, always with a timeout.
+"""Await ROS actions and services from asyncio code, always with a timeout or an abort.
 
 - as_asyncio_future: wraps an rclpy future (resolved in the spin thread) for asyncio
 - send_goal / cancel_goal: goal request with resend, cancel without waiting forever
 - wait_for_action_result: send, wait, cancel on abort or timeout
 - wait_for_service_result: service call with availability check, timeout and abort
+- wait_on_clock: waits on the node clock (sim time), stops on abort
 """
 
 import asyncio
 import time
 from typing import Any, Callable, Optional
+
+from action_msgs.msg import GoalStatus
 
 GOAL_RESPONSE_TIMEOUT_S = 10.0
 GOAL_SEND_ATTEMPTS = 3
@@ -18,25 +21,6 @@ SERVICE_AVAILABILITY_TIMEOUT_S = 2.0
 POLL_PERIOD_S = 0.05
 
 AbortCheck = Optional[Callable[[], bool]]
-
-
-async def wait_for_flag(interface: Any, flag_name: str, timeout: float) -> bool:
-    """Wait until an attribute of ``interface`` becomes truthy.
-
-    Args:
-        interface: Object that owns the flag.
-        flag_name: Attribute name to poll.
-        timeout: Maximum wait in seconds.
-
-    Returns:
-        True if the flag was set in time.
-    """
-    start = time.time()
-    while not getattr(interface, flag_name):
-        await asyncio.sleep(0.1)
-        if time.time() - start > timeout:
-            return False
-    return True
 
 
 def as_asyncio_future(
@@ -125,7 +109,8 @@ async def wait_for_action_result(
         abort_check: Returns True when the mission is aborted, or None.
 
     Returns:
-        The action result, or None if the server, the goal or the result was missing.
+        The result of a succeeded goal; None if the server, the goal or the result was missing,
+        or the goal was aborted or cancelled.
     """
     if not action_client.wait_for_server(timeout_sec=SERVER_WAIT_S):
         return None
@@ -139,7 +124,8 @@ async def wait_for_action_result(
             await cancel_goal(handle)
             return None
         await asyncio.sleep(POLL_PERIOD_S)
-    return result.result().result
+    response = result.result()
+    return response.result if response.status == GoalStatus.STATUS_SUCCEEDED else None
 
 
 async def wait_for_service_result(
@@ -176,3 +162,22 @@ async def wait_for_service_result(
         print(f"[SERVICE] Call failed: {future.exception()}")
         return None
     return future.result()
+
+
+async def wait_on_clock(clock: Any, seconds: float, aborted: Callable[[], bool]) -> bool:
+    """Waits on the node clock; with use_sim_time it follows the simulation.
+
+    Args:
+        clock: Node clock.
+        seconds: How long to wait on that clock [s].
+        aborted: Returns True when the run is cancelled.
+
+    Returns:
+        True if the time passed, False if aborted.
+    """
+    end_ns = clock.now().nanoseconds + seconds * 1e9
+    while clock.now().nanoseconds < end_ns:
+        if aborted():
+            return False
+        await asyncio.sleep(POLL_PERIOD_S)
+    return True

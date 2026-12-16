@@ -8,7 +8,6 @@ find_package(geometry_msgs REQUIRED)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/MotionDecision.msg"
-  "srv/ConfirmMotion.srv"
   DEPENDENCIES builtin_interfaces geometry_msgs
 )
 

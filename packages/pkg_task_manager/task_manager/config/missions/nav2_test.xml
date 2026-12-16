@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root BTCPP_format="4" main_tree_to_execute="nav2_test">
+  <include path="../georg_nodes.xml"/>
+  <BehaviorTree ID="nav2_test">
+    <Sequence>
+      <Speak text="I will turn 90 degrees on the spot after you say yes go"/>
+      <Listen wait_s="60" text="{answer}"/>
+      <IfThenElse>
+        <HeardWords text="{answer}" words="yes go" max_words="4"/>
+        <Sequence>
+          <Speak text="Please step back. I am turning now."/>
+          <Spin angle_rad="1.5708"/>
+        </Sequence>
+        <Speak text="I did not hear yes go. I do not move."/>
+      </IfThenElse>
+    </Sequence>
+  </BehaviorTree>
+</root>

@@ -1,5 +1,5 @@
 mission_runner:
   ros__parameters:
-    missions_dir: "/missions"
-    tick_period_s: 0.02
-    task_server_timeout_s: 0.5
+    missions_dir: "/missions"             # one XML file per mission, name = tree ID
+    palette_file: "/georg_nodes.xml"      # block models and SubTrees (DriveTo, LookAround)
+    tick_period_s: 0.02                   # tick interval on the node clock [s]

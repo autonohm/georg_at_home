@@ -18,10 +18,10 @@ setup(
     ],
     install_requires=["setuptools"],
     zip_safe=True,
-    maintainer="giu",
-    maintainer_email="giu@todo.todo",
-    description="TODO: Package description",
-    license="TODO: License declaration",
+    maintainer="Lenny Kossyk",
+    maintainer_email="271824205+lennykossyk@users.noreply.github.com",
+    description="Starts XML missions on the mission runner or runs RAI agent instructions.",
+    license="Apache-2.0",
     extras_require={
         "test": [
             "pytest",

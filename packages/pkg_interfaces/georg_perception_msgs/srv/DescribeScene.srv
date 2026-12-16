@@ -1,0 +1,5 @@
+# Short English description of what pib's camera sees (pib-backend detections of one model).
+string model_id    # detection model, it must already run (/start_model)
+---
+bool success       # false if no detections arrived recently
+string text        # two sentences, e.g. "I see a bottle and two people. ..."

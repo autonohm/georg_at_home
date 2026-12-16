@@ -2,14 +2,20 @@
 <package format="3">
   <name>mission_runner</name>
   <version>0.1.0</version>
-  <description>Runs BehaviorTree.CPP missions through the Georg task manager.</description>
+  <description>Runs BehaviorTree.CPP missions whose blocks call Georg's ROS actions and services.</description>
   <maintainer email="271824205+lennykossyk@users.noreply.github.com">Lenny Kossyk</maintainer>
   <license>Apache-2.0</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
   <depend>behaviortree_cpp</depend>
   <depend>behaviortree_ros2</depend>
   <depend>btcpp_ros2_interfaces</depend>
+  <depend>datatypes</depend>
+  <depend>geometry_msgs</depend>
+  <depend>georg_gesture_msgs</depend>
+  <depend>georg_perception_msgs</depend>
+  <depend>georg_speech_msgs</depend>
   <depend>georg_task_manager_msgs</depend>
+  <depend>nav2_msgs</depend>
   <depend>rclcpp</depend>
   <depend>rclcpp_action</depend>
   <exec_depend>launch_ros</exec_depend>

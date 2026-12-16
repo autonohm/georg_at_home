@@ -5,7 +5,7 @@
 
 from collections.abc import Iterable
 
-from .agent_places import Known
+from .core_places import Known
 
 WHOAMI = """You are Georg, a friendly service robot in a flat. You have wheels, two arms, a head
 with a camera, a loudspeaker and a microphone. You act only through your tools.

@@ -3,28 +3,26 @@
 <package format="3">
   <name>task_manager</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
-  <maintainer email="giu@todo.todo">giu</maintainer>
-  <license>TODO: License declaration</license>
+  <description>Starts XML missions on the mission runner or runs RAI agent instructions.</description>
+  <maintainer email="271824205+lennykossyk@users.noreply.github.com">Lenny Kossyk</maintainer>
+  <license>Apache-2.0</license>
 
   <depend>rclpy</depend>
-  <depend>datatypes</depend>
   <depend>georg_gesture_msgs</depend>
   <depend>georg_speech_msgs</depend>
   <depend>georg_task_manager_msgs</depend>
   <depend>btcpp_ros2_interfaces</depend>
   <depend>georg_perception_msgs</depend>
   <depend>georg_safety_msgs</depend>
-  <depend>vision_msgs</depend>
-  <depend>nav_msgs</depend>
   <depend>nav2_msgs</depend>
   <depend>action_msgs</depend>
   <depend>tf2_ros_py</depend>
   <depend>geometry_msgs</depend>
   <depend>std_msgs</depend>
+  <depend>builtin_interfaces</depend>
   <exec_depend>python3-yaml</exec_depend>
 
-  
+
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>
   <test_depend>ament_pep257</test_depend>

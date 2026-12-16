@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace
 
-from task_manager.tasks.scene_text import count_phrase, describe, stabilize
+from object_detection.core_scene import count_phrase, describe, recent, stabilize
 
 
 def det(label, x_min, score=0.9):
@@ -41,3 +41,7 @@ def test_describe_names_people_first_and_says_where_things_are():
 
 def test_describe_without_detections():
     assert describe({}, 900, 2) == ["I can't see anything I recognize right now."]
+
+
+def test_recent_keeps_only_the_window():
+    assert recent([(1.0, "old"), (9.0, "a"), (10.0, "b")], 10.0, 1.5) == ["a", "b"]

@@ -35,11 +35,6 @@ EXPECTED = {  # mission id: (outcome, must be said, must not be said)
     "party_reception": ("succeeded", ["Do you have a welcoming gift with you?"], []),
     "nav2_test": ("succeeded", ["I did not hear yes go. I do not move."], []),
     "safety_test": ("succeeded", [], []),
-    "priority_test": (
-        "failed",
-        ["The low priority goal failed, I go on."],
-        ["This must never be said."],
-    ),
 }
 
 
@@ -146,7 +141,7 @@ def main() -> None:
         if args.command == "list":
             ids = watcher.call(ListMissions, "list_missions", ListMissions.Request()).mission_ids
             missing = set(EXPECTED) - set(ids)
-            assert not missing, f"legacy missions missing from catalog: {sorted(missing)}"
+            assert not missing, f"missions missing from the catalog: {sorted(missing)}"
             print("\n".join(EXPECTED))
         elif args.command == "run":
             result = run_mission(watcher, args.args[0], float(args.args[1]))

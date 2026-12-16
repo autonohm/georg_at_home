@@ -17,7 +17,7 @@ from langchain_ollama import ChatOllama
 from rai_bench.tool_calling_agent.benchmark import run_benchmark
 from rai_bench.utils import define_benchmark_logger
 
-from task_manager.agent_places import Known, furniture_centres, places_from_world
+from task_manager.core_places import Known, furniture_centres, places_from_world
 
 from .bench_tasks import make_tasks
 from .core import load_cases, things_from_world

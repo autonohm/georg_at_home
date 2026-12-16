@@ -16,3 +16,12 @@ chest_republish:
       /chest_camera/color/image_raw/compressed:
         subscription:
           reliability: best_effort
+
+scene_description:
+  ros__parameters:
+    use_sim_time: false
+    # pib-backend camera models whose detections can be described (pib stock model, our model)
+    model_ids: ["yolov6n_coco_640x640", "georg_yolov8n_26"]
+    window_s: 1.5                     # describe the detections of this last window [s]
+    min_score: 0.5                    # lowest counted confidence 0..1
+    max_position_labels: 2            # how many labels get "on the left/right"

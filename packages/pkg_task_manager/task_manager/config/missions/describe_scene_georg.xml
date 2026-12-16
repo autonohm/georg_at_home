@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root BTCPP_format="4" main_tree_to_execute="describe_scene_georg">
+  <include path="../georg_nodes.xml"/>
+  <BehaviorTree ID="describe_scene_georg">
+    <Sequence>
+      <StartDetection model="georg_yolov8n_26"/>
+      <Wait seconds="2.0"/>
+      <DescribeScene model="georg_yolov8n_26" text="{scene}"/>
+      <Speak text="{scene}"/>
+      <StopDetection model="georg_yolov8n_26"/>
+    </Sequence>
+  </BehaviorTree>
+</root>

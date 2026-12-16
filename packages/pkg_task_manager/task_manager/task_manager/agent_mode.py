@@ -6,20 +6,20 @@
 """
 
 from pathlib import Path
-from typing import Callable
 
 import yaml
 from georg_task_manager_msgs.srv import Instruct, SetMode
 from langchain_core.runnables import Runnable
-from langchain_core.tools import BaseTool
 from langchain_ollama import ChatOllama
 from rai.agents.langchain.core import create_react_runnable
 from rclpy.node import Node
 
-from .agent_places import Known, furniture_centres, places_from_world
 from .agent_prompt import whoami
 from .agent_run import AgentRunner
 from .agent_tools import GESTURES, TOOL_INTERFACES, AgentTools, check_interfaces
+from .core_places import Known, furniture_centres, places_from_world
+from .georg import Georg
+from .georg_perception import Perception
 
 AGENT_MISSION_ID = "agent"
 MODES = ("missions", "agent")
@@ -32,17 +32,16 @@ class AgentMode:
         self,
         node: Node,
         runner: AgentRunner,
-        is_running: Callable[[], bool],
-        start_run: Callable[..., None],
+        robot: Georg,
         known: Known,
     ) -> None:
         """Reads the parameters, builds the agent and creates the services on the node.
 
         Args:
-            node: Task manager node with the parameters.
-            runner: Runs the agent's tasks on Georg.
-            is_running: Tells whether a mission or agent run is active.
-            start_run: Starts (mission_id, function, *args) in the node's worker thread.
+            node: Task manager node with the parameters, is_running() and
+                start_run(mission_id, function, *args) for its worker thread.
+            runner: Runs the agent's steps and reports them.
+            robot: Georg's capabilities the tools call.
             known: Places and object classes from the configured world.
 
         Raises:
@@ -66,9 +65,10 @@ class AgentMode:
             client_kwargs={"timeout": param("llm_timeout_s", 120.0).value},
         )
         self.runner = runner
-        self.agent = make_agent(llm, known, runner, runner.mission_tool)
-        self.is_running = is_running
-        self.start_run = start_run
+        perception = Perception(node, lambda: robot.state.abort_requested)
+        self.agent = make_agent(llm, known, runner, robot, perception)
+        self.is_running = node.is_running
+        self.start_run = node.start_run
         node.create_service(SetMode, "set_mode", self.on_set_mode)
         node.create_service(Instruct, "instruct", self.on_instruct)
 
@@ -157,20 +157,22 @@ def read_known(node: Node) -> Known:
 
 
 def make_agent(
-    llm: ChatOllama, known: Known, runner: AgentRunner, mission_tool: BaseTool | None = None
+    llm: ChatOllama, known: Known, runner: AgentRunner, robot: Georg, perception: Perception
 ) -> Runnable:
     """Builds the RAI react agent.
 
     Args:
         llm: Chat model that supports tool calls.
         known: Places Georg can drive to and the object classes.
-        runner: Runs the tasks of the tools; its finish object gets the result.
-        mission_tool: Optional tool for operator-approved XML missions.
+        runner: Runs the tools' calls; its finish object gets the result; its mission_tool
+            (operator-approved XML missions) is added if set.
+        robot: Georg's capabilities.
+        perception: What Georg sees and remembers.
 
     Returns:
         The runnable agent.
     """
-    tools = AgentTools(runner.run_task, runner.state, known, runner.finish).tools()
-    if mission_tool is not None:
-        tools.append(mission_tool)
+    tools = AgentTools(runner.run_step, robot, perception, known, runner.finish).tools()
+    if runner.mission_tool is not None:
+        tools.append(runner.mission_tool)
     return create_react_runnable(llm, tools, whoami(known, GESTURES))

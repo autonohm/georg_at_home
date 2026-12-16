@@ -1,4 +1,4 @@
-# Parameters of the drive chain. EduArt's own nodes: edu_robot.yaml, edu_robot_control.yaml.
+# Parameters of the drive chain. EduArt's own nodes: edu_robot.yaml, edu_robot_controller.yaml.
 /twist_limiter:
   ros__parameters:
     acceleration_limit_linear: 0.2   # [m/s²], same for speeding up and braking
@@ -44,6 +44,12 @@
       # the joystick (priority 100) still works
       task_manager:
         topic: vel_locks/task_manager
+        timeout: 0.5
+        priority: 50
+      # L4 (pkg_safety): locked unless motion is approved (sim or operator holds enable);
+      # silent for 0.5 s -> locked; the joystick (priority 100) still works
+      safety:
+        topic: safety/velocity_lock
         timeout: 0.5
         priority: 50
       joystick:

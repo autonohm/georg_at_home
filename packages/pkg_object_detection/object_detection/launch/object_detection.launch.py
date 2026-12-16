@@ -1,4 +1,4 @@
-"""Starts yolo_ros with our model, the JPEG-to-raw republisher (sim) and the perception adapter."""
+"""Starts yolo_ros with our model, the JPEG-to-raw republisher (sim), the perception adapter and the scene description."""
 
 from pathlib import Path
 
@@ -49,6 +49,13 @@ def generate_launch_description() -> LaunchDescription:
                 parameters=[params, sim_time],
                 remappings=[("in/compressed", f"{COLOR_TOPIC}/compressed"), ("out", COLOR_TOPIC)],
                 condition=IfCondition(LaunchConfiguration("republish_compressed")),
+            ),
+            Node(
+                package=PACKAGE,
+                executable="scene_description_node",
+                name="scene_description",
+                parameters=[params, sim_time],
+                output="screen",
             ),
             Node(
                 package=PACKAGE,

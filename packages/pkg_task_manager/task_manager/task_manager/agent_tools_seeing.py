@@ -3,18 +3,19 @@
 - SeeingTools: detect_objects, locate_object, look_around, find_object (base of AgentTools)
 """
 
+import math
 from typing import Any
 
-from .agent_places import Places, landmarks, nearest_place
-from .tasks.look_around import LookAround
-from .tasks.perception import Detect, ListObjects, Locate, SeenObject
+from .core_places import Places, landmarks, nearest_place
+from .georg_perception import SeenObject
 
 
 class SeeingTools:
     """Tools around perception; docstrings are the descriptions the LLM reads."""
 
-    run_task: Any  # set by AgentTools
-    state: Any
+    run_step: Any  # set by AgentTools
+    robot: Any
+    perception: Any
     places: Places
     look_at: Places
     object_classes: tuple[str, ...]
@@ -25,10 +26,11 @@ class SeeingTools:
         Returns:
             The objects, or that there are none.
         """
-        if not self.run_task(Detect()):
+        seen = self.run_step("Detect", self.perception.detect)
+        if seen is None:
             return "Detection failed."
-        seen = [f"{obj.class_id} near {self._place_of(obj)}" for obj in self.state.detections]
-        return "I see: " + ", ".join(seen) if seen else "I see no objects."
+        named = [f"{obj.class_id} near {self._place_of(obj)}" for obj in seen]
+        return "I see: " + ", ".join(named) if named else "I see no objects."
 
     def locate_object(self, class_id: str) -> str:
         """Search an object in view.
@@ -41,9 +43,9 @@ class SeeingTools:
         """
         if class_id not in self.object_classes:
             return self._unknown_class(class_id)
-        if not self.run_task(Locate(class_id)):
+        obj = self.run_step(f"Locate({class_id})", lambda: self.perception.locate(class_id))
+        if obj is None:
             return f"No {class_id} found."
-        obj = self.state.located
         return f"Found {class_id} near {self._place_of(obj)}."
 
     def look_around(self) -> str:
@@ -52,12 +54,13 @@ class SeeingTools:
         Returns:
             The objects seen during the turn, each with the nearest place.
         """
-        turned = self.run_task(LookAround("agent"))
-        if not turned and self.state.refusal:
-            return f"Could not turn: {self.state.refusal}."
-        self.run_task(ListObjects())
-        start = self.state.turn_started_s
-        seen = [obj for obj in self.state.remembered if obj.stamp_s >= start]
+        start = self.robot.now_s()
+        turned = self.run_step("LookAround", lambda: self.robot.spin(2.0 * math.pi))
+        refusal = self.robot.refusal_since(start)
+        if not turned and refusal:
+            return f"Could not turn: {refusal}."
+        remembered = self.run_step("ListObjects", self.perception.list_objects) or []
+        seen = [obj for obj in remembered if obj.stamp_s >= start]
         prefix = "Turned around" if turned else "Turn stopped early"
         return f"{prefix}. Seen: {self._describe(seen)}."
 
@@ -72,14 +75,17 @@ class SeeingTools:
         """
         if class_id not in self.object_classes:
             return self._unknown_class(class_id)
-        if not self.run_task(ListObjects((class_id,))):
+        remembered = self.run_step(
+            f"ListObjects({class_id})", lambda: self.perception.list_objects((class_id,))
+        )
+        if remembered is None:
             return "The object memory did not answer."
-        if not self.state.remembered:
+        if not remembered:
             return (
                 f"No {class_id} seen yet. Drive to places where it could be, call look_around"
                 " there, then call find_object again."
             )
-        return f"{class_id} seen: {self._describe(self.state.remembered[:3])}."
+        return f"{class_id} seen: {self._describe(remembered[:3])}."
 
     def _place_of(self, obj: SeenObject) -> str:
         return nearest_place(landmarks(self.places, self.look_at), obj.x, obj.y)

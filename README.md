@@ -24,6 +24,7 @@ flowchart TB
     end
     subgraph area_2["Gehirn"]
         pkg_task_manager["task_manager"]
+        pkg_mission_runner["mission_runner"]
     end
     subgraph area_3["Arm und Körper"]
         pkg_body_kinematics["body_kinematics"]
@@ -52,28 +53,37 @@ flowchart TB
     pkg_body_kinematics -->|"global_costmap/footprint<br>local_costmap/footprint"| pkg_nav2
     pkg_body_kinematics -.->|"apply_joint_trajectory"| pkg_pib_model
     pkg_drive -->|"cmd_vel"| pkg_sim
+    pkg_drive -.->|"set_mode"| pkg_task_manager
     pkg_eval -.->|"perception/forget"| pkg_object_memory
     pkg_eval -->|"sim/set_world"| pkg_sim
     pkg_eval -.->|"instruct"| pkg_task_manager
     pkg_explore -.->|"navigate_to_pose"| pkg_nav2
+    pkg_mission_runner -.->|"start_model<br>stop_model"| pib_backend
+    pkg_mission_runner -.->|"pib_gestures_interface"| pkg_gestures
+    pkg_mission_runner -.->|"navigate_to_pose<br>spin"| pkg_nav2
+    pkg_mission_runner -.->|"perception/describe_scene"| pkg_object_detection
+    pkg_mission_runner -.->|"audio/listen<br>speech/speak"| pkg_pib_bridge
+    pkg_mission_runner -.->|"places/get_pose"| pkg_task_manager
     pkg_nav2 -->|"cmd_vel/nav"| pkg_drive
     pkg_nav2 -->|"global_costmap/costmap"| pkg_explore
+    pkg_nav2 -->|"cmd_vel/nav"| pkg_safety
     pkg_object_detection -->|"perception/detections"| pkg_object_memory
     pkg_object_memory -->|"perception/objects_cloud"| pkg_nav2
     pkg_pib_model -->|"joint_states"| pkg_body_kinematics
+    pkg_safety -->|"safety/velocity_lock"| pkg_drive
+    pkg_safety -->|"safety/motion_decisions"| pkg_task_manager
     pkg_sim -->|"merged_scan"| pkg_nav2
     pkg_sim -->|"chest_camera/depth/image_raw"| pkg_object_detection
     pkg_sim -->|"perception/detections"| pkg_object_memory
     pkg_sim -->|"merged_scan"| pkg_slam
     pkg_slam -->|"map"| pkg_explore
     pkg_slam -->|"map<br>odom/lidar"| pkg_nav2
-    pkg_task_manager -.->|"start_model<br>stop_model"| pib_backend
     pkg_task_manager -->|"vel_locks/task_manager"| pkg_drive
     pkg_task_manager -.->|"pib_gestures_interface"| pkg_gestures
-    pkg_task_manager -.->|"navigate_to_pose"| pkg_nav2
+    pkg_task_manager -.->|"navigate_to_pose<br>spin"| pkg_nav2
     pkg_task_manager -.->|"perception/detect<br>perception/locate_object"| pkg_object_detection
+    pkg_task_manager -.->|"perception/list_objects"| pkg_object_memory
     pkg_task_manager -.->|"audio/listen<br>speech/speak"| pkg_pib_bridge
-    pkg_task_manager -.->|"safety/confirm_motion"| pkg_safety
     pkg_task_manager -.->|"perception/detect<br>perception/locate_object"| pkg_sim
     pkg_drive -.->|"Fahrbefehle (CAN)"| hardware
     hardware -.->|"Lidar-Scans"| pkg_slam
@@ -85,14 +95,15 @@ flowchart TB
 
 | Paket | Bereich | Zweck | Owner |
 |---|---|---|---|
-| [pkg_drive](packages/pkg_drive/README.md) | Fahren und Karte | Drives Georg's wheels: joystick and Nav2 → `twist_mux` → `twist_limiter` → EduArt motor driver. Uses [edu_robot](https://github.com/EduArt-Robotik/edu_robot) and [edu_robot_control](https://github.com/EduArt-Robotik/edu_robot_control) (EduArt, pinned in the `Dockerfile`), `joy_linux` and `twist_mux`. | Sam Pelz |
+| [pkg_drive](packages/pkg_drive/README.md) | Fahren und Karte | Drives Georg's wheels: joystick and Nav2 → `twist_mux` → `twist_limiter` → EduArt motor driver. Uses [edu_robot](https://github.com/EduArt-Robotik/edu_robot) and [edu_robot_control](https://github.com/EduArt-Robotik/edu_robot_control) (EduArt, pinned in the `Dockerfile`), `joy_linux` and `twist_mux`. | Lenny Kossyk |
 | [pkg_slam](packages/pkg_slam/README.md) | Fahren und Karte | Simultaneous localisaton and mapping + lidar interface | – |
 | [pkg_nav2](packages/pkg_nav2/README.md) | Fahren und Karte | Simultaneous localisaton and mapping + lidar interface | – |
 | [pkg_explore](packages/pkg_explore/README.md) | Fahren und Karte | Autonomous exploration on Nav2: two frontier explorers (built from source, pinned), compared in the sim. | Lenny Kossyk |
-| [pkg_safety](packages/pkg_safety/README.md) | Fahren und Karte | L4 safety: every motion of the brain is confirmed here before it starts, and every decision is logged. | Lenny Kossyk |
+| [pkg_safety](packages/pkg_safety/README.md) | Fahren und Karte | Motion gate: base and arms move only while the operator holds enable; refusals are reported. | Lenny Kossyk |
 | [pkg_object_detection](packages/pkg_object_detection/README.md) | Wahrnehmung | Finds objects with our YOLO model (26 household classes) in the chest RGB-D camera and answers Georg's perception interfaces with their 3D positions in the map frame. Also holds the model (`Modell/`) and its install into the pib-backend camera on the OAK-D (`pib_backend/`). | Lenny Kossyk |
 | [pkg_object_memory](packages/pkg_object_memory/README.md) | Wahrnehmung | Perception for the brain: remembers every object Georg has seen, in the map frame, and lists them on request. | Lenny Kossyk |
-| [pkg_task_manager](packages/pkg_task_manager/README.md) | Gehirn | Georg's brain: fixed missions (task lists with priorities) or the RAI agent (Ollama LLM) on instructions. | giu |
+| [pkg_task_manager](packages/pkg_task_manager/README.md) | Gehirn | Starts XML missions on the mission runner, or lets the RAI agent call Georg's interfaces directly. | Lenny Kossyk |
+| [pkg_mission_runner](packages/pkg_mission_runner/README.md) | Gehirn | Runs mounted BehaviorTree.CPP XML missions; its blocks call Georg's ROS interfaces directly. | Lenny Kossyk |
 | [pkg_body_kinematics](packages/pkg_body_kinematics/README.md) | Arm und Körper | Tells whether pib's palm can reach a pose (and why not) and moves the palm there, with the inverse kinematics of the pib-sdk and pib's motor limits. In the sim the Nav2 footprint follows the arms. | Lenny Kossyk |
 | [pkg_pib_model](packages/pkg_pib_model/README.md) | Arm und Körper | Publishes Georg's whole model: the base from [georg_description](https://github.com/autonohm/georg_description) (Sam, pinned in the `Dockerfile`) and the movable pib on it, plus fake motors for simulation. | Lenny Kossyk |
 | [pkg_gestures](packages/pkg_gestures/README.md) | Arm und Körper | Gestures (point, greet, look at, hands) and face follow of pib as their own container; moved out of `pkg_task_manager`. | Lenny Kossyk |
