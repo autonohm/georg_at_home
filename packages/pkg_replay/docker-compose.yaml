@@ -6,6 +6,21 @@ services:
   replay:
     profiles: [replay]
     image: replay
+    # projectctl watch: code changes reach the running container without a build
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./replay/replay
+          target: /ws/install/replay/lib/python3.12/site-packages/replay
+          ignore: [__pycache__/]
+        - action: sync+restart
+          path: ./replay/config
+          target: /ws/install/replay/share/replay/config
+        # new nodes or dependencies need the image built again
+        - action: rebuild
+          path: ./replay/setup.py
+        - action: rebuild
+          path: ./replay/package.xml
     container_name: replay
     build:
       context: .
