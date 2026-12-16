@@ -35,7 +35,7 @@
         "type": "point",
         "poseTopic": "/move_base_simple/goal",
         "pointTopic": "/clicked_point",
-        "poseEstimateTopic": "/initialpose",
+        "poseEstimateTopic": "/sim/set_pose",
         "poseEstimateXDeviation": 0.5,
         "poseEstimateYDeviation": 0.5,
         "poseEstimateThetaDeviation": 0.26179939
@@ -85,7 +85,7 @@
         "type": "point",
         "poseTopic": "/move_base_simple/goal",
         "pointTopic": "/clicked_point",
-        "poseEstimateTopic": "/initialpose",
+        "poseEstimateTopic": "/sim/set_pose",
         "poseEstimateXDeviation": 0.5,
         "poseEstimateYDeviation": 0.5,
         "poseEstimateThetaDeviation": 0.26179939
@@ -471,7 +471,7 @@
         "type": "pose",
         "poseTopic": "/goal_pose",
         "pointTopic": "/clicked_point",
-        "poseEstimateTopic": "/initialpose",
+        "poseEstimateTopic": "/sim/set_pose",
         "poseEstimateXDeviation": 0.5,
         "poseEstimateYDeviation": 0.5,
         "poseEstimateThetaDeviation": 0.26179939
