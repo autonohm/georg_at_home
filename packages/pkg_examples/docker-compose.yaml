@@ -6,6 +6,24 @@ services:
   examples:
     profiles: [examples]
     image: examples
+    # projectctl watch: code changes reach the running container without a build
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./examples/examples
+          target: /ws/install/examples/lib/python3.12/site-packages/examples
+          ignore: [__pycache__/]
+        - action: sync+restart
+          path: ./examples/config
+          target: /ws/install/examples/share/examples/config
+        - action: sync+restart
+          path: ./examples/launch
+          target: /ws/install/examples/share/examples/launch
+        # new nodes or dependencies need the image built again
+        - action: rebuild
+          path: ./examples/setup.py
+        - action: rebuild
+          path: ./examples/package.xml
     container_name: examples
     build:
       context: .
