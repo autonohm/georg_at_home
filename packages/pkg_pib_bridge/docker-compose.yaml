@@ -6,6 +6,24 @@ services:
   pib_bridge:
     profiles: [sim, real]
     image: pib_bridge
+    # projectctl watch: code changes reach the running container without a build
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./pib_bridge/pib_bridge
+          target: /ws/install/pib_bridge/lib/python3.12/site-packages/pib_bridge
+          ignore: [__pycache__/]
+        - action: sync+restart
+          path: ./pib_bridge/config
+          target: /ws/install/pib_bridge/share/pib_bridge/config
+        - action: sync+restart
+          path: ./pib_bridge/launch
+          target: /ws/install/pib_bridge/share/pib_bridge/launch
+        # new nodes or dependencies need the image built again
+        - action: rebuild
+          path: ./pib_bridge/setup.py
+        - action: rebuild
+          path: ./pib_bridge/package.xml
     container_name: pib_bridge
     build:
       context: .
