@@ -71,3 +71,14 @@ def test_mujoco_backend_reports_body_velocity_and_wall_ranges():
     assert base.rays((1.0, 0.1), [0], 20) == pytest.approx(
         [world.raycast((1.0, 0.1), 0, 20)], abs=0.03
     )
+
+
+def test_mujoco_base_can_be_placed_on_free_floor_only():
+    world = World.from_yaml(MAP)
+    base = MuJoCoBase(world, Pose(1.0, 0.1, 0.0), 0.2)
+    target = Pose(1.0, 0.5, math.pi / 2)
+    assert base.place(target)
+    assert base.pose == pytest.approx(target, abs=1e-6)
+    assert base.step((0.0, 0.0, 0.0), 0.02) == pytest.approx((0, 0, 0), abs=0.01)
+    assert not base.place(Pose(50.0, 50.0, 0.0))  # outside the map
+    assert base.pose == pytest.approx(target, abs=1e-3)

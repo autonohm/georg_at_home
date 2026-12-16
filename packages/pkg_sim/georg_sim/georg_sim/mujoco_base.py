@@ -24,6 +24,7 @@ class MuJoCoBase:
             radius: Footprint radius in metres.
             viewer: Open a passive MuJoCo viewer.
         """
+        self.world, self.radius = world, radius
         self.model = mujoco.MjModel.from_xml_string(build_mjcf(world, start, radius))
         self.data = mujoco.MjData(self.model)
         self.base_id = self.model.body("base").id
@@ -48,6 +49,21 @@ class MuJoCoBase:
         """Restore the start keyframe and refresh sensor transforms."""
         mujoco.mj_resetDataKeyframe(self.model, self.data, 0)
         mujoco.mj_forward(self.model, self.data)
+
+    def place(self, pose: Pose) -> bool:
+        """Put the stopped base at a pose if its footprint is on free floor.
+
+        Args:
+            pose: Target map pose.
+        Returns:
+            True if the base was moved there.
+        """
+        if not self.world.is_free(pose[:2], self.radius):
+            return False
+        self.data.qpos[:3] = pose
+        self.data.qvel[:] = 0.0
+        mujoco.mj_forward(self.model, self.data)
+        return True
 
     def step(self, velocity: Velocity, dt: float) -> Velocity:
         """Integrate actuator commands and contacts.

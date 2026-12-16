@@ -72,6 +72,19 @@ class PlanarBase:
         self.pose = candidate
         return velocity
 
+    def place(self, pose: Pose) -> bool:
+        """Put the stopped base at a pose if its footprint is on free floor.
+
+        Args:
+            pose: Target map pose.
+        Returns:
+            True if the base was moved there.
+        """
+        if not self.world.is_free(pose[:2], self.radius):
+            return False
+        self.pose = pose
+        return True
+
     def rays(self, origin: tuple[float, float], angles: list[float], limit: float) -> list[float]:
         """Trace lidar beams from a sensor.
 
@@ -126,3 +139,17 @@ class CommandBuffer:
         """Discard all commands when the simulator resets."""
         self.pending.clear()
         self.current = (-math.inf, STOP)
+
+
+def yaw_of(x: float, y: float, z: float, w: float) -> float:
+    """Yaw of an orientation quaternion.
+
+    Args:
+        x: Quaternion x.
+        y: Quaternion y.
+        z: Quaternion z.
+        w: Quaternion w.
+    Returns:
+        Rotation about z in radians.
+    """
+    return math.atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))

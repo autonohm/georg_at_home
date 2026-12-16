@@ -3,6 +3,7 @@
 
 - Sim2D receives limited drive commands and publishes measurements.
 - ResetSim and sim/set_world restore a stopped base at the map's start pose.
+- sim/set_pose puts it anywhere on free floor (Lichtblick: publish pose estimate).
 """
 
 from collections.abc import Callable
@@ -11,7 +12,7 @@ from random import Random
 
 import rclpy
 import yaml
-from geometry_msgs.msg import Twist
+from geometry_msgs.msg import PoseWithCovarianceStamped, Twist
 from georg_sim_msgs.action import ResetSim
 from rclpy.action import ActionServer
 from rclpy.action.server import ServerGoalHandle
@@ -23,7 +24,7 @@ from slam_toolbox.srv import Reset
 from std_msgs.msg import String
 
 from georg_sim import worlds
-from georg_sim.core import CommandBuffer, PlanarBase, Pose
+from georg_sim.core import CommandBuffer, PlanarBase, Pose, yaw_of
 from georg_sim.lidar import LidarPublisher
 from georg_sim.odometry import OdometryPublisher
 from georg_sim.world import World
@@ -80,6 +81,7 @@ class Sim2D(Node):
         )
         self.reset_server = ActionServer(self, ResetSim, "sim/reset", self._on_reset)
         self.create_subscription(String, "sim/set_world", self._on_world, 10)
+        self.create_subscription(PoseWithCovarianceStamped, "sim/set_pose", self._on_set_pose, 10)
         self._publish_world()
 
     def _publish_world(self) -> None:
@@ -120,14 +122,25 @@ class Sim2D(Node):
             self.get_logger().error(f"Cannot load {path}: {exc}")
             return
         self.path, self.world, self.start, self.base = Path(path), world, start, base
-        self._clear_motion()
+        self._clear_motion(self.start)
         if self.slam_reset.service_is_ready():
             self.slam_reset.call_async(Reset.Request())
         self._publish_world()
 
-    def _clear_motion(self) -> None:
+    def _on_set_pose(self, message: PoseWithCovarianceStamped) -> None:
+        p, q = message.pose.pose.position, message.pose.pose.orientation
+        pose = Pose(p.x, p.y, yaw_of(q.x, q.y, q.z, q.w))
+        if not self.base.place(pose):
+            self.get_logger().warn(f"Not placing Georg at {pose}: no free floor there")
+            return
+        self._clear_motion(pose)
+        if self.slam_reset.service_is_ready():  # the old map does not fit the jumped pose
+            self.slam_reset.call_async(Reset.Request())
+        self.get_logger().info(f"Placed Georg at {pose}")
+
+    def _clear_motion(self, pose: Pose) -> None:
         self.commands.clear()
-        self.odom.pose = self.start
+        self.odom.pose = pose
         self.last_step = self._now()
 
     def _reset_base(self) -> None:
@@ -135,7 +148,7 @@ class Sim2D(Node):
 
     async def _on_reset(self, goal: ServerGoalHandle) -> ResetSim.Result:
         self._reset_base()
-        self._clear_motion()
+        self._clear_motion(self.start)
         ok = True
         if goal.request.clear_map:
             ok = self.slam_reset.service_is_ready()

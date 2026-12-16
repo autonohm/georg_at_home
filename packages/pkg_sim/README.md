@@ -216,6 +216,7 @@ classDiagram
 | `clock`, `tf`, `tf_static` | rosgraph_msgs/Clock, tf2_msgs/TFMessage | out |
 | `sim/reset` | georg_sim_msgs/action/ResetSim | action |
 | `sim/set_world`, `sim/world`, `sim/worlds` | std_msgs/String | in, out, out |
+| `sim/set_pose` | geometry_msgs/PoseWithCovarianceStamped | in: put Georg there (Lichtblick pose estimate) |
 | `oak/rgb/image_raw/compressed` | sensor_msgs/CompressedImage | out |
 | `chest_camera/color/image_raw/compressed`, `…/color/camera_info` | CompressedImage, CameraInfo | out, opt-in |
 | `chest_camera/depth/image_raw` | sensor_msgs/Image 16UC1 [mm] | out, opt-in |
