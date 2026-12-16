@@ -35,6 +35,7 @@ def test_world_doc_has_rooms_places_furniture_objects_and_the_splat(tmp_path):
     occupancy = np.full((40, 60), 255, dtype=np.uint8)
     occupancy[[0, -1], :] = 0
     occupancy[:, [0, -1]] = 0
+    occupancy[15:25, 10:20] = 0  # dining table: the dataset's occupancy holds the furniture
     meta = {"scale": 0.1, "upper": [6.0, 4.0, 1.0], "lower": [0.0, 0.0, 0.1]}
     structure = {
         "rooms": [{"profile": [[0.1, 0.1], [5.9, 0.1], [5.9, 3.9], [0.1, 3.9]]}],
@@ -50,7 +51,9 @@ def test_world_doc_has_rooms_places_furniture_objects_and_the_splat(tmp_path):
     kinds = {name: entry["type"] for name, entry in doc["objects"].items()}
     assert kinds["LivingRoom"] == kinds["DiningRoom"] == kinds["DiningRoom_DiningTable"] == "place"
     assert kinds["Start"] == "sim_start"
-    assert "DiningRoom_DiningTable" in {p["name"] for p in doc["polygons"]}
+    assert {"name": "DiningRoom_DiningTable", "type": "furniture"}.items() <= next(
+        p for p in doc["polygons"] if p["name"] == "DiningRoom_DiningTable"
+    ).items()
     assert doc["scene_objects"]["cup_1"]["category"] == "cup"
     assert doc["camera_splat"] == "/root/interiorgs/x/3dgs.ply"
     assert doc["camera_splat_floor_z"] == 0.0

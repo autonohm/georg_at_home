@@ -44,3 +44,14 @@ def test_nav_test_map_loads_and_objects_are_reachable(nav_world):
     assert nav_world.boundary and nav_world.solids
     assert set(nav_world.objects) == {"Door", "Seat"}
     assert nav_world.is_free((1.0, 0.1), 0.25)  # default start pose of the simulator
+
+
+def test_furniture_outlines_only_name_furniture_and_block_nothing(tmp_path):
+    # the outline of an L-shaped sofa covers free floor; the real shape is in the obstacles
+    world_file = tmp_path / "world.yaml"
+    world_file.write_text(
+        "polygons:\n- {name: Sofa, type: furniture, points: [[0, 0], [2, 0], [2, 2], [0, 2]]}\n"
+    )
+    world = World.from_yaml(str(world_file))
+    assert world.is_free((1.0, 1.0), 0.3)
+    assert world.raycast((1.0, 1.0), 0.0, 10.0) == math.inf

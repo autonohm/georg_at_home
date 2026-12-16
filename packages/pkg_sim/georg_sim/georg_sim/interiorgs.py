@@ -84,7 +84,7 @@ def world_doc(
     del doc["camera_scene"]
     doc["map"]["source"] = "pkg_sim georg_sim.interiorgs_world (InteriorGS)"
     doc["polygons"] += [
-        {"name": name, "type": "obstacle", "frame": "map", "points": _points(outline)}
+        {"name": name, "type": "furniture", "frame": "map", "points": _points(outline)}
         for name, outline in outlines.items()
     ]
     doc["rooms"] = {name: _points(polygon) for name, polygon in rooms.items()}

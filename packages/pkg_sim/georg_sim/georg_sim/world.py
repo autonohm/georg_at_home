@@ -87,6 +87,8 @@ class World:
                 boundary = pts
             elif kind == "obstacle":
                 solids.append(pts)
+            elif kind == "furniture":
+                continue  # only names the furniture; its real shape is among the obstacles
             else:
                 walls.append(pts)
         objects = {
