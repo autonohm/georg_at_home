@@ -82,7 +82,9 @@ class TaskManagerNode(Node):
             accepted, or the reason why not.
         """
         if self.agent_mode.mode != "missions":
-            response.reason = f"mode is {self.agent_mode.mode}; call set_mode missions first"
+            response.reason = (
+                f"mode is {self.agent_mode.mode}; call task_manager/set_mode missions first"
+            )
             return response
         if self.is_running():
             response.reason = f"mission {self.mission_id} is running"

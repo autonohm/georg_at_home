@@ -69,7 +69,7 @@ class AgentMode:
         self.agent = make_agent(llm, known, runner, robot, perception)
         self.is_running = node.is_running
         self.start_run = node.start_run
-        node.create_service(SetMode, "set_mode", self.on_set_mode)
+        node.create_service(SetMode, "task_manager/set_mode", self.on_set_mode)
         node.create_service(Instruct, "instruct", self.on_instruct)
 
     def on_set_mode(self, request: SetMode.Request, response: SetMode.Response) -> SetMode.Response:
@@ -134,7 +134,7 @@ class AgentMode:
             Why it is refused; empty if the agent may start.
         """
         if self.mode != "agent":
-            return f"mode is {self.mode}; call set_mode agent first"
+            return f"mode is {self.mode}; call task_manager/set_mode agent first"
         if busy:
             return "a mission or agent run is active"
         return "" if text.strip() else "empty instruction"

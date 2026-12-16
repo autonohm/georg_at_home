@@ -55,7 +55,7 @@ def run_find(watcher: Watcher) -> dict:
     Returns:
         Outcome, message, tasks, spoken sentences and the remembered bottles.
     """
-    watcher.call(SetMode, "set_mode", SetMode.Request(mode="agent"))
+    watcher.call(SetMode, "task_manager/set_mode", SetMode.Request(mode="agent"))
     since = len(watcher.statuses)
     response = watcher.call(Instruct, "instruct", Instruct.Request(text=INSTRUCTION))
     # a repeated call after a lost answer finds the run already active

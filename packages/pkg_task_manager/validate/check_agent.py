@@ -109,7 +109,7 @@ def check_modes(watcher: Watcher) -> dict:
         The answers, with ok.
     """
     in_missions = watcher.call(Instruct, "instruct", Instruct.Request(text="Sag Hallo"))
-    switched = watcher.call(SetMode, "set_mode", SetMode.Request(mode="agent"))
+    switched = watcher.call(SetMode, "task_manager/set_mode", SetMode.Request(mode="agent"))
     start = watcher.call(StartMission, "start_mission", StartMission.Request(mission_id="greeting"))
     result = {
         "instruct_in_missions": in_missions.reason,
@@ -135,7 +135,7 @@ def run_cancel(watcher: Watcher) -> dict:
     while not any(v > MOVING_MPS for t, v in watcher.recorder.truth[-5:] if t > start):
         assert time.time() < end, "Georg never drove"
         time.sleep(0.05)
-    busy = watcher.call(SetMode, "set_mode", SetMode.Request(mode="missions"))
+    busy = watcher.call(SetMode, "task_manager/set_mode", SetMode.Request(mode="missions"))
     t0 = time.time()
     cancel = watcher.call(CancelMission, "cancel_mission", CancelMission.Request())
     outcome = watcher.outcome("agent", since, CANCEL_WATCH_S)

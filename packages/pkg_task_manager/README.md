@@ -9,7 +9,7 @@ Owner: Lenny Kossyk · Status: unit-tested only, not in sim (XML-only rebuild)
 ```mermaid
 flowchart LR
     S[/start_mission, cancel_mission, list_missions/] --> N(task_manager)
-    I[/set_mode, instruct/] --> N
+    I[/task_manager/set_mode, instruct/] --> N
     O[(Ollama on the host)] <--> N
     N -->|ExecuteTree| B(mission_runner)
     B -->|places/get_pose| N
@@ -240,7 +240,7 @@ classDiagram
 | Name | Type | Direction | Content |
 |---|---|---|---|
 | `start_mission` / `cancel_mission` / `list_missions` | `georg_task_manager_msgs` | service | XML missions by id; one at a time |
-| `set_mode` / `instruct` | `georg_task_manager_msgs` | service | `missions` or `agent`; instruct starts an agent run |
+| `task_manager/set_mode` / `instruct` | `georg_task_manager_msgs` | service | `missions` or `agent`; instruct starts an agent run |
 | `places/get_pose` | `georg_task_manager_msgs/GetPlacePose` | service | goal and turn for a named place (DriveTo block) |
 | `mission_runner/run_tree` | `btcpp_ros2_interfaces/ExecuteTree` | client | runs one mission file |
 | `mission_status` | `georg_task_manager_msgs/MissionStatus` | out, latched | state, current step, outcome |
