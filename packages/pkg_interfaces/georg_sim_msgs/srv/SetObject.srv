@@ -1,0 +1,11 @@
+# Put, move or remove an object in the simulator (pkg_sim). Only in profile sim. Served by georg_sim.
+# Example: name "cup_1", class_id "cup", on "DiningRoom_DiningTable" puts a cup on the table.
+
+string name                    # unique; an object of this name is moved
+string class_id                # COCO class as YOLO reports it, e.g. "cup"; empty removes the object
+string on                      # furniture of the map (polygon name); empty: position is in the map
+geometry_msgs/Point position   # [m] map frame; on furniture: x, y offset from its centre, z unused
+
+---
+bool success
+string message                 # why it was refused, e.g. unknown furniture

@@ -12,7 +12,7 @@ Owner: Lenny Kossyk
 | `georg_gesture_msgs` | `PibGesturesInterface`, `PibFaceFollowInterface`, `PibPose` actions | `pkg_task_manager`, `pkg_pib_model` |
 | `georg_safety_msgs` | `MotionDecision.msg` | `pkg_safety`, `pkg_task_manager` |
 | `georg_perception_msgs` | `Detect.srv`, `ListObjects.srv`, `DescribeScene.srv`, `LocateObject.action` | `pkg_sim`, `pkg_object_memory`, `pkg_object_detection`, `pkg_task_manager`, `pkg_mission_runner` |
-| `georg_sim_msgs` | `ResetSim.action` | `pkg_sim` |
+| `georg_sim_msgs` | `ResetSim.action`, `SetObject.srv` | `pkg_sim` |
 | `georg_speech_msgs` | `Speak`, `Listen` actions | `pkg_pib_bridge`, `pkg_task_manager` |
 | `georg_task_manager_msgs` | `StartMission`, `CancelMission`, `ListMissions`, `SetMode`, `Instruct`, `GetPlacePose` services, `MissionStatus`, `TaskEvent` | `pkg_task_manager`, `pkg_mission_runner` |
 
