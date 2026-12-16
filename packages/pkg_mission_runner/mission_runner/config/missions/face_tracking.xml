@@ -2,20 +2,38 @@
 <root BTCPP_format="4" main_tree_to_execute="face_tracking">
   <include path="../georg_nodes.xml"/>
   <BehaviorTree ID="face_tracking">
-    <Sequence>
-      <RetryUntilSuccessful num_attempts="4"><StartDetection model="yolov6n_coco_640x640"/></RetryUntilSuccessful>
-      <RetryUntilSuccessful num_attempts="2"><StartDetection model="face_detection_yunet_160x120" shaves="4"/></RetryUntilSuccessful>
-      <SubTree ID="ArmsReady"/>
-      <SubTree ID="IntroduceAndAsk" person="{person}" drink="{drink}"/>
-      <SubTree ID="TakeItem" item="bag"/>
-      <ForceSuccess><Gesture gesture="point_to" side="right" mode="bent_arm" hand="open_hand" target_mm="1000;-500;-200"/></ForceSuccess>
-      <Script code="line := name .. ', please come in. To my right is the living room.'"/>
-      <Speak text="{line}"/>
-      <ForceSuccess><Gesture gesture="look_at" target_mm="1000;0;200"/></ForceSuccess>
-      <ForceSuccess><Gesture gesture="go_rest" mode="arms_down"/></ForceSuccess>
-      <Speak text="Please take a free seat and make your self at home."/>
-      <StopDetection model="face_detection_yunet_160x120"/>
-      <StopDetection model="yolov6n_coco_640x640"/>
+    <Sequence name="1 → 2 → 3 → 4 → 5 → 6 → 7">
+      <Sequence name="1. Cameras on">
+        <RetryUntilSuccessful name="Objects (4 tries)" num_attempts="4">
+          <StartDetection model="yolov6n_coco_640x640"/>
+        </RetryUntilSuccessful>
+        <RetryUntilSuccessful name="Faces (2 tries)" num_attempts="2">
+          <StartDetection model="face_detection_yunet_160x120" shaves="4"/>
+        </RetryUntilSuccessful>
+      </Sequence>
+      <SubTree ID="ArmsReady" name="2. Arms ready"/>
+      <SubTree ID="IntroduceAndAsk" name="3. Greet the guest" person="{person}" drink="{drink}"/>
+      <SubTree ID="TakeItem" name="4. Take the bag" item="bag"/>
+      <Sequence name="5. Show the living room">
+        <ForceSuccess name="Point right">
+          <Gesture gesture="point_to" side="right" mode="bent_arm" hand="open_hand" target_mm="1000;-500;-200"/>
+        </ForceSuccess>
+        <Script name="Build sentence" code="line := person .. ', please come in. To my right is the living room.'"/>
+        <Speak name="Say it" text="{line}"/>
+      </Sequence>
+      <Sequence name="6. Back to rest">
+        <ForceSuccess name="Look ahead">
+          <Gesture gesture="look_at" target_mm="1000;0;200"/>
+        </ForceSuccess>
+        <ForceSuccess name="Arms down">
+          <Gesture gesture="go_rest" mode="arms_down"/>
+        </ForceSuccess>
+        <Speak name="Offer a seat" text="Please take a free seat and make yourself at home."/>
+      </Sequence>
+      <Sequence name="7. Cameras off">
+        <StopDetection name="Faces" model="face_detection_yunet_160x120"/>
+        <StopDetection name="Objects" model="yolov6n_coco_640x640"/>
+      </Sequence>
     </Sequence>
   </BehaviorTree>
 </root>

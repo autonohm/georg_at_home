@@ -2,10 +2,12 @@
 <root BTCPP_format="4" main_tree_to_execute="greeting">
   <include path="../georg_nodes.xml"/>
   <BehaviorTree ID="greeting">
-    <Sequence>
-      <SubTree ID="IntroduceAndAsk" person="{person}" drink="{drink}"/>
-      <Script code="line := name .. ', please follow me to the living room.'"/>
-      <Speak text="{line}"/>
+    <Sequence name="1 → 2">
+      <SubTree ID="IntroduceAndAsk" name="1. Greet the guest" person="{person}" drink="{drink}"/>
+      <Sequence name="2. Lead to the living room">
+        <Script name="Build sentence" code="line := person .. ', please follow me to the living room.'"/>
+        <Speak name="Say it" text="{line}"/>
+      </Sequence>
     </Sequence>
   </BehaviorTree>
 </root>

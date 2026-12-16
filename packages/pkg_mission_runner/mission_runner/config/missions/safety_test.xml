@@ -2,6 +2,6 @@
 <root BTCPP_format="4" main_tree_to_execute="safety_test">
   <include path="../georg_nodes.xml"/>
   <BehaviorTree ID="safety_test">
-    <SubTree ID="DriveTo" place="Schreibtisch"/>
+    <SubTree ID="DriveTo" name="Drive to the desk" place="Schreibtisch"/>
   </BehaviorTree>
 </root>

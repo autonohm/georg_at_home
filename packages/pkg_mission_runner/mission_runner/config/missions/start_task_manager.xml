@@ -2,6 +2,6 @@
 <root BTCPP_format="4" main_tree_to_execute="start_task_manager">
   <include path="../georg_nodes.xml"/>
   <BehaviorTree ID="start_task_manager">
-    <Speak text="STARTING TaskManager"/>
+    <Speak name="Say that missions are ready" text="STARTING TaskManager"/>
   </BehaviorTree>
 </root>

@@ -5,67 +5,95 @@
      safety/motion_decisions. -->
 <root BTCPP_format="4">
   <BehaviorTree ID="DriveTo">
-    <Sequence>
-      <PlacePose place="{place}" goal="{goal}" turn_rad="{turn_rad}"/>
-      <NavigateToPose goal="{goal}"/>
+    <Sequence name="1 → 2 → 3">
+      <PlacePose name="1. Look up the place" place="{place}" goal="{goal}" turn_rad="{turn_rad}"/>
+      <NavigateToPose name="2. Drive there" goal="{goal}"/>
       <!-- a narrow spot may have no room to turn to the furniture: tried, not required -->
-      <Precondition if="turn_rad != 0" else="SUCCESS">
-        <ForceSuccess>
-          <Spin angle_rad="{turn_rad}"/>
+      <Precondition name="3. Face the furniture (if any)" if="turn_rad != 0" else="SUCCESS">
+        <ForceSuccess name="Try">
+          <Spin name="Turn" angle_rad="{turn_rad}"/>
         </ForceSuccess>
       </Precondition>
     </Sequence>
   </BehaviorTree>
   <BehaviorTree ID="LookAround">
-    <Spin angle_rad="6.2832"/>
+    <Spin name="Turn once all around" angle_rad="6.2832"/>
   </BehaviorTree>
   <BehaviorTree ID="ArmsReady">
-    <Sequence>
-      <ForceSuccess><Gesture gesture="look_at" target_mm="1000;0;200"/></ForceSuccess>
-      <ForceSuccess><Gesture gesture="go_rest" mode="arms_down"/></ForceSuccess>
-      <ForceSuccess><Gesture gesture="open_hand" side="left"/></ForceSuccess>
-      <ForceSuccess><Gesture gesture="open_hand" side="right"/></ForceSuccess>
+    <Sequence name="1 → 2 → 3 → 4">
+      <ForceSuccess name="1. Look ahead">
+        <Gesture gesture="look_at" target_mm="1000;0;200"/>
+      </ForceSuccess>
+      <ForceSuccess name="2. Arms down">
+        <Gesture gesture="go_rest" mode="arms_down"/>
+      </ForceSuccess>
+      <ForceSuccess name="3. Open left hand">
+        <Gesture gesture="open_hand" side="left"/>
+      </ForceSuccess>
+      <ForceSuccess name="4. Open right hand">
+        <Gesture gesture="open_hand" side="right"/>
+      </ForceSuccess>
     </Sequence>
   </BehaviorTree>
   <BehaviorTree ID="IntroduceAndAsk">
-    <Sequence>
-      <Speak text="Hi, my name is Georg."/>
-      <ForceSuccess><Gesture gesture="greet_person" side="right" mode="wave" target_mm="1000;0;200"/></ForceSuccess>
-      <ForceSuccess><Gesture gesture="go_rest" mode="arms_down"/></ForceSuccess>
-      <Speak text="What's your name?"/>
-      <Listen text="{answer}"/>
-      <ExtractName text="{answer}" person="{person}"/>
-      <Script code="line := 'Nice to meet you ' .. person .. ', you are welcome!'"/>
-      <Speak text="{line}"/>
-      <Script code="line := person .. ', what is your favorite drink?'"/>
-      <Speak text="{line}"/>
-      <Listen text="{drink}"/>
-      <Script code="line := 'All right, ' .. drink .. ' is a good choice'"/>
-      <Speak text="{line}"/>
+    <Sequence name="1 → 2 → 3 → 4">
+      <Sequence name="1. Say hello and wave">
+        <Speak name="Introduce" text="Hi, my name is Georg."/>
+        <ForceSuccess name="Wave">
+          <Gesture gesture="greet_person" side="right" mode="wave" target_mm="1000;0;200"/>
+        </ForceSuccess>
+        <ForceSuccess name="Arms down">
+          <Gesture gesture="go_rest" mode="arms_down"/>
+        </ForceSuccess>
+      </Sequence>
+      <Sequence name="2. Ask the name">
+        <Speak name="Ask" text="What's your name?"/>
+        <Listen name="Listen" text="{answer}"/>
+        <ExtractName name="Find the name" text="{answer}" person="{person}"/>
+        <Script name="Build sentence" code="line := 'Nice to meet you ' .. person .. ', you are welcome!'"/>
+        <Speak name="Welcome" text="{line}"/>
+      </Sequence>
+      <Sequence name="3. Ask the favourite drink">
+        <Script name="Build sentence" code="line := person .. ', what is your favorite drink?'"/>
+        <Speak name="Ask" text="{line}"/>
+        <Listen name="Listen" text="{drink}"/>
+      </Sequence>
+      <Sequence name="4. Confirm the drink">
+        <Script name="Build sentence" code="line := 'All right, ' .. drink .. ' is a good choice'"/>
+        <Speak name="Say it" text="{line}"/>
+      </Sequence>
     </Sequence>
   </BehaviorTree>
   <BehaviorTree ID="TakeItem">
-    <Sequence>
-      <Script code="line := 'Do you have a ' .. item .. ' with you?'"/>
-      <Speak text="{line}"/>
-      <Listen text="{answer}"/>
-      <IfThenElse>
-        <HeardWords text="{answer}" words="yes"/>
-        <Sequence>
-          <ForceSuccess><Gesture gesture="offer_hand" side="left" mode="horizontal_hand"/></ForceSuccess>
-          <Script code="line := 'Okay, I will take your ' .. item .. '. Please put it in my hand and I will close my hand after 5 seconds.'"/>
-          <Speak text="{line}"/>
-          <Wait seconds="5.0"/>
-          <ForceSuccess><Gesture gesture="close_hand" side="left"/></ForceSuccess>
-          <Wait seconds="2.0"/>
+    <Sequence name="1 → 2 → 3">
+      <Sequence name="1. Ask for the item">
+        <Script name="Build sentence" code="line := 'Do you have a ' .. item .. ' with you?'"/>
+        <Speak name="Ask" text="{line}"/>
+        <Listen name="Listen" text="{answer}"/>
+      </Sequence>
+      <IfThenElse name="2. Heard yes?">
+        <HeardWords name="Yes?" text="{answer}" words="yes"/>
+        <Sequence name="Yes: hand out → wait → close">
+          <ForceSuccess name="Hold out the hand">
+            <Gesture gesture="offer_hand" side="left" mode="horizontal_hand"/>
+          </ForceSuccess>
+          <Script name="Build sentence" code="line := 'Okay, I will take your ' .. item .. '. Please put it in my hand and I will close my hand after 5 seconds.'"/>
+          <Speak name="Explain" text="{line}"/>
+          <Wait name="Wait 5 s" seconds="5.0"/>
+          <ForceSuccess name="Close the hand">
+            <Gesture gesture="close_hand" side="left"/>
+          </ForceSuccess>
+          <Wait name="Wait 2 s" seconds="2.0"/>
         </Sequence>
-        <Speak text="Okay."/>
+        <Speak name="No: okay" text="Okay."/>
       </IfThenElse>
-      <ForceSuccess><Gesture gesture="go_rest" mode="arms_down"/></ForceSuccess>
+      <ForceSuccess name="3. Arms down">
+        <Gesture gesture="go_rest" mode="arms_down"/>
+      </ForceSuccess>
     </Sequence>
   </BehaviorTree>
   <BehaviorTree ID="DriveToPose">
-    <NavigateToPose goal="{pose}"/>
+    <NavigateToPose name="Drive to the pose" goal="{pose}"/>
   </BehaviorTree>
   <TreeNodesModel>
     <SubTree ID="DriveTo">

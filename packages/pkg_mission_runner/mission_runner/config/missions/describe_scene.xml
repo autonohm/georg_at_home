@@ -2,9 +2,9 @@
 <root BTCPP_format="4" main_tree_to_execute="describe_scene">
   <include path="../georg_nodes.xml"/>
   <BehaviorTree ID="describe_scene">
-    <Sequence>
-      <DescribeScene text="{scene}"/>
-      <Speak text="{scene}"/>
+    <Sequence name="1 → 2">
+      <DescribeScene name="1. Describe what the camera sees" text="{scene}"/>
+      <Speak name="2. Say it" text="{scene}"/>
     </Sequence>
   </BehaviorTree>
 </root>

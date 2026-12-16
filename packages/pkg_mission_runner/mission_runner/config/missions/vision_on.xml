@@ -2,9 +2,13 @@
 <root BTCPP_format="4" main_tree_to_execute="vision_on">
   <include path="../georg_nodes.xml"/>
   <BehaviorTree ID="vision_on">
-    <Sequence>
-      <RetryUntilSuccessful num_attempts="4"><StartDetection model="yolov6n_coco_640x640"/></RetryUntilSuccessful>
-      <RetryUntilSuccessful num_attempts="4"><StartDetection model="face_detection_yunet_160x120" shaves="4"/></RetryUntilSuccessful>
+    <Sequence name="1 → 2">
+      <RetryUntilSuccessful name="1. Objects on (4 tries)" num_attempts="4">
+        <StartDetection model="yolov6n_coco_640x640"/>
+      </RetryUntilSuccessful>
+      <RetryUntilSuccessful name="2. Faces on (4 tries)" num_attempts="4">
+        <StartDetection model="face_detection_yunet_160x120" shaves="4"/>
+      </RetryUntilSuccessful>
     </Sequence>
   </BehaviorTree>
 </root>

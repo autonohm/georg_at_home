@@ -2,37 +2,61 @@
 <root BTCPP_format="4" main_tree_to_execute="party_reception">
   <include path="../georg_nodes.xml"/>
   <BehaviorTree ID="party_reception">
-    <Sequence>
-      <Speak text="STARTING MISSION PartyReception driving to start position"/>
-      <SubTree ID="ArmsReady"/>
-      <SubTree ID="DriveToPose" pose="0;0;0"/>
-      <Wait seconds="5.0"/>
-      <Speak text="Guest should be arriving right about now I m gonna take a look if they are already at the entrance."/>
-      <SubTree ID="DriveToPose" pose="2.9;1.35;-90"/>
-      <SubTree ID="IntroduceAndAsk" person="{person}" drink="{drink}"/>
-      <SubTree ID="TakeItem" item="welcoming gift"/>
-      <Script code="line := name .. ', please follow me to the living room.'"/>
-      <Speak text="{line}"/>
-      <SubTree ID="DriveToPose" pose="0.77;-0.24;-30"/>
-      <Wait seconds="3.0"/>
-      <Script code="line := 'May I introduce ' .. name .. ', his favorite drink is ' .. drink .. ' also he got a welcoming gift for you'"/>
-      <Speak text="{line}"/>
-      <Script code="line := name .. ', I have a free seat for you'"/>
-      <Speak text="{line}"/>
-      <ForceSuccess><Gesture gesture="look_at" target_mm="1000;-800;-200"/></ForceSuccess>
-      <ForceSuccess><Gesture gesture="point_to" side="right" mode="bent_arm" hand="open_hand" target_mm="1000;-500;-200"/></ForceSuccess>
-      <Speak text="Please take the seat to my right"/>
-      <Wait seconds="2.0"/>
-      <SubTree ID="ArmsReady"/>
-      <Speak text="I am going to bring your welcoming gift to the host now"/>
-      <SubTree ID="DriveToPose" pose="1.16;0.44;-30"/>
-      <Speak text="Here is your welcoming gift, please take it"/>
-      <ForceSuccess><Gesture gesture="offer_hand" side="left" mode="horizontal_hand"/></ForceSuccess>
-      <ForceSuccess><Gesture gesture="open_hand" side="left"/></ForceSuccess>
-      <Wait seconds="3.0"/>
-      <ForceSuccess><Gesture gesture="go_rest" mode="arms_down"/></ForceSuccess>
-      <Speak text="I am going to drive back to wait for the next guest now, please enjoy your time together"/>
-      <SubTree ID="DriveToPose" pose="0;0;0"/>
+    <Sequence name="1 → 2 → 3 → 4 → 5 → 6 → 7">
+      <Sequence name="1. Go to the start">
+        <Speak name="Announce" text="STARTING MISSION PartyReception driving to start position"/>
+        <SubTree ID="ArmsReady" name="Arms ready"/>
+        <SubTree ID="DriveToPose" name="Drive to the start" pose="0;0;0"/>
+        <Wait name="Wait for the guest" seconds="5.0"/>
+      </Sequence>
+      <Sequence name="2. Meet the guest at the door">
+        <Speak name="Announce" text="Guest should be arriving right about now I m gonna take a look if they are already at the entrance."/>
+        <SubTree ID="DriveToPose" name="Drive to the door" pose="2.9;1.35;-90"/>
+        <SubTree ID="IntroduceAndAsk" name="Greet the guest" person="{person}" drink="{drink}"/>
+        <SubTree ID="TakeItem" name="Take the gift" item="welcoming gift"/>
+      </Sequence>
+      <Sequence name="3. Lead to the living room">
+        <Script name="Build sentence" code="line := person .. ', please follow me to the living room.'"/>
+        <Speak name="Say it" text="{line}"/>
+        <SubTree ID="DriveToPose" name="Drive to the living room" pose="0.77;-0.24;-30"/>
+        <Wait name="Let the guest catch up" seconds="3.0"/>
+      </Sequence>
+      <Sequence name="4. Introduce the guest">
+        <Script name="Build sentence" code="line := 'May I introduce ' .. person .. ', his favorite drink is ' .. drink .. ' also he got a welcoming gift for you'"/>
+        <Speak name="Introduce" text="{line}"/>
+        <Script name="Build sentence" code="line := person .. ', I have a free seat for you'"/>
+        <Speak name="Offer a seat" text="{line}"/>
+      </Sequence>
+      <Sequence name="5. Show the seat">
+        <ForceSuccess name="Look at the seat">
+          <Gesture gesture="look_at" target_mm="1000;-800;-200"/>
+        </ForceSuccess>
+        <ForceSuccess name="Point right">
+          <Gesture gesture="point_to" side="right" mode="bent_arm" hand="open_hand" target_mm="1000;-500;-200"/>
+        </ForceSuccess>
+        <Speak name="Say it" text="Please take the seat to my right"/>
+        <Wait name="Pause" seconds="2.0"/>
+        <SubTree ID="ArmsReady" name="Arms ready again"/>
+      </Sequence>
+      <Sequence name="6. Hand the gift to the host">
+        <Speak name="Announce" text="I am going to bring your welcoming gift to the host now"/>
+        <SubTree ID="DriveToPose" name="Drive to the host" pose="1.16;0.44;-30"/>
+        <Speak name="Offer the gift" text="Here is your welcoming gift, please take it"/>
+        <ForceSuccess name="Hold out the hand">
+          <Gesture gesture="offer_hand" side="left" mode="horizontal_hand"/>
+        </ForceSuccess>
+        <ForceSuccess name="Open the hand">
+          <Gesture gesture="open_hand" side="left"/>
+        </ForceSuccess>
+        <Wait name="Pause" seconds="3.0"/>
+        <ForceSuccess name="Arms down">
+          <Gesture gesture="go_rest" mode="arms_down"/>
+        </ForceSuccess>
+      </Sequence>
+      <Sequence name="7. Back to the start">
+        <Speak name="Announce" text="I am going to drive back to wait for the next guest now, please enjoy your time together"/>
+        <SubTree ID="DriveToPose" name="Drive back to the start" pose="0;0;0"/>
+      </Sequence>
     </Sequence>
   </BehaviorTree>
 </root>
