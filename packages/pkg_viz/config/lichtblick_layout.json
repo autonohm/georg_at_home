@@ -478,6 +478,28 @@
       },
       "imageMode": {},
       "followTf": "map"
+    },
+    "CallService!modeagent": {
+      "serviceName": "/task_manager/set_mode",
+      "requestPayload": "{\"mode\": \"agent\"}",
+      "layout": "vertical",
+      "buttonText": "Modus agent",
+      "buttonColor": "#2e7d32"
+    },
+    "CallService!modemissions": {
+      "serviceName": "/task_manager/set_mode",
+      "requestPayload": "{\"mode\": \"missions\"}",
+      "layout": "vertical",
+      "buttonText": "Modus missions",
+      "buttonColor": "#1565c0"
+    },
+    "Publish!setworld": {
+      "topicName": "/sim/set_world",
+      "datatype": "std_msgs/msg/String",
+      "buttonText": "Welt wechseln",
+      "buttonColor": "#6a1b9a",
+      "advancedView": true,
+      "value": "{\"data\": \"0941_841859.yaml\"}"
     }
   },
   "globalVariables": {},
@@ -492,7 +514,19 @@
       "direction": "row",
       "first": {
         "first": "Image!1jm1byo",
-        "second": "CallService!2y7u4tr",
+        "second": {
+          "direction": "column",
+          "first": "CallService!2y7u4tr",
+          "second": {
+            "direction": "row",
+            "first": {
+              "direction": "column",
+              "first": "CallService!modeagent",
+              "second": "CallService!modemissions"
+            },
+            "second": "Publish!setworld"
+          }
+        },
         "direction": "column"
       },
       "second": {
