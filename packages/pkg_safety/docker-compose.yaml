@@ -5,6 +5,24 @@ services:
   safety:
     profiles: [sim, real]
     image: safety
+    # projectctl watch: code changes reach the running container without a build
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./safety/safety
+          target: /ws/install/safety/lib/python3.12/site-packages/safety
+          ignore: [__pycache__/]
+        - action: sync+restart
+          path: ./safety/config
+          target: /ws/install/safety/share/safety/config
+        - action: sync+restart
+          path: ./safety/launch
+          target: /ws/install/safety/share/safety/launch
+        # new nodes or dependencies need the image built again
+        - action: rebuild
+          path: ./safety/setup.py
+        - action: rebuild
+          path: ./safety/package.xml
     container_name: safety
     build:
       context: .
