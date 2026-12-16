@@ -21,7 +21,6 @@ outside:
 interfaces:
   pkg_drive:
     - [cmd_vel/nav, in]
-    - [vel_locks/task_manager, in]
     - [safety/velocity_lock, in]
     - [cmd_vel, out]
   pkg_slam: [[merged_scan, in], [map, out], [odom/lidar, out]]

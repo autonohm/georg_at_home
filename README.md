@@ -49,9 +49,8 @@ flowchart TB
         hardware[/"Hardware: Lidare, Motorsteuerung (CAN)"/]
         ollama[/"Ollama auf dem Host: LLM qwen3:8b"/]
     end
-    pkg_body_kinematics -.->|"apply_joint_trajectory"| pib_backend
     pkg_body_kinematics -->|"global_costmap/footprint<br>local_costmap/footprint"| pkg_nav2
-    pkg_body_kinematics -.->|"apply_joint_trajectory"| pkg_pib_model
+    pkg_body_kinematics -.->|"safety/apply_joint_trajectory"| pkg_safety
     pkg_drive -->|"cmd_vel"| pkg_sim
     pkg_drive -.->|"set_mode"| pkg_task_manager
     pkg_eval -.->|"perception/forget"| pkg_object_memory
@@ -63,6 +62,7 @@ flowchart TB
     pkg_mission_runner -.->|"navigate_to_pose<br>spin"| pkg_nav2
     pkg_mission_runner -.->|"perception/describe_scene"| pkg_object_detection
     pkg_mission_runner -.->|"audio/listen<br>speech/speak"| pkg_pib_bridge
+    pkg_mission_runner -->|"mission_runner/heartbeat"| pkg_safety
     pkg_mission_runner -.->|"places/get_pose"| pkg_task_manager
     pkg_nav2 -->|"cmd_vel/nav"| pkg_drive
     pkg_nav2 -->|"global_costmap/costmap"| pkg_explore
@@ -70,7 +70,9 @@ flowchart TB
     pkg_object_detection -->|"perception/detections"| pkg_object_memory
     pkg_object_memory -->|"perception/objects_cloud"| pkg_nav2
     pkg_pib_model -->|"joint_states"| pkg_body_kinematics
+    pkg_safety -.->|"apply_joint_trajectory"| pib_backend
     pkg_safety -->|"safety/velocity_lock"| pkg_drive
+    pkg_safety -.->|"apply_joint_trajectory"| pkg_pib_model
     pkg_safety -->|"safety/motion_decisions"| pkg_task_manager
     pkg_sim -->|"merged_scan"| pkg_nav2
     pkg_sim -->|"chest_camera/depth/image_raw"| pkg_object_detection
@@ -78,12 +80,12 @@ flowchart TB
     pkg_sim -->|"merged_scan"| pkg_slam
     pkg_slam -->|"map"| pkg_explore
     pkg_slam -->|"map<br>odom/lidar"| pkg_nav2
-    pkg_task_manager -->|"vel_locks/task_manager"| pkg_drive
     pkg_task_manager -.->|"pib_gestures_interface"| pkg_gestures
     pkg_task_manager -.->|"navigate_to_pose<br>spin"| pkg_nav2
     pkg_task_manager -.->|"perception/detect<br>perception/locate_object"| pkg_object_detection
     pkg_task_manager -.->|"perception/list_objects"| pkg_object_memory
     pkg_task_manager -.->|"audio/listen<br>speech/speak"| pkg_pib_bridge
+    pkg_task_manager -->|"task_manager/heartbeat"| pkg_safety
     pkg_task_manager -.->|"perception/detect<br>perception/locate_object"| pkg_sim
     pkg_drive -.->|"Fahrbefehle (CAN)"| hardware
     hardware -.->|"Lidar-Scans"| pkg_slam
@@ -109,7 +111,7 @@ flowchart TB
 | [pkg_gestures](packages/pkg_gestures/README.md) | Arm und Körper | Gestures (point, greet, look at, hands) and face follow of pib as their own container; moved out of `pkg_task_manager`. | Lenny Kossyk |
 | [pkg_pib_bridge](packages/pkg_pib_bridge/README.md) | Arm und Körper | Bridge between Georg's stack and [pib-backend](https://github.com/pib-rocks/pib-backend): speech, listening and – on the robot – named poses, with a fixed allowlist. | Lenny Kossyk |
 | [pkg_face_ui](packages/pkg_face_ui/README.md) | Arm und Körper | Face display for Georg: draws the pib eyes and shows simple on-screen dialogs. | – |
-| [pkg_sim](packages/pkg_sim/README.md) | Sim und Auswertung | Simulates Georg's mobile base, lidars, head camera and chest RGB-D camera in a polygon map or a MolmoSpaces house; with a GPU the cameras can render a 3D Gaussian Splatting scene. Owner: Lenny Kossyk · Status: in progress | Lenny Kossyk |
+| [pkg_sim](packages/pkg_sim/README.md) | Sim und Auswertung | Simulates Georg's mobile base, lidars, head camera and chest RGB-D camera in a polygon map, a MolmoSpaces house or an InteriorGS apartment; with a GPU the cameras can render a 3D Gaussian Splatting scene. Owner: Lenny Kossyk · Status: in progress | Lenny Kossyk |
 | [pkg_replay](packages/pkg_replay/README.md) | Sim und Auswertung | Replays a recording without its SLAM output, so the live stack (SLAM) runs on it like on the robot. | Lenny Kossyk |
 | [pkg_eval](packages/pkg_eval/README.md) | Sim und Auswertung | Evaluation rig: Georg's agent on rai_bench cases (fake world, several Ollama models) and on sim scenarios at night. | Lenny Kossyk |
 | [pkg_viz](packages/pkg_viz/README.md) | Werkzeuge | Visualisation package (RVIZ + RQT) | – |

@@ -16,6 +16,7 @@ find_package(georg_task_manager_msgs REQUIRED)
 find_package(nav2_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_action REQUIRED)
+find_package(std_msgs REQUIRED)
 
 add_library(mission_tree src/mission_tree.cpp src/text_rules.cpp)
 target_link_libraries(mission_tree PUBLIC behaviortree_cpp::behaviortree_cpp)
@@ -26,7 +27,7 @@ add_executable(mission_runner src/mission_runner_node.cpp src/blocks_actions.cpp
 target_link_libraries(mission_runner mission_tree)
 ament_target_dependencies(mission_runner behaviortree_ros2 btcpp_ros2_interfaces datatypes
   geometry_msgs georg_gesture_msgs georg_perception_msgs georg_speech_msgs
-  georg_task_manager_msgs nav2_msgs rclcpp rclcpp_action)
+  georg_task_manager_msgs nav2_msgs rclcpp rclcpp_action std_msgs)
 
 install(TARGETS mission_runner DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY config launch DESTINATION share/${PROJECT_NAME})

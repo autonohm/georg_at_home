@@ -15,7 +15,6 @@ flowchart LR
     RC -->|cmd_vel/teleop_raw| U(joy_idle_filter)
     U -->|cmd_vel/teleop, priority 100| M(twist_mux)
     N[/cmd_vel/nav/] -->|priority 10| M
-    L[/vel_locks/task_manager/] -->|lock, priority 50| M
     S[/safety/velocity_lock/] -->|lock, priority 50| M
     M -->|cmd_vel/limiter| T(twist_limiter)
     T --> C[/cmd_vel/]
@@ -52,7 +51,6 @@ classDiagram
 | Name | Type | Direction | Content |
 |---|---|---|---|
 | `cmd_vel/nav` | `geometry_msgs/Twist` | in | Nav2, priority 10 |
-| `vel_locks/task_manager` | `std_msgs/Bool` | in | heartbeat of the task manager; silent 0.5 s → Nav2 blocked |
 | `safety/velocity_lock` | `std_msgs/Bool` | in | pkg_safety; locked or silent 0.5 s → Nav2 blocked |
 | `cmd_vel/teleop_raw` | `geometry_msgs/Twist` | in | joystick via `remote_control` |
 | `/cmd_vel` | `geometry_msgs/Twist` | out | limited velocity, 20 Hz; zeros for `hold_zeros_s` after the last motion, then silent |

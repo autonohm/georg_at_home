@@ -40,14 +40,8 @@
         topic: vel_locks/pause_navigation
         timeout: 0.0
         priority: 100  # same as the joystick, so it does not block it
-      # heartbeat of the task manager: silent for 0.5 s (crash, docker stop/pause) -> Nav2 blocked,
-      # the joystick (priority 100) still works
-      task_manager:
-        topic: vel_locks/task_manager
-        timeout: 0.5
-        priority: 50
-      # L4 (pkg_safety): locked unless motion is approved (sim or operator holds enable);
-      # silent for 0.5 s -> locked; the joystick (priority 100) still works
+      # pkg_safety: locked unless the operator holds enable (sim: always) and task manager and
+      # mission runner send heartbeats; silent for 0.5 s -> locked; the joystick still works
       safety:
         topic: safety/velocity_lock
         timeout: 0.5

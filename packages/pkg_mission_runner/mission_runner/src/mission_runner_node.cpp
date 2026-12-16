@@ -11,6 +11,9 @@
 #include <thread>
 
 #include <btcpp_ros2_interfaces/action/execute_tree.hpp>
+#include <rclcpp/rclcpp.hpp>
+#include <rclcpp_action/rclcpp_action.hpp>
+#include <std_msgs/msg/empty.hpp>
 
 namespace
 {
@@ -29,8 +32,11 @@ public:
     missions_dir_(declare_parameter<std::string>("missions_dir", "/missions")),
     palette_(declare_parameter<std::string>("palette_file", "/georg_nodes.xml")),
     tick_period_(rclcpp::Duration::from_seconds(declare_parameter("tick_period_s", 0.02))),
-    events_(create_publisher<mission_runner::TaskEvents::Event>("task_manager/task_events", 50))
+    events_(create_publisher<mission_runner::TaskEvents::Event>("task_manager/task_events", 50)),
+    heartbeat_(create_publisher<std_msgs::msg::Empty>("mission_runner/heartbeat", 10))
   {
+    // pkg_safety stops the base when this falls silent (heartbeat_timeout_s 0.5 s)
+    heartbeat_timer_ = create_timer(200ms, [this] { heartbeat_->publish(std_msgs::msg::Empty()); });
     server_ = rclcpp_action::create_server<ExecuteTree>(
       this, "mission_runner/run_tree",
       [this](const auto &, const auto & goal) { return accept(goal); },
@@ -53,6 +59,7 @@ public:
 
   void request_stop()
   {
+    heartbeat_timer_->cancel();
     stopping_ = true;
     wake_.notify_one();
   }
@@ -151,6 +158,8 @@ private:
   std::shared_ptr<TreeGoal> pending_;
   std::thread worker_;
   rclcpp_action::Server<ExecuteTree>::SharedPtr server_;
+  rclcpp::Publisher<std_msgs::msg::Empty>::SharedPtr heartbeat_;
+  rclcpp::TimerBase::SharedPtr heartbeat_timer_;
 };
 }  // namespace
 

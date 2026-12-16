@@ -14,7 +14,7 @@ flowchart LR
     N -->|ExecuteTree| B(mission_runner)
     B -->|places/get_pose| N
     N --> M[/mission_status/]
-    N --> H[/vel_locks/task_manager heartbeat/]
+    N --> H[/task_manager/heartbeat: pkg_safety/]
     N -->|agent| A[/speech, listen, gestures, navigate_to_pose, spin, perception/]
     F[/safety/motion_decisions/] -->|why a drive stopped| N
 ```
@@ -157,7 +157,7 @@ classDiagram
     on_get_pose(request: GetPlacePose.Request, response: GetPlacePose.Response) GetPlacePose.Response
   }
   class PoseTracker {
-    state
+    state : Any
     tf_buffer
     tf_listener
     on_map_pose_timer() None
@@ -202,7 +202,6 @@ classDiagram
     heartbeat_timer
     mission_id : str
     mission_thread : threading.Thread | None
-    place_pose
     robot
     status_pub
     trees
@@ -226,14 +225,12 @@ classDiagram
   AgentMode --* TaskManagerNode : agent_mode
   Finish --* AgentRunner : finish
   Georg --* TaskManagerNode : robot
-  PoseTracker --* Georg : pose_tracker
   RobotState --* Georg : state
-  PlacePose --* TaskManagerNode : place_pose
+  PoseTracker --* Georg : pose_tracker
   FakeFuture --* FakeHandle : result_future
   TreeMissions --* TaskManagerNode : trees
   AgentRunner --o AgentMode : runner
   Known --o PlacePose : known
-  RobotState --o PoseTracker : state
   RobotState --o PlacePose : state
 ```
 <!-- diagram:end -->
@@ -247,7 +244,7 @@ classDiagram
 | `places/get_pose` | `georg_task_manager_msgs/GetPlacePose` | service | goal and turn for a named place (DriveTo block) |
 | `mission_runner/run_tree` | `btcpp_ros2_interfaces/ExecuteTree` | client | runs one mission file |
 | `mission_status` | `georg_task_manager_msgs/MissionStatus` | out, latched | state, current step, outcome |
-| `vel_locks/task_manager` | `std_msgs/Bool` | out, 5 Hz | heartbeat; silent → twist_mux blocks Nav2 |
+| `task_manager/heartbeat` | `std_msgs/Empty` | out, 5 Hz | silent 0.5 s → pkg_safety stops the base |
 | `safety/motion_decisions` | `georg_safety_msgs/MotionDecision` | in | last refusal = reason a drive stopped |
 | `speech/speak`, `audio/listen`, `pib_gestures_interface`, `navigate_to_pose`, `spin` | actions | client | agent tools |
 | `perception/detect`, `perception/locate_object`, `perception/list_objects` | `georg_perception_msgs` | client | agent tools |

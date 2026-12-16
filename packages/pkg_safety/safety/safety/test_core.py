@@ -1,6 +1,6 @@
-"""Tests for the motion decision and the dead-man input."""
+"""Tests for the motion decision, the dead-man input and the heartbeats."""
 
-from safety.core import motion_allowed, moving, operator_enabled
+from safety.core import Decision, base_allowed, motion_allowed, moving, operator_enabled, silent
 
 
 def test_auto_approve_allows_motion():
@@ -34,3 +34,20 @@ def test_only_non_zero_commands_move():
     assert moving(0.1, 0.0, 0.0)
     assert moving(0.0, 0.0, -0.2)
     assert not moving(0.0, 0.0, 0.0)
+
+
+def test_heartbeats_that_stopped_or_never_came_are_silent():
+    beats = {"task_manager/heartbeat": 10.0, "mission_runner/heartbeat": None}
+    assert silent(beats, 10.2, 0.5) == ["mission_runner/heartbeat"]
+    assert silent(beats, 10.6, 0.5) == list(beats)
+
+
+def test_base_needs_motion_allowed_and_every_heartbeat():
+    allowed = Decision(True, "operator holds enable")
+    assert base_allowed(allowed, []) == allowed
+    refused = base_allowed(allowed, ["task_manager/heartbeat"])
+    assert not refused.allowed
+    assert refused.reason == "no heartbeat on task_manager/heartbeat"
+    assert base_allowed(motion_allowed(False, False), ["x"]).reason == (
+        "operator does not hold enable"
+    )

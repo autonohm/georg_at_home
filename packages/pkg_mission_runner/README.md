@@ -15,6 +15,7 @@ flowchart LR
     N -->|StartDetection, DescribeScene| D[object_detection]
     N -->|PlacePose| T
     N --> E[/task_manager/task_events/]
+    N --> H[/mission_runner/heartbeat: pkg_safety/]
 ```
 
 ## Classes
@@ -28,6 +29,7 @@ flowchart LR
 |---|---|---|---|
 | `mission_runner/run_tree` | `btcpp_ros2_interfaces/ExecuteTree` | in | mission id, payload `{run_id, request_id}` |
 | `task_manager/task_events` | `georg_task_manager_msgs/TaskEvent` | out | start and end of every block |
+| `mission_runner/heartbeat` | `std_msgs/Empty` | out, 5 Hz | silent 0.5 s → pkg_safety stops the base |
 | `speech/speak`, `audio/listen` | `georg_speech_msgs` actions | client | Speak, Listen |
 | `pib_gestures_interface` | `georg_gesture_msgs/PibGesturesInterface` | client | Gesture |
 | `navigate_to_pose`, `spin` | `nav2_msgs` actions | client | NavigateToPose, Spin (pkg_safety may cancel them) |

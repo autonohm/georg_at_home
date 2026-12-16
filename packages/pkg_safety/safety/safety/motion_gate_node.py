@@ -2,7 +2,8 @@
 """Motion gate: Georg moves only while the operator holds enable (sim: always), and says why not.
 
 - MotionGate: one rule for the base and the joints, input safety/operator_enable (dead-man)
-  base: safety/velocity_lock for twist_mux; Nav2 commands while locked cancel its goals
+  base: also needs the heartbeats of task manager and mission runner;
+  safety/velocity_lock for twist_mux; Nav2 commands while locked cancel its goals
   joints: safety/apply_joint_trajectory forwards to /apply_joint_trajectory only when allowed
   every refusal: safety/motion_decisions
 - main: entry point
@@ -14,9 +15,9 @@ from datatypes.srv import ApplyJointTrajectory
 from geometry_msgs.msg import Twist
 from georg_safety_msgs.msg import MotionDecision
 from rclpy.node import Node
-from std_msgs.msg import Bool
+from std_msgs.msg import Bool, Empty
 
-from safety.core import Decision, motion_allowed, moving, operator_enabled
+from safety.core import Decision, base_allowed, motion_allowed, moving, operator_enabled, silent
 
 NODE_NAME = "motion_gate"
 LOCK_PERIOD_S = 0.1  # twist_mux lock timeout is 0.5 s (pkg_drive)
@@ -30,7 +31,10 @@ class MotionGate(Node):
         self.auto_approve = self.declare_parameter("auto_approve", False).value
         self.enable_timeout_s = self.declare_parameter("enable_timeout_s", 0.5).value
         actions = self.declare_parameter("nav2_actions", ["navigate_to_pose", "spin"]).value
+        beats = self.declare_parameter("heartbeats", [""]).value
+        self.heartbeat_timeout_s = self.declare_parameter("heartbeat_timeout_s", 0.5).value
         self.last_enable_s: float | None = None
+        self.last_beats_s: dict[str, float | None] = {topic: None for topic in beats if topic}
         self.base_refused = False
         self.decisions = self.create_publisher(MotionDecision, "safety/motion_decisions", 10)
         self.lock = self.create_publisher(Bool, "safety/velocity_lock", 10)
@@ -41,6 +45,10 @@ class MotionGate(Node):
         self.motors = self.create_client(ApplyJointTrajectory, "/apply_joint_trajectory")
         self.create_subscription(Bool, "safety/operator_enable", self.on_operator_enable, 10)
         self.create_subscription(Twist, "cmd_vel/nav", self.on_nav_command, 10)
+        for topic in self.last_beats_s:
+            self.create_subscription(
+                Empty, topic, lambda _msg, topic=topic: self.on_heartbeat(topic), 10
+            )
         self.create_service(
             ApplyJointTrajectory, "safety/apply_joint_trajectory", self.on_apply_joint_trajectory
         )
@@ -54,9 +62,17 @@ class MotionGate(Node):
         """
         self.last_enable_s = self._now_s() if msg.data else None
 
+    def on_heartbeat(self, topic: str) -> None:
+        """Remember that a commander of the base is alive.
+
+        Args:
+            topic: Heartbeat topic of the task manager or the mission runner.
+        """
+        self.last_beats_s[topic] = self._now_s()
+
     def on_lock_timer(self) -> None:
-        """Lock Nav2 in twist_mux unless motion is allowed; silence locks it too."""
-        allowed = self._decision().allowed
+        """Lock Nav2 in twist_mux unless the base may move; silence locks it too."""
+        allowed = self._base_decision().allowed
         self.base_refused = self.base_refused and not allowed
         self.lock.publish(Bool(data=not allowed))
 
@@ -66,7 +82,7 @@ class MotionGate(Node):
         Args:
             msg: Velocity command of Nav2 (before twist_mux).
         """
-        decision = self._decision()
+        decision = self._base_decision()
         if decision.allowed or self.base_refused:
             return
         if not moving(msg.linear.x, msg.linear.y, msg.angular.z):
@@ -102,6 +118,10 @@ class MotionGate(Node):
     def _decision(self) -> Decision:
         enabled = operator_enabled(self.last_enable_s, self._now_s(), self.enable_timeout_s)
         return motion_allowed(self.auto_approve, enabled)
+
+    def _base_decision(self) -> Decision:
+        beats = silent(self.last_beats_s, self._now_s(), self.heartbeat_timeout_s)
+        return base_allowed(self._decision(), beats)
 
     def _report(self, requester: str, description: str, decision: Decision) -> None:
         self.decisions.publish(

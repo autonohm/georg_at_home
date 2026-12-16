@@ -43,6 +43,7 @@ pkg_safety ──Lock / Gate / Nav2-Cancel──▶ Motoren (Basis und Arme)
 
 - `safety/operator_enable` (Bool) ist ein Totmannschalter, Gerät noch offen (Knopf, Laptop, Notaus).
 - Freigabe = `auto_approve` (Sim) **oder** innerhalb der letzten 0,5 s ein `true` empfangen.
+- Basis zusätzlich nur, solange `task_manager/heartbeat` und `mission_runner/heartbeat` kommen (statt eigenem twist_mux-Lock des Task Managers). Ein toter Auftraggeber kann sein Nav2-Ziel nicht mehr abbrechen; so fährt Georg auch nach dessen Neustart nicht weiter.
 - Kein `ConfirmMotion`: Ohne Freigabe sperrt das Lock die Basis, `motion_gate` bricht laufende Nav2-Ziele ab und meldet den Grund auf `safety/motion_decisions`. Der Joystick bleibt frei.
 - Gilt für **jede** Bewegung. Fahren läuft über das `twist_mux`-Lock. Arme, Hände und Kopf laufen über `safety/apply_joint_trajectory` (in `motion_gate`, leitet nur bei Freigabe an `/apply_joint_trajectory` weiter). Alle Arm-Clients (Gesten, Kopfnachführung, `arm/move_to_pose`, `pib/pose`) nutzen das Gate.
 

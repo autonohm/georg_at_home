@@ -1,7 +1,7 @@
 """Task manager node: runs XML missions on the mission runner or RAI agent instructions.
 
 - TaskManagerNode: start/cancel/list_missions, set_mode, instruct (AgentMode); mission_status
-- Heartbeat: publishes vel_locks/task_manager; twist_mux blocks Nav2 when it stops
+- Heartbeat: publishes task_manager/heartbeat; pkg_safety stops the base when it stops
 - PlacePose: places/get_pose for the DriveTo block
 """
 
@@ -15,7 +15,7 @@ from georg_task_manager_msgs.msg import MissionStatus
 from georg_task_manager_msgs.srv import CancelMission, ListMissions, StartMission
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
-from std_msgs.msg import Bool
+from std_msgs.msg import Empty
 
 from .agent_missions import mission_tool
 from .agent_mode import AgentMode, read_known
@@ -26,7 +26,7 @@ from .georg import Georg
 from .place_pose import PlacePose
 from .tree_mission import TreeMissions
 
-HEARTBEAT_PERIOD_S = 0.2  # twist_mux lock timeout is 0.5 s (pkg_drive)
+HEARTBEAT_PERIOD_S = 0.2  # pkg_safety heartbeat_timeout_s is 0.5 s
 STOP_TIMEOUT_S = 3.0  # below the 5 s stop_grace_period of docker-compose.yaml
 STATES = {
     None: MissionStatus.RUNNING,
@@ -59,15 +59,15 @@ class TaskManagerNode(Node):
         self.mission_thread: threading.Thread | None = None
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.status_pub = self.create_publisher(MissionStatus, "mission_status", latched)
-        self.heartbeat_pub = self.create_publisher(Bool, "vel_locks/task_manager", 10)
+        self.heartbeat_pub = self.create_publisher(Empty, "task_manager/heartbeat", 10)
         self.create_service(StartMission, "start_mission", self.on_start_mission)
         self.create_service(CancelMission, "cancel_mission", self.on_cancel_mission)
         self.create_service(ListMissions, "list_missions", self.on_list_missions)
         self.heartbeat_timer = self.create_timer(HEARTBEAT_PERIOD_S, self.on_heartbeat_timer)
 
     def on_heartbeat_timer(self) -> None:
-        """Publish an open lock; silence means the task manager is gone or hangs."""
-        self.heartbeat_pub.publish(Bool(data=False))
+        """Say the task manager lives; silence means it is gone or hangs."""
+        self.heartbeat_pub.publish(Empty())
 
     def on_start_mission(
         self, request: StartMission.Request, response: StartMission.Response
@@ -182,7 +182,7 @@ class TaskManagerNode(Node):
     def stop(self) -> None:
         """Stop the heartbeat and the mission, spinning so the goal cancel reaches Nav2.
 
-        Without heartbeat twist_mux blocks Nav2 after 0.5 s even if the cancel gets lost.
+        Without heartbeat pkg_safety stops the base after 0.5 s even if the cancel gets lost.
         """
         self.get_logger().info("Stop requested: heartbeat off, aborting mission")
         self.heartbeat_timer.cancel()

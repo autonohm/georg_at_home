@@ -3,3 +3,6 @@ motion_gate:
     auto_approve: false        # true only in profile sim (launch argument); real needs the operator
     enable_timeout_s: 0.5      # one safety/operator_enable message holds this long [s]
     nav2_actions: ["navigate_to_pose", "spin"]   # goals cancelled when Nav2 moves while locked
+    # the base moves only while these send std_msgs/Empty; silent = that commander is dead
+    heartbeats: ["task_manager/heartbeat", "mission_runner/heartbeat"]
+    heartbeat_timeout_s: 0.5   # one heartbeat holds this long [s]
