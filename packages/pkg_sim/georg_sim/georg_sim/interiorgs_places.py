@@ -14,7 +14,9 @@ from georg_sim.footprint import centroid, convex_hull
 from georg_sim.interiorgs_rooms import Item, dining_chairs
 from georg_sim.world import Point, World, _dist_point_segment, _edges, _inside
 
-CLEARANCE_M = 0.42  # circle around Georg's 0.60 x 0.58 m footprint: room to turn on a place
+# room to turn on a place: the farthest corner of Georg's arms-down footprint
+# (x -0.30..0.39 m, y -0.29..0.28 m) is 0.49 m from base_footprint, plus 3 cm
+CLEARANCE_M = 0.52
 REACH_M = 0.9  # a furniture place is at most this far from the furniture
 SPOT_GRID_M = 0.1
 Reach = Callable[[Point], bool]  # True for points Georg can drive to

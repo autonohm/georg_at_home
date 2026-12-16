@@ -25,6 +25,16 @@ def test_room_place_is_the_free_spot_nearest_the_centre_that_georg_reaches():
     assert not interiorgs_places.room_places({"Hallway": ROOM}, world, lambda _: False)
 
 
+def test_a_room_place_leaves_room_for_georg_to_turn_on_the_spot():
+    # measured in the 0744 sim: Nav2 could not turn Georg round in the 1.0 m wide bathroom
+    def place(width: float) -> dict:
+        room = [(0.0, 0.0), (4.0, 0.0), (4.0, width), (0.0, width)]
+        return interiorgs_places.room_places({"Bathroom": room}, World(room, [], [], {}), bool)
+
+    assert not place(1.0)
+    assert place(1.2)
+
+
 def test_furniture_place_stands_free_in_front_of_the_furniture():
     sofa = _label("Multi person sofa", 1.0, 3.0, 3.0, 3.8)
     found = items([sofa])
