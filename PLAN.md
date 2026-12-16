@@ -8,7 +8,7 @@ Blöcke rufen Georgs ROS-Schnittstellen direkt auf. Sicherheit sitzt an der Bewe
 ## Aufbau
 
 ```text
-BTView ──XML──▶ config/missions/<id>.xml
+BTView ──XML──▶ pkg_mission_runner/mission_runner/config/missions/<id>.xml
 task_manager ──ExecuteTree──▶ mission_runner ──Actions/Services──▶ Sprache, Gesten, Nav2, Kamera
      ▲ start/cancel/list, mission_status        └──▶ task_manager/task_events
      └─ Agent ──direkt──▶ Sprache, Gesten, Nav2, Wahrnehmung

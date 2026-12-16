@@ -23,7 +23,8 @@ services:
         condition: service_completed_successfully
         required: false
     volumes:
-      - ${GEORG_MISSIONS_DIR:-./task_manager/config/missions}:/missions:ro
+      # the missions of pkg_mission_runner, for list_missions
+      - ${GEORG_MISSIONS_DIR:-../pkg_mission_runner/mission_runner/config/missions}:/missions:ro
       # places of the agent (world files of the sim; on the robot its own map)
       - ../pkg_slam/maps:/maps:ro
     # Ollama on the host for the agent mode (Docker Desktop resolves it, Linux needs this)

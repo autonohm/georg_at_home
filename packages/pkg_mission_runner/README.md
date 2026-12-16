@@ -41,8 +41,8 @@ flowchart LR
 
 | Name | Type | Default | Meaning |
 |---|---|---|---|
-| `missions_dir` | string | `/missions` | mounted mission XML files |
-| `palette_file` | string | `/georg_nodes.xml` | blocks and SubTrees for BTView (task_manager config) |
+| `missions_dir` | string | `/missions` | mission XML files, mounted from `config/missions/` |
+| `palette_file` | string | `/georg_nodes.xml` | blocks and SubTrees, mounted from `config/georg_nodes.xml` |
 | `tick_period_s` | float | 0.02 | tree tick period in ROS seconds |
 
 ## Run

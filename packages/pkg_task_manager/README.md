@@ -256,7 +256,7 @@ classDiagram
 | Name | Type | Default | Meaning |
 |---|---|---|---|
 | `mode` | str | `missions` | mode after start |
-| `missions_dir` | str | `/missions` | XML missions, mounted from `config/missions/` (palette: `config/georg_nodes.xml`) |
+| `missions_dir` | str | `/missions` | XML missions, mounted from `pkg_mission_runner/mission_runner/config/missions/` |
 | `agent_allowed_missions` | list | `[""]` | XML IDs RAI may run |
 | `world_file` | str | `/maps/Arena.yaml` | places of the agent (launch: `/maps/$GEORG_MAP`) |
 | `ollama_url` / `llm_model` | str | `http://host.docker.internal:11434` / `qwen3:8b` | LLM |

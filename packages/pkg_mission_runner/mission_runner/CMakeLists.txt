@@ -36,5 +36,13 @@ if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
   ament_add_gtest(test_mission_tree src/test_mission_tree.cpp src/test_text_rules.cpp)
   target_link_libraries(test_mission_tree mission_tree)
+  ament_add_gtest(test_shipped_missions src/test_shipped_missions.cpp src/blocks_actions.cpp
+    src/blocks_services.cpp src/blocks_local.cpp)
+  target_link_libraries(test_shipped_missions mission_tree)
+  ament_target_dependencies(test_shipped_missions behaviortree_ros2 datatypes geometry_msgs
+    georg_gesture_msgs georg_perception_msgs georg_speech_msgs georg_task_manager_msgs nav2_msgs
+    rclcpp rclcpp_action)
+  target_compile_definitions(test_shipped_missions PRIVATE
+    MISSION_RUNNER_CONFIG_DIR="${CMAKE_CURRENT_SOURCE_DIR}/config")
 endif()
 ament_package()

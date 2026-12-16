@@ -22,10 +22,3 @@ def test_catalog_skips_invalid_xml_and_bad_ids(tmp_path: Path) -> None:
     catalog, errors = core_missions.xml_missions(tmp_path)
     assert not catalog
     assert errors.keys() == {"greeting", "invalid", "Upper"}
-
-
-def test_the_shipped_missions_are_all_valid() -> None:
-    shipped = Path(__file__).parents[1] / "config" / "missions"
-    catalog, errors = core_missions.xml_missions(shipped)
-    assert not errors
-    assert {"greeting", "nav2_test", "safety_test", "parallel_demo"} <= catalog.keys()
