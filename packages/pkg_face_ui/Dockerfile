@@ -7,7 +7,8 @@ SHELL ["/bin/bash", "-c"]
 ENV DEBIAN_FRONTEND=noninteractive
 
 # libclang for r2r bindings, the rest are Bevy's Linux build deps
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends \
         curl \
         ca-certificates \
         build-essential \
@@ -17,8 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libasound2-dev \
         libudev-dev \
         libwayland-dev \
-        libxkbcommon-dev \
-    && rm -rf /var/lib/apt/lists/*
+        libxkbcommon-dev
 
 # edition 2024 needs a recent Rust, the Ubuntu package is too old
 # pipefail: otherwise a failed download still exits 0 and caches a layer without cargo
@@ -53,7 +53,8 @@ SHELL ["/bin/bash", "-c"]
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Bevy runtime libs (X11/Wayland windowing, Vulkan/GL, audio, input)
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends \
         libasound2t64 \
         libudev1 \
         libx11-6 \
@@ -66,8 +67,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libvulkan1 \
         mesa-vulkan-drivers \
         libgl1 \
-        libegl1 \
-    && rm -rf /var/lib/apt/lists/*
+        libegl1
 
 COPY --from=builder /face_ws/install /face_ws/install
 COPY --from=builder /face_ws/pib_ui_rs /usr/local/bin/pib_ui_rs
