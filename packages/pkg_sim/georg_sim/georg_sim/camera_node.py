@@ -6,6 +6,7 @@ The image comes from the world's 3D Gaussian Splatting scene if its map names on
 
 - SimCamera: one node per camera; the head camera is the default, the chest camera sets a
   depth topic and its own mount (base_link -> link -> optical frame, published here)
+- objects put into the sim (sim/objects) are drawn into the image by depth (ObjectOverlay)
 """
 
 import math
@@ -20,11 +21,14 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from rclpy.time import Time
 from sensor_msgs.msg import CameraInfo, CompressedImage, Image
 from std_msgs.msg import String
+from vision_msgs.msg import Detection3DArray
 
 from georg_sim import worlds
 from georg_sim.camera_msgs import camera_info, compressed_image, depth_image, mount_transforms
 from georg_sim.camera_scene import depth_mm, optical_pose, rotation_matrix
 from georg_sim.mujoco_camera import MujocoScene
+from georg_sim.object_msgs import from_detections
+from georg_sim.overlay import ObjectOverlay, composite
 from georg_sim.sim2d_node import run_node
 
 DEFAULT_MAP = "/root/georg_maps/Arena.yaml"  # overridden by config/params.yaml
@@ -62,12 +66,17 @@ class SimCamera(Node):
 
         self.scene = None
         self._build(map_file, visuals)
-        self.create_subscription(
-            String,
-            "sim/world",
-            self._on_world,
-            QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL),
+        latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.create_subscription(String, "sim/world", self._on_world, latched)
+        # "class:folder" pairs: 3D scans the objects of that class are drawn with
+        models = dict(pair.split(":", 1) for pair in p("object_models", [""]).value if pair)
+        self.overlay = ObjectOverlay(
+            p("object_models_dir", "/root/objects").value,
+            models,
+            (self.width, self.height),
+            self.vfov,
         )
+        self.create_subscription(Detection3DArray, "sim/objects", self._on_objects, latched)
 
         self.base_pose = None
         self.create_subscription(Odometry, "sim/ground_truth", self._on_truth, 10)
@@ -113,6 +122,9 @@ class SimCamera(Node):
             return
         self.get_logger().info(f"camera world switched to {msg.data}")
 
+    def _on_objects(self, msg: Detection3DArray) -> None:
+        self.overlay.set_objects(from_detections(msg))
+
     def _on_truth(self, msg: Odometry) -> None:
         p, q = msg.pose.pose.position, msg.pose.pose.orientation
         self.base_pose = (np.array([p.x, p.y, p.z]), rotation_matrix(q.x, q.y, q.z, q.w))
@@ -139,7 +151,10 @@ class SimCamera(Node):
         pose = self._camera_in_world()
         if pose is None:
             return
-        pixels, depth = self.scene.render(*pose, with_depth=self.depth_pub is not None)
+        objects = self.overlay.render(*pose)
+        pixels, depth = self.scene.render(*pose, with_depth=bool(self.depth_pub or objects))
+        if objects is not None:
+            pixels, depth = composite(pixels, depth, *objects)
         msg = compressed_image(pixels, self.frame, self.quality)
         msg.header.stamp = self.get_clock().now().to_msg()
         self.pub.publish(msg)
@@ -159,6 +174,7 @@ class SimCamera(Node):
         """Release the renderer (OpenGL context or GPU memory) before shutting down ROS."""
         if self.scene is not None:
             self.scene.close()
+        self.overlay.close()
         super().destroy_node()
 
 

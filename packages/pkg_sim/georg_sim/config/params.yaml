@@ -69,3 +69,13 @@ fake_pib_backend:
   ros__parameters:
     use_sim_time: false         # own domain, no /clock
     listen_replies: ["Bring mir bitte die Flasche vom Esstisch", ""]   # cycled; "" = nothing heard
+# both cameras: objects put into the sim are drawn with these 3D scans (Google Scanned Objects,
+# CC-BY 4.0, in the image under /root/objects); class ids as Georg's YOLO model names them
+/**:
+  ros__parameters:
+    object_models_dir: /root/objects
+    object_models:
+      - cup:Room_Essentials_Mug_White_Yellow
+      - bowl:Threshold_Bead_Cereal_Bowl_White
+      - cornflakes:Vans_Cereal_Honey_Nut_Crunch_11_oz_box
+      - sponge:Big_O_Sponges_Assorted_Cellulose_12_pack

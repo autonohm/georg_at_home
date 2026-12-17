@@ -50,6 +50,17 @@ FROM ${SIM_DEPS} AS sim
 # InteriorGS apartments come from Hugging Face (georg_sim.interiorgs_world, PLAN P6b); here and
 # not in deps, so the PyTorch layers of the splat image stay cached
 RUN --mount=type=cache,target=/root/.cache/pip python3 -m pip install --break-system-packages huggingface_hub==2.7.0
+# 3D scans the cameras draw objects with (georg_sim.overlay): Google Scanned Objects (CC-BY 4.0,
+# Google LLC) in the MuJoCo port kevinzakka/mujoco_scanned_objects (MIT), pinned; visual mesh only
+ARG GSO_REF=6ff8d275cebfd5b47e49685e3cfbe64b20e49a3c
+RUN for m in Room_Essentials_Mug_White_Yellow Threshold_Bead_Cereal_Bowl_White \
+        Vans_Cereal_Honey_Nut_Crunch_11_oz_box Big_O_Sponges_Assorted_Cellulose_12_pack; do \
+      mkdir -p "/root/objects/$m" && for f in model.obj texture.png; do \
+        python3 -c "import sys, urllib.request; urllib.request.urlretrieve(*sys.argv[1:])" \
+          "https://raw.githubusercontent.com/kevinzakka/mujoco_scanned_objects/$GSO_REF/models/$m/$f" \
+          "/root/objects/$m/$f"; \
+      done; \
+    done
 COPY georg_sim /ws/georg_sim
 RUN source /ws/install/setup.bash && colcon build --packages-select georg_sim
 

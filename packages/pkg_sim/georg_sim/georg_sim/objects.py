@@ -12,7 +12,7 @@ from georg_sim.footprint import centroid
 from georg_sim.perception import SceneObject
 from georg_sim.world import Point
 
-# bounding box [m] of a class as YOLO (COCO) names it; others get DEFAULT_SIZE_M
+# bounding box [m] of a class as YOLO names it (COCO and Georg's model); others get DEFAULT_SIZE_M
 SIZES_M = {
     "cup": (0.08, 0.08, 0.10),
     "bottle": (0.07, 0.07, 0.25),
@@ -22,6 +22,8 @@ SIZES_M = {
     "orange": (0.08, 0.08, 0.08),
     "banana": (0.18, 0.04, 0.04),
     "vase": (0.12, 0.12, 0.25),
+    "cornflakes": (0.20, 0.06, 0.28),
+    "sponge": (0.07, 0.13, 0.02),
 }
 DEFAULT_SIZE_M = (0.1, 0.1, 0.1)
 

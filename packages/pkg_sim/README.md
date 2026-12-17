@@ -86,6 +86,11 @@ classDiagram
     close() None
     render(position: np.ndarray, rotation: np.ndarray, with_depth: bool) tuple[np.ndarray, np.ndarray | None]
   }
+  class ObjectOverlay {
+    close() None
+    render(position: np.ndarray, rotation: np.ndarray) tuple[np.ndarray, np.ndarray] | None
+    set_objects(objects: list[SceneObject]) None
+  }
   class ObjectRequest {
     class_id : str
     name : str
@@ -159,6 +164,7 @@ classDiagram
     hfov
     info_pub
     map_file : str
+    overlay
     pub
     quality
     scene : NoneType
@@ -223,6 +229,7 @@ classDiagram
   PlanarBase --* Sim2D : base
   LidarPublisher --* Sim2D : lidar
   OdometryPublisher --* Sim2D : odom
+  ObjectOverlay --* SimCamera : overlay
   View --* SimPerception : view
   World --* SimPerception : world
   World --* Sim2D : world
@@ -260,9 +267,9 @@ classDiagram
 | `physics_hz`, `scan_hz`, `lidar_mode` | 50, 10, robot | Update rates and sensor placement |
 | `cmd_timeout_s`, `cmd_latency_s` | 0.5, 0 | Simulated controller timing |
 | `odom_noise`, `lidar_noise_m`, `random_seed` | 0, 0.02, 7 | Repeatable sensor noise |
-| `width`, `height`, `hfov_deg`, `rate_hz` | 640, 360, 69, 10 | Head camera settings |
-| `image_topic`, `depth_topic`, `info_topic` | head: OAK topic, off, off | Camera outputs |
+| `width`, `height`, `hfov_deg`, `rate_hz`; `image_topic`, `depth_topic`, `info_topic` | 640, 360, 69, 10; head: OAK topic, off, off | Head camera settings and outputs |
 | `mount_frames`, `mount_xyz`, `mount_rpy` | chest: base_link, 1.15 m, 29° down | Camera mount (TF) |
+| `object_models` | cup, bowl, cornflakes, sponge | 3D scans the cameras draw objects with (Google Scanned Objects, CC-BY 4.0, Google LLC) |
 | `camera_splat` (map YAML key) | none | Splat scene (.ply in `assets/splats`) for the cameras; off with `GEORG_CAMERA=mujoco` |
 | `GEORG_MAP=interiorgs/<scene>.yaml`, `HF_TOKEN` | none | InteriorGS apartment with named rooms, fetched and built by the `worlds` service (non-commercial research only, never passed on) |
 | `range_m`, `occlusion_margin_m`, `stream_period_s` | 4.0, 0.8, 0.5 | What sim_perception detects, period of perception/detections [s] |
