@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <memory>
@@ -13,6 +14,8 @@ public:
     this->declare_parameter<std::string>("signal", "step"); // step, sine, ramp
     this->declare_parameter<double>("amplitude", 0.4);       // m/s
     this->declare_parameter<double>("frequency", 0.2);       // Hz (für Sinus)
+    this->declare_parameter<double>("angular_speed", 0.5);   // rad/s (für spin: + links / - rechts)
+    this->declare_parameter<double>("circle_radius", 1.0);   // m (für circle: + links / - rechts)
     this->declare_parameter<double>("duration", 8.0);        // s
 
     pub_ = this->create_publisher<geometry_msgs::msg::Twist>("/cmd_vel", 10);
@@ -34,12 +37,16 @@ private:
     std::string type = this->get_parameter("signal").as_string();
     double amp = this->get_parameter("amplitude").as_double();
     double freq = this->get_parameter("frequency").as_double();
+    double omega = this->get_parameter("angular_speed").as_double();
+    double radius = this->get_parameter("circle_radius").as_double();
     double dur = this->get_parameter("duration").as_double();
 
     geometry_msgs::msg::Twist msg;
 
     if (t > dur) {
       msg.linear.x = 0.0;
+      msg.linear.y = 0.0;
+      msg.angular.z = 0.0;
       pub_->publish(msg);
       rclcpp::shutdown();
       return;
@@ -47,16 +54,27 @@ private:
 
     if (type == "step") {
       // Rechteck-Sprungantwort
-      if (t >= 1.0 && t < 4.0) msg.linear.x = amp;
-      else if (t >= 4.0 && t < 7.0) msg.linear.x = -amp;
+      if (t >= 1.0 && t < 4.0) msg.linear.y = amp;
+      else if (t >= 4.0 && t < 7.0) msg.linear.y = -amp;
     } else if (type == "sine") {
-      msg.linear.x = amp * std::sin(2.0 * M_PI * freq * t);
+      msg.linear.y = amp * std::sin(2.0 * M_PI * freq * t);
     } else if (type == "ramp") {
-      msg.linear.x = std::min(amp, (amp / 3.0) * t);
+      msg.linear.y = std::min(amp, (amp / 3.0) * t);
+    } else if (type == "spin") {
+      // Konstante Drehung auf der Stelle (+ links / - rechts)
+      msg.angular.z = omega;
+    } else if (type == "circle") {
+      // Konstante Kreisbahn: v_x = amplitude, omega_z = v_x / radius
+      if (std::abs(radius) < 1e-3) {
+        RCLCPP_WARN_ONCE(this->get_logger(),
+                         "circle_radius ist zu klein (fast 0) – Roboter bleibt stehen.");
+      } else {
+        msg.linear.x = amp;
+        msg.angular.z = amp / radius;
+      }
     }
-
     pub_->publish(msg);
-  }
+  };
 
   rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr pub_;
   rclcpp::TimerBase::SharedPtr timer_;
