@@ -15,7 +15,14 @@ services:
       - /tmp/.X11-unix/:/tmp/.X11-unix/
       - ${XAUTHORITY:-/dev/null}:/root/.Xauthority
       - ./config:/config:ro # config.yaml, change + restart, no rebuild
+    # Jetson GPU (as in pkg_viz). Without it the image only has Mesa's llvmpipe,
+    # which draws the face on the CPU and keeps all cores busy.
+    # Check: docker logs georg-face_ui-1 2>&1 | grep -i adapter  (should not say llvmpipe)
+    runtime: nvidia
     environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      # "graphics" is needed for Vulkan/X11; the default only covers compute
+      - NVIDIA_DRIVER_CAPABILITIES=all
       - DISPLAY=$DISPLAY
     privileged: true
     restart: always
