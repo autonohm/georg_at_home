@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use bevy::{
     prelude::*,
     window::{MonitorSelection, PrimaryWindow, WindowMode},
@@ -9,6 +11,9 @@ use crate::confirm_ui::ConfirmUiPlugin;
 use crate::face::{DISPLAY_H, DISPLAY_W, FacePlugin, SharedAppState};
 use crate::help_ui::HelpUiPlugin;
 use crate::screen::{AppScreen, ScreenPlugin};
+
+/// Time between frames: 30 fps is smooth enough for the eyes.
+const FRAME_TIME: Duration = Duration::from_millis(33);
 
 pub fn run(state: AppState) {
     App::new()
@@ -28,13 +33,21 @@ pub fn run(state: AppState) {
                 // The face plays no sound. Bevy's audio plugin would still open the ALSA
                 // device, which pib-backend's audio uses: rodio then logged "alsa::poll()
                 // returned POLLERR" thousands of times per second (422 GB of logs).
-                .disable::<bevy::audio::AudioPlugin>(),
+                .disable::<bevy::audio::AudioPlugin>()
+                // One worker per CPU core is far more than the face needs
+                // (3 = the minimum: one each for the compute, async and IO pools).
+                .set(TaskPoolPlugin {
+                    task_pool_options: TaskPoolOptions::with_num_threads(3),
+                }),
         )
         .insert_resource(SharedAppState(state))
-        // Continuous updates keep the animation smooth.
+        // Redraw at most ~30 times per second (touch/keys still wake it up at once).
+        // UpdateMode::Continuous drew frames back to back with no limit, which with
+        // the software renderer (llvmpipe, no GPU driver in the container) kept
+        // every CPU core near 100 %.
         .insert_resource(WinitSettings {
-            focused_mode: UpdateMode::Continuous,
-            unfocused_mode: UpdateMode::Continuous,
+            focused_mode: UpdateMode::reactive_low_power(FRAME_TIME),
+            unfocused_mode: UpdateMode::reactive_low_power(FRAME_TIME),
         })
         .add_plugins((ScreenPlugin, FacePlugin, HelpUiPlugin, ConfirmUiPlugin))
         .add_systems(Update, toggle_fullscreen)
