@@ -12,12 +12,160 @@
       </Parallel>
       <Parallel name="2. Dining table" success_count="-1" failure_count="1">
         <SubTree ID="DriveTo" name="Drive to the dining table" place="Esstisch"/>
-        <Sequence name="Announce → pause">
+        <Sequence name="Announce → pause →Speack">
           <Speak name="Announce" text="I am heading to the dining table."/>
           <Wait name="Pause" seconds="3.0"/>
+          <Action ID="Speak"/>
         </Sequence>
       </Parallel>
       <Speak name="3. Arrived" text="I have reached the dining table."/>
     </Sequence>
   </BehaviorTree>
+  <BehaviorTree ID="DriveTo">
+    <Sequence name="1 → 2 → 3">
+      <PlacePose name="1. Look up the place" place="{place}" goal="{goal}" turn_rad="{turn_rad}"/>
+      <NavigateToPose name="2. Drive there" goal="{goal}"/>
+      <Precondition name="3. Face the furniture (if any)" if="turn_rad != 0" else="SUCCESS">
+        <ForceSuccess name="Try">
+          <Spin name="Turn" angle_rad="{turn_rad}"/>
+        </ForceSuccess>
+      </Precondition>
+    </Sequence>
+  </BehaviorTree>
+  <BehaviorTree ID="LookAround">
+    <Spin name="Turn once all around" angle_rad="6.2832"/>
+  </BehaviorTree>
+  <BehaviorTree ID="ArmsReady">
+    <Sequence name="1 → 2 → 3 → 4">
+      <ForceSuccess name="1. Look ahead">
+        <Gesture gesture="look_at" target_mm="1000;0;200"/>
+      </ForceSuccess>
+      <ForceSuccess name="2. Arms down">
+        <Gesture gesture="go_rest" mode="arms_down"/>
+      </ForceSuccess>
+      <ForceSuccess name="3. Open left hand">
+        <Gesture gesture="open_hand" side="left"/>
+      </ForceSuccess>
+      <ForceSuccess name="4. Open right hand">
+        <Gesture gesture="open_hand" side="right"/>
+      </ForceSuccess>
+    </Sequence>
+  </BehaviorTree>
+  <BehaviorTree ID="IntroduceAndAsk">
+    <Sequence name="1 → 2 → 3 → 4">
+      <Sequence name="1. Say hello and wave">
+        <Speak name="Introduce" text="Hi, my name is Georg."/>
+        <ForceSuccess name="Wave">
+          <Gesture gesture="greet_person" side="right" mode="wave" target_mm="1000;0;200"/>
+        </ForceSuccess>
+        <ForceSuccess name="Arms down">
+          <Gesture gesture="go_rest" mode="arms_down"/>
+        </ForceSuccess>
+      </Sequence>
+      <Sequence name="2. Ask the name">
+        <Speak name="Ask" text="What's your name?"/>
+        <Listen name="Listen" text="{answer}"/>
+        <ExtractName name="Find the name" text="{answer}" person="{person}"/>
+        <Script name="Build sentence" code="line := 'Nice to meet you ' .. person .. ', you are welcome!'"/>
+        <Speak name="Welcome" text="{line}"/>
+      </Sequence>
+      <Sequence name="3. Ask the favourite drink">
+        <Script name="Build sentence" code="line := person .. ', what is your favorite drink?'"/>
+        <Speak name="Ask" text="{line}"/>
+        <Listen name="Listen" text="{drink}"/>
+      </Sequence>
+      <Sequence name="4. Confirm the drink">
+        <Script name="Build sentence" code="line := 'All right, ' .. drink .. ' is a good choice'"/>
+        <Speak name="Say it" text="{line}"/>
+      </Sequence>
+    </Sequence>
+  </BehaviorTree>
+  <BehaviorTree ID="TakeItem">
+    <Sequence name="1 → 2 → 3">
+      <Sequence name="1. Ask for the item">
+        <Script name="Build sentence" code="line := 'Do you have a ' .. item .. ' with you?'"/>
+        <Speak name="Ask" text="{line}"/>
+        <Listen name="Listen" text="{answer}"/>
+      </Sequence>
+      <IfThenElse name="2. Heard yes?">
+        <HeardWords name="Yes?" text="{answer}" words="yes"/>
+        <Sequence name="Yes: hand out → wait → close">
+          <ForceSuccess name="Hold out the hand">
+            <Gesture gesture="offer_hand" side="left" mode="horizontal_hand"/>
+          </ForceSuccess>
+          <Script name="Build sentence" code="line := 'Okay, I will take your ' .. item .. '. Please put it in my hand and I will close my hand after 5 seconds.'"/>
+          <Speak name="Explain" text="{line}"/>
+          <Wait name="Wait 5 s" seconds="5.0"/>
+          <ForceSuccess name="Close the hand">
+            <Gesture gesture="close_hand" side="left"/>
+          </ForceSuccess>
+          <Wait name="Wait 2 s" seconds="2.0"/>
+        </Sequence>
+        <Speak name="No: okay" text="Okay."/>
+      </IfThenElse>
+      <ForceSuccess name="3. Arms down">
+        <Gesture gesture="go_rest" mode="arms_down"/>
+      </ForceSuccess>
+    </Sequence>
+  </BehaviorTree>
+  <BehaviorTree ID="DriveToPose">
+    <NavigateToPose name="Drive to the pose" goal="{pose}"/>
+  </BehaviorTree>
+  <TreeNodesModel>
+    <SubTree ID="DriveTo">
+      <input_port name="place" type="std::string"/>
+    </SubTree>
+    <SubTree ID="LookAround">
+    </SubTree>
+    <SubTree ID="DriveToPose">
+      <input_port name="pose" type="std::string"/>
+    </SubTree>
+    <SubTree ID="ArmsReady">
+    </SubTree>
+    <SubTree ID="IntroduceAndAsk">
+      <output_port name="person" type="std::string"/>
+      <output_port name="drink" type="std::string"/>
+    </SubTree>
+    <SubTree ID="TakeItem">
+      <input_port name="item" type="std::string"/>
+    </SubTree>
+    <Action ID="Speak">
+      <input_port name="text" type="std::string"/>
+      <input_port name="language" type="std::string"/>
+    </Action>
+    <Action ID="Listen">
+      <input_port name="wait_s" type="double"/>
+      <output_port name="text" type="std::string"/>
+    </Action>
+    <Action ID="Gesture">
+      <input_port name="gesture" type="std::string"/>
+      <input_port name="side" type="std::string"/>
+      <input_port name="mode" type="std::string"/>
+      <input_port name="hand" type="std::string"/>
+      <input_port name="target_mm" type="std::string"/>
+    </Action>
+    <Action ID="Wait">
+      <input_port name="seconds" type="double"/>
+    </Action>
+    <Action ID="StartDetection">
+      <input_port name="model" type="std::string"/>
+      <input_port name="shaves" type="int"/>
+    </Action>
+    <Action ID="StopDetection">
+      <input_port name="model" type="std::string"/>
+    </Action>
+    <Action ID="DescribeScene">
+      <input_port name="model" type="std::string"/>
+      <output_port name="text" type="std::string"/>
+    </Action>
+    <Action ID="ExtractName">
+      <input_port name="text" type="std::string"/>
+      <output_port name="person" type="std::string"/>
+    </Action>
+    <Condition ID="HeardWords">
+      <input_port name="text" type="std::string"/>
+      <input_port name="words" type="std::string"/>
+      <input_port name="max_words" type="int"/>
+    </Condition>
+  </TreeNodesModel>
 </root>
