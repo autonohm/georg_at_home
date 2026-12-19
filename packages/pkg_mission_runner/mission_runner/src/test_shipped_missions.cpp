@@ -25,4 +25,18 @@ TEST(ShippedMissions, AllLoadWithTheRealBlocks)
   EXPECT_GE(loaded, 12);
   rclcpp::shutdown();
 }
+
+// The gesture server rejects "" and expects "none" for a side, mode or hand the gesture lacks.
+TEST(ShippedMissions, GestureLeftOutFieldsAreNone)
+{
+  rclcpp::init(0, nullptr);
+  auto node = std::make_shared<rclcpp::Node>("test_gesture_defaults");
+  BT::BehaviorTreeFactory factory;
+  mission_runner::register_blocks(factory, node);
+  const auto & ports = factory.manifests().at("Gesture").ports;
+  for (const char * name : {"side", "mode", "hand"}) {
+    EXPECT_EQ(ports.at(name).defaultValueString(), "none") << name;
+  }
+  rclcpp::shutdown();
+}
 }  // namespace

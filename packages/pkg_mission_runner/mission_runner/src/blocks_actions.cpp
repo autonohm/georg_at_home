@@ -87,19 +87,20 @@ class Gesture : public Block<georg_gesture_msgs::action::PibGesturesInterface>
 {
 public:
   using Block::Block;
+  // "none" for a side, mode or hand the gesture lacks: the gesture server rejects ""
   static BT::PortsList providedPorts()
   {
     return {BT::InputPort<std::string>("gesture", "e.g. greet_person, look_at, go_rest"),
-            BT::InputPort<std::string>("side", "", "left or right"),
-            BT::InputPort<std::string>("mode", "", "e.g. wave, arms_down"),
-            BT::InputPort<std::string>("hand", "", "e.g. open_hand"),
+            BT::InputPort<std::string>("side", "none", "left or right"),
+            BT::InputPort<std::string>("mode", "none", "e.g. wave, arms_down"),
+            BT::InputPort<std::string>("hand", "none", "e.g. open_hand"),
             BT::InputPort<std::string>("target_mm", "", "x;y;z in the camera frame [mm]")};
   }
   bool setGoal(Goal & goal) override
   {
-    goal.pib_side = getInput<std::string>("side").value_or("");
-    goal.pib_mode = getInput<std::string>("mode").value_or("");
-    goal.pib_hand = getInput<std::string>("hand").value_or("");
+    goal.pib_side = getInput<std::string>("side").value_or("none");
+    goal.pib_mode = getInput<std::string>("mode").value_or("none");
+    goal.pib_hand = getInput<std::string>("hand").value_or("none");
     const auto target = getInput<std::string>("target_mm").value_or("");
     if (!target.empty())
     {

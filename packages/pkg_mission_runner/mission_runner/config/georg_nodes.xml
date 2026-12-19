@@ -121,9 +121,9 @@
     </Action>
     <Action ID="Gesture">
       <input_port name="gesture" type="std::string">greet_person, look_at, point_to, go_rest, open_hand, close_hand, offer_hand</input_port>
-      <input_port name="side" type="std::string" default="">left or right</input_port>
-      <input_port name="mode" type="std::string" default="">e.g. wave, arms_down, bent_arm, horizontal_hand</input_port>
-      <input_port name="hand" type="std::string" default="">e.g. open_hand</input_port>
+      <input_port name="side" type="std::string" default="none">left or right</input_port>
+      <input_port name="mode" type="std::string" default="none">e.g. wave, arms_down, bent_arm, horizontal_hand</input_port>
+      <input_port name="hand" type="std::string" default="none">e.g. open_hand</input_port>
       <input_port name="target_mm" type="std::string" default="">x;y;z in the camera frame [mm]</input_port>
     </Action>
     <Action ID="Wait">
