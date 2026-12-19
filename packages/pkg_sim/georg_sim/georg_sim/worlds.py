@@ -9,6 +9,7 @@ Lichtblick panel; the simulator publishes the current world on ``/sim/world`` an
 choices on ``/sim/worlds`` (JSON list), both latched.
 """
 
+import glob
 import json
 import os
 
@@ -19,43 +20,56 @@ SPECIAL_VISUALS = {"Arena_AtHome.yaml": "/root/arena/arena_visuals.xml"}
 
 
 def list_worlds(map_dir: str) -> list[str]:
-    """List readable maps that contain polygons.
+    """List readable maps that contain polygons, also one subfolder deep (e.g. interiorgs/).
 
     Args:
         map_dir: Map directory.
     Returns:
-        Sorted filenames.
+        Sorted names relative to map_dir, e.g. ``Arena.yaml``, ``interiorgs/0941_841859.yaml``.
     """
     names = []
-    try:
-        entries = sorted(os.listdir(map_dir))
-    except OSError:
-        return names
-    for name in entries:
-        if not name.endswith(".yaml"):
-            continue
-        try:
-            with open(os.path.join(map_dir, name), encoding="utf-8") as fh:
-                if "polygons:" in fh.read():
-                    names.append(name)
-        except OSError:
-            continue
-    return names
+    for pattern in ("*.yaml", "*/*.yaml"):
+        for path in glob.glob(os.path.join(glob.escape(map_dir), pattern)):
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    if "polygons:" in fh.read():
+                        names.append(os.path.relpath(path, map_dir))
+            except OSError:
+                continue
+    return sorted(names)
 
 
 def resolve(name: str, map_dir: str) -> str | None:
-    """Resolve a requested filename inside the map directory.
+    """Resolve a requested world: its name relative to map_dir or a unique file name.
 
     Args:
-        name: Requested world name or path.
+        name: Requested world name or path, e.g. ``interiorgs/0941_841859`` or ``0941_841859.yaml``.
         map_dir: Map directory.
     Returns:
-        Path to a known map, or None.
+        Path to a known map, or None if unknown or the file name is not unique.
     """
-    name = os.path.basename(str(name).strip())
+    name = str(name).strip()
     if name and not name.endswith(".yaml"):
         name += ".yaml"
-    return os.path.join(map_dir, name) if name in list_worlds(map_dir) else None
+    known = list_worlds(map_dir)
+    if name not in known:
+        same_file = [w for w in known if os.path.basename(w) == os.path.basename(name)]
+        if len(same_file) != 1:
+            return None
+        name = same_file[0]
+    return os.path.join(map_dir, name)
+
+
+def name_of(map_file: str, map_dir: str) -> str:
+    """Name a world as the simulator publishes it: its path relative to the map directory.
+
+    Args:
+        map_file: World YAML path.
+        map_dir: Map directory.
+    Returns:
+        Relative name, e.g. ``interiorgs/0941_841859.yaml``.
+    """
+    return os.path.relpath(map_file, map_dir)
 
 
 def visuals_for(map_file: str) -> str:

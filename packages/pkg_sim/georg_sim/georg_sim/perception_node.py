@@ -48,6 +48,7 @@ class SimPerception(Node):
             occlusion_margin_m=param("occlusion_margin_m", 0.8).value,
         )
         self.path = Path(param("map_file", "/root/georg_maps/Arena.yaml").value)
+        self.maps_dir = param("maps_dir", "/root/georg_maps").value
         self.world = World.from_yaml(str(self.path))
         self.objects: list[SceneObject] = []
         self.pose: Pose | None = None
@@ -90,7 +91,7 @@ class SimPerception(Node):
         Args:
             msg: File name of the current world.
         """
-        path = worlds.resolve(msg.data, str(self.path.parent))
+        path = worlds.resolve(msg.data, self.maps_dir)
         if path is None or Path(path) == self.path:
             return
         self.path = Path(path)

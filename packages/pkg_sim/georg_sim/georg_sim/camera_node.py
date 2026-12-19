@@ -10,7 +10,6 @@ The image comes from the world's 3D Gaussian Splatting scene if its map names on
 """
 
 import math
-import os
 
 import mujoco
 import numpy as np
@@ -42,6 +41,7 @@ class SimCamera(Node):
         super().__init__("sim_camera")
         p = self.declare_parameter
         map_file = p("map_file", DEFAULT_MAP).value
+        self.maps_dir = p("maps_dir", "/root/georg_maps").value
         self.width = p("width", 640).value
         self.height = p("height", 360).value
         self.hfov = math.radians(p("hfov_deg", 69.0).value)  # OAK-D colour camera
@@ -111,8 +111,7 @@ class SimCamera(Node):
 
     def _on_world(self, msg: String) -> None:
         """World switch of the simulator: rebuild the scene."""
-        map_dir = os.path.dirname(os.path.abspath(self.map_file))
-        path = worlds.resolve(msg.data, map_dir)
+        path = worlds.resolve(msg.data, self.maps_dir)
         if path is None or path == self.map_file:
             return
         try:

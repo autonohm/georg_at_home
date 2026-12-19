@@ -50,3 +50,32 @@ def test_splat_floor_height_from_the_map_yaml(tmp_path):
     world.write_text("camera_splat_floor_z: -0.35\npolygons: []\n", encoding="utf-8")
     assert worlds.splat_floor_for(str(world)) == -0.35
     assert worlds.splat_floor_for(os.path.join(MAPS, "Wohnung.yaml")) == 0.0
+
+
+def _world(path, polygons="polygons: []\n"):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(polygons, encoding="utf-8")
+
+
+def test_worlds_in_a_subfolder_are_listed_by_relative_name(tmp_path):
+    _world(tmp_path / "Arena.yaml")
+    _world(tmp_path / "interiorgs" / "0941_841859.yaml")
+    _world(tmp_path / "interiorgs" / "notes.yaml", "no walls\n")
+    assert worlds.list_worlds(str(tmp_path)) == ["Arena.yaml", "interiorgs/0941_841859.yaml"]
+
+
+def test_resolve_finds_subfolder_worlds_by_relative_or_unique_short_name(tmp_path):
+    _world(tmp_path / "interiorgs" / "0941_841859.yaml")
+    _world(tmp_path / "a" / "Same.yaml")
+    _world(tmp_path / "b" / "Same.yaml")
+    full = str(tmp_path / "interiorgs" / "0941_841859.yaml")
+    assert worlds.resolve("interiorgs/0941_841859.yaml", str(tmp_path)) == full
+    assert worlds.resolve("0941_841859", str(tmp_path)) == full
+    assert worlds.resolve("Same.yaml", str(tmp_path)) is None  # ambiguous
+    # only known worlds come out, never a path outside the map directory
+    assert worlds.resolve("../interiorgs/0941_841859.yaml", str(tmp_path)) == full
+
+
+def test_name_of_is_the_path_relative_to_the_map_directory(tmp_path):
+    path = tmp_path / "interiorgs" / "0941_841859.yaml"
+    assert worlds.name_of(str(path), str(tmp_path)) == "interiorgs/0941_841859.yaml"

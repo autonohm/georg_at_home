@@ -73,6 +73,7 @@ fake_pib_backend:
 # CC-BY 4.0, in the image under /root/objects); class ids as Georg's YOLO model names them
 /**:
   ros__parameters:
+    maps_dir: /root/georg_maps   # worlds for sim/set_world: its *.yaml and */*.yaml
     object_models_dir: /root/objects
     object_models:
       - cup:Room_Essentials_Mug_White_Yellow

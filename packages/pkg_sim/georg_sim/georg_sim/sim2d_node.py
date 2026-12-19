@@ -48,6 +48,7 @@ class Sim2D(Node):
         super().__init__("georg_sim")
         param = self.declare_parameter
         self.path = Path(param("map_file", DEFAULT_MAP).value).resolve()
+        self.maps_dir = str(Path(param("maps_dir", "/root/georg_maps").value).resolve())
         start = _start(self.path)
         self.start = Pose(
             *(param("start_" + key, value).value for key, value in zip(Pose._fields, start))
@@ -85,8 +86,8 @@ class Sim2D(Node):
         self._publish_world()
 
     def _publish_world(self) -> None:
-        self.world_pub.publish(String(data=self.path.name))
-        self.worlds_pub.publish(String(data=worlds.worlds_json(str(self.path.parent))))
+        self.world_pub.publish(String(data=worlds.name_of(str(self.path), self.maps_dir)))
+        self.worlds_pub.publish(String(data=worlds.worlds_json(self.maps_dir)))
 
     def _make_base(self, world: World, start: Pose) -> PlanarBase:
         return PlanarBase(world, start, self.radius)
@@ -110,7 +111,7 @@ class Sim2D(Node):
         )
 
     def _on_world(self, message: String) -> None:
-        path = worlds.resolve(message.data, str(self.path.parent))
+        path = worlds.resolve(message.data, self.maps_dir)
         if self.viewer or path is None:
             self.get_logger().warn(f"World switch unavailable for {message.data!r}")
             self._publish_world()

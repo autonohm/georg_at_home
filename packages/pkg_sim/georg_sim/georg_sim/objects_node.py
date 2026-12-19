@@ -32,6 +32,7 @@ class SimObjects(Node):
         """Loads the world's objects and creates the interfaces."""
         super().__init__(NODE_NAME)
         self.path = Path(self.declare_parameter("map_file", "/root/georg_maps/Arena.yaml").value)
+        self.maps_dir = self.declare_parameter("maps_dir", "/root/georg_maps").value
         self.objects, self.tops = _load(self.path)
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.objects_pub = self.create_publisher(Detection3DArray, "sim/objects", latched)
@@ -45,7 +46,7 @@ class SimObjects(Node):
         Args:
             msg: File name of the current world.
         """
-        path = worlds.resolve(msg.data, str(self.path.parent))
+        path = worlds.resolve(msg.data, self.maps_dir)
         if path is None or Path(path) == self.path:
             return
         self.path = Path(path)
