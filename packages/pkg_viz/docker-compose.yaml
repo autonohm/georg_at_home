@@ -70,6 +70,9 @@ services:
     volumes:
       # the image's entrypoint bakes this file into the page as default layout
       - ./config/lichtblick_layout.json:/lichtblick/default-layout.json:ro
+      # http://localhost:8080/lichtblick_start/ puts the task layouts into the layout list
+      - ./config/layouts:/src/layouts:ro
+      - ./config/lichtblick_start:/src/lichtblick_start:ro
     stop_signal: SIGINT
     stop_grace_period: 5s
 

@@ -1,0 +1,523 @@
+{
+  "configById": {
+    "CallService!instruct": {
+      "requestPayload": "{\"text\": \"sag hallo\"}",
+      "layout": "vertical",
+      "serviceName": "/instruct"
+    },
+    "CallService!modeagent": {
+      "serviceName": "/task_manager/set_mode",
+      "requestPayload": "{\"mode\": \"agent\"}",
+      "layout": "vertical",
+      "buttonText": "Modus agent",
+      "buttonColor": "#2e7d32"
+    },
+    "CallService!modemissions": {
+      "serviceName": "/task_manager/set_mode",
+      "requestPayload": "{\"mode\": \"missions\"}",
+      "layout": "vertical",
+      "buttonText": "Modus missions",
+      "buttonColor": "#1565c0"
+    },
+    "Image!chest": {
+      "cameraState": {
+        "distance": 20,
+        "perspective": true,
+        "phi": 60,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 45,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {},
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/sim/set_pose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "imageMode": {
+        "imageTopic": "/yolo/chest/debug_image/compressed",
+        "calibrationTopic": "/chest_camera/color/camera_info"
+      }
+    },
+    "3D!map": {
+      "cameraState": {
+        "perspective": true,
+        "distance": 12.604988194489,
+        "phi": 55.91572123176513,
+        "thetaOffset": 19.327390599676402,
+        "targetOffset": [
+          -0.3279408141880964,
+          1.9010871198368393,
+          -3.544622657107553e-16
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {
+        "meshUpAxis": "z_up",
+        "ignoreColladaUpAxis": true
+      },
+      "transforms": {
+        "frame:odom": {
+          "visible": false
+        },
+        "frame:map": {
+          "visible": false
+        },
+        "frame:chest_camera_link": {
+          "visible": false
+        },
+        "frame:base_link": {
+          "visible": false
+        },
+        "frame:chest_camera_color_optical_frame": {
+          "visible": false
+        },
+        "frame:base_footprint": {
+          "visible": false
+        },
+        "frame:root": {
+          "visible": false
+        },
+        "frame:pib_waist_link": {
+          "visible": false
+        },
+        "frame:oak_rgb_camera_optical_frame": {
+          "visible": false
+        },
+        "frame:a81_motor_shaft": {
+          "visible": false
+        },
+        "frame:wheel_front_left_link": {
+          "visible": false
+        },
+        "frame:wheel_front_right_link": {
+          "visible": false
+        },
+        "frame:wheel_rear_left_link": {
+          "visible": false
+        },
+        "frame:wheel_rear_right_link": {
+          "visible": false
+        },
+        "frame:c09_central_rotator_connector_1": {
+          "visible": false
+        },
+        "frame:c69_inner_part_outer_shoulder": {
+          "visible": false
+        },
+        "frame:c09_central_rotator_connector_2": {
+          "visible": false
+        },
+        "frame:c69_inner_part_outer_shoulder_1": {
+          "visible": false
+        },
+        "frame:d54_finger_distal_1": {
+          "visible": false
+        },
+        "frame:d52_finger_proximal_1": {
+          "visible": false
+        },
+        "frame:d54_finger_distal_2": {
+          "visible": false
+        },
+        "frame:d52_finger_proximal_2": {
+          "visible": false
+        },
+        "frame:d54_finger_distal_3": {
+          "visible": false
+        },
+        "frame:d52_finger_proximal_3": {
+          "visible": false
+        },
+        "frame:d54_finger_distal_4": {
+          "visible": false
+        },
+        "frame:d52_finger_proximal_4": {
+          "visible": false
+        },
+        "frame:d54_finger_distal_6": {
+          "visible": false
+        },
+        "frame:d52_finger_proximal_6": {
+          "visible": false
+        },
+        "frame:d54_finger_distal_7": {
+          "visible": false
+        },
+        "frame:d52_finger_proximal_7": {
+          "visible": false
+        },
+        "frame:d55_finger_tip_5": {
+          "visible": false
+        },
+        "frame:d54_finger_distal_5": {
+          "visible": false
+        },
+        "frame:d58_thumb_tip_1": {
+          "visible": false
+        },
+        "frame:d57_thumb_proximal_1": {
+          "visible": false
+        },
+        "frame:d58_thumb_tip": {
+          "visible": false
+        },
+        "frame:d57_thumb_proximal": {
+          "visible": false
+        },
+        "frame:c25_forearm_disc_bottom": {
+          "visible": false
+        },
+        "frame:c09_central_rotator_connector": {
+          "visible": false
+        },
+        "frame:c25_forearm_disc_bottom_1": {
+          "visible": false
+        },
+        "frame:c09_central_rotator_connector_3": {
+          "visible": false
+        },
+        "frame:a71_inner_part": {
+          "visible": false
+        },
+        "frame:d52_finger_proximal": {
+          "visible": false
+        },
+        "frame:d01_r_palm_right": {
+          "visible": false
+        },
+        "frame:d13_r_thumb_rotator_right": {
+          "visible": false
+        },
+        "frame:d52_finger_proximal_5": {
+          "visible": false
+        },
+        "frame:d01_l_palm_left": {
+          "visible": false
+        },
+        "frame:d13_l_thumb_rotator_left": {
+          "visible": false
+        },
+        "frame:d54_finger_distal": {
+          "visible": false
+        },
+        "frame:d55_finger_tip": {
+          "visible": false
+        },
+        "frame:d55_finger_tip_1": {
+          "visible": false
+        },
+        "frame:d55_finger_tip_3": {
+          "visible": false
+        },
+        "frame:d55_finger_tip_2": {
+          "visible": false
+        },
+        "frame:d55_finger_tip_4": {
+          "visible": false
+        },
+        "frame:d55_finger_tip_7": {
+          "visible": false
+        },
+        "frame:d55_finger_tip_6": {
+          "visible": false
+        },
+        "frame:b46_power_back": {
+          "visible": false
+        },
+        "frame:c36_elbow_lower_shell": {
+          "visible": false
+        },
+        "frame:c36_elbow_lower_shell_1": {
+          "visible": false
+        },
+        "frame:c64_motor_axis_cap_inner_shoulder_1": {
+          "visible": false
+        },
+        "frame:c64_motor_axis_cap_inner_shoulder": {
+          "visible": false
+        },
+        "frame:b44_electronics_back": {
+          "visible": false
+        },
+        "frame:base_scan": {
+          "visible": false
+        },
+        "frame:laser1_frame": {
+          "visible": false
+        },
+        "frame:laser2_frame": {
+          "visible": false
+        },
+        "frame:leg_bottom_link": {
+          "visible": false
+        },
+        "frame:leg_waist_link": {
+          "visible": false
+        }
+      },
+      "topics": {
+        "/chest_camera/color/camera_info": {
+          "visible": true
+        },
+        "/chest_camera/color/image_raw": {
+          "visible": false,
+          "frameLocked": true,
+          "cameraInfoTopic": "/chest_camera/color/camera_info",
+          "distance": 1,
+          "planarProjectionFactor": 0,
+          "color": "#ffffff",
+          "brightness": 50,
+          "contrast": 50
+        },
+        "/chest_camera/color/image_raw/compressed": {
+          "visible": false
+        },
+        "/chest_camera/depth/image_raw": {
+          "visible": false
+        },
+        "/collision_monitor/collision_points_marker": {
+          "visible": false
+        },
+        "/detected_dock_pose": {
+          "visible": false
+        },
+        "/dock_pose": {
+          "visible": false
+        },
+        "/filtered_dock_pose": {
+          "visible": false
+        },
+        "/global_costmap/costmap": {
+          "visible": true
+        },
+        "/global_costmap/objects_layer": {
+          "visible": false
+        },
+        "/global_costmap/obstacle_layer": {
+          "visible": false
+        },
+        "/global_costmap/static_layer": {
+          "visible": false
+        },
+        "/initialpose": {
+          "visible": false
+        },
+        "/lidar1/scan": {
+          "visible": true,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/map": {
+          "visible": false
+        },
+        "/marker": {
+          "visible": false
+        },
+        "/merged_scan": {
+          "visible": false,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/move_base_simple/goal": {
+          "visible": false
+        },
+        "/perception/objects_cloud": {
+          "visible": false,
+          "colorField": "z",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/oak/rgb/image_raw/compressed": {
+          "visible": false
+        },
+        "/pose": {
+          "visible": false
+        },
+        "/scan": {
+          "visible": false,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/slam_toolbox/scan_visualization": {
+          "visible": false
+        },
+        "/local_costmap/published_footprint": {
+          "visible": true
+        },
+        "/yolo/chest/debug_kp_markers": {
+          "visible": true
+        },
+        "/yolo/chest/debug_image/compressed": {
+          "visible": false
+        },
+        "/global_costmap/published_footprint": {
+          "visible": false
+        },
+        "/docking_trajectory": {
+          "visible": false
+        },
+        "/robot_description": {
+          "visible": false
+        },
+        "/optimal_trajectory": {
+          "visible": false
+        },
+        "/plan": {
+          "visible": true
+        },
+        "/lidar2/scan": {
+          "visible": true,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        }
+      },
+      "layers": {
+        "658d2d7a-2564-4d78-957f-7523fb82b6cc": {
+          "visible": true,
+          "frameLocked": true,
+          "label": "URDF",
+          "instanceId": "658d2d7a-2564-4d78-957f-7523fb82b6cc",
+          "layerId": "foxglove.Urdf",
+          "sourceType": "topic",
+          "url": "",
+          "filePath": "",
+          "parameter": "",
+          "topic": "/georg_full/robot_description",
+          "framePrefix": "",
+          "displayMode": "auto",
+          "fallbackColor": "#ffffff",
+          "order": 1
+        }
+      },
+      "publish": {
+        "type": "pose",
+        "poseTopic": "/goal_pose",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/sim/set_pose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "imageMode": {},
+      "followTf": "map"
+    },
+    "RosOut!agent": {
+      "searchTerms": [
+        "task_manager"
+      ],
+      "minLogLevel": 2
+    },
+    "CallService!startmission": {
+      "serviceName": "/start_mission",
+      "layout": "vertical",
+      "buttonText": "Mission starten",
+      "buttonColor": "#1565c0",
+      "requestPayload": "{\n \"mission_id\": \"greet_person\"\n}"
+    },
+    "CallService!cancelmission": {
+      "serviceName": "/cancel_mission",
+      "layout": "vertical",
+      "buttonText": "Mission abbrechen",
+      "buttonColor": "#c62828",
+      "requestPayload": "{}"
+    },
+    "RawMessages!missionstatus": {
+      "topicPath": "/mission_status",
+      "diffEnabled": false,
+      "diffMethod": "custom",
+      "diffTopicPath": "",
+      "showFullMessageForDiff": false,
+      "expansion": "all"
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {},
+  "playbackConfig": {
+    "speed": 1
+  },
+  "layout": {
+    "direction": "row",
+    "first": {
+      "direction": "column",
+      "first": "Image!chest",
+      "second": "3D!map",
+      "splitPercentage": 50
+    },
+    "second": {
+      "direction": "column",
+      "first": {
+        "direction": "column",
+        "first": {
+          "direction": "row",
+          "first": "CallService!instruct",
+          "second": {
+            "direction": "column",
+            "first": "CallService!modeagent",
+            "second": "CallService!modemissions",
+            "splitPercentage": 50
+          },
+          "splitPercentage": 60
+        },
+        "second": "RosOut!agent",
+        "splitPercentage": 40
+      },
+      "second": {
+        "direction": "row",
+        "splitPercentage": 60,
+        "first": {
+          "direction": "column",
+          "first": "CallService!startmission",
+          "second": "CallService!cancelmission",
+          "splitPercentage": 65
+        },
+        "second": "RawMessages!missionstatus"
+      },
+      "splitPercentage": 60
+    },
+    "splitPercentage": 50
+  }
+}

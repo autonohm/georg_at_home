@@ -7,8 +7,8 @@ PACKAGES_DIR="packages"
 COMPOSE_FILE="compose.yaml"
 MODE_FILE="${GEORG_MODE_FILE:-/etc/georg/mode}"   # overridable for tests
 MODES=(mock sim real replay)
-# Lichtblick of pkg_viz, connected to its foxglove_bridge (profile sim)
-LICHTBLICK_URL="http://localhost:8080/?ds=foxglove-websocket&ds.url=ws://localhost:8765"
+# Lichtblick of pkg_viz: the start page loads the task layouts, then connects to foxglove_bridge
+LICHTBLICK_URL="http://localhost:8080/lichtblick_start/"
 
 # Space-separated package names to skip, for example:
 #SKIP_PACKAGES=("drive" "examples")

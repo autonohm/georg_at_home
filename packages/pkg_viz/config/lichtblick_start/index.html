@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!-- Start page of Lichtblick: puts every task layout of config/layouts/ into this browser's layout
+     list (Lichtblick's own layoutUrl import, in hidden frames of the same origin), then opens
+     Lichtblick connected to the foxglove_bridge. New layout: add its file and its name below. -->
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Lichtblick start</title>
+</head>
+<body style="font-family: sans-serif; background: #15151a; color: #ddd">
+  <p id="status">Lade Layouts …</p>
+  <script>
+    const LAYOUTS = ["teleop", "sim", "agent", "nav"];
+    const SETTLE_MS = 3000;  // Lichtblick imports the layout a moment after its page has loaded
+    const origin = window.location.origin;
+    const bridge = `ws://${window.location.hostname}:8765`;
+    const loads = LAYOUTS.map((name) => new Promise((resolve) => {
+      const frame = document.createElement("iframe");
+      frame.style.display = "none";
+      frame.onload = resolve;
+      frame.src = `/?layoutUrl=${encodeURIComponent(`${origin}/layouts/${name}.json`)}`;
+      document.body.appendChild(frame);
+    }));
+    Promise.all(loads)
+      .then(() => new Promise((resolve) => setTimeout(resolve, SETTLE_MS)))
+      .then(() => {
+        window.location.replace(`/?ds=foxglove-websocket&ds.url=${encodeURIComponent(bridge)}`);
+      });
+  </script>
+</body>
+</html>
