@@ -1,10 +1,11 @@
-// Blocks around ROS actions: speech, listening, gestures, Nav2 driving and turning.
+// Blocks around ROS actions: speech, listening, gestures, named poses, Nav2 driving and turning.
 #include "blocks.hpp"
 #include "pose_string.hpp"
 
 #include <behaviortree_ros2/bt_action_node.hpp>
 #include <geometry_msgs/msg/pose_stamped.hpp>
 #include <georg_gesture_msgs/action/pib_gestures_interface.hpp>
+#include <georg_gesture_msgs/action/pib_pose.hpp>
 #include <georg_speech_msgs/action/listen.hpp>
 #include <georg_speech_msgs/action/speak.hpp>
 #include <nav2_msgs/action/navigate_to_pose.hpp>
@@ -120,6 +121,23 @@ public:
   }
 };
 
+// Named pose or sequence of pkg_pib_model/config/pib_poses.yaml: fake motors in sim, on the robot
+// pib_bridge through the pkg_safety gate
+class Pose : public Block<georg_gesture_msgs::action::PibPose>
+{
+public:
+  using Block::Block;
+  static BT::PortsList providedPorts()
+  {
+    return {BT::InputPort<std::string>("pose", "e.g. winken, begruessen, zeigen, umschauen")};
+  }
+  bool setGoal(Goal & goal) override { return getInput("pose", goal.pose).has_value(); }
+  bool succeeded(const georg_gesture_msgs::action::PibPose::Result & result) override
+  {
+    return result.success;
+  }
+};
+
 class NavigateToPose : public Block<nav2_msgs::action::NavigateToPose>
 {
 public:
@@ -170,6 +188,7 @@ void register_action_blocks(BT::BehaviorTreeFactory & factory, const rclcpp::Nod
   add<Speak>(factory, node, "Speak", "speech/speak");
   add<Listen>(factory, node, "Listen", "audio/listen");
   add<Gesture>(factory, node, "Gesture", "pib_gestures_interface");
+  add<Pose>(factory, node, "Pose", "pib/pose");
   add<NavigateToPose>(factory, node, "NavigateToPose", "navigate_to_pose");
   add<Spin>(factory, node, "Spin", "spin");
 }

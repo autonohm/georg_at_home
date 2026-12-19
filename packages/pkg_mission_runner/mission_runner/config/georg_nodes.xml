@@ -126,6 +126,9 @@
       <input_port name="hand" type="std::string" default="none">e.g. open_hand</input_port>
       <input_port name="target_mm" type="std::string" default="">x;y;z in the camera frame [mm]</input_port>
     </Action>
+    <Action ID="Pose">
+      <input_port name="pose" type="std::string">named pose of pkg_pib_model pib_poses.yaml, e.g. winken, begruessen, zeigen, umschauen</input_port>
+    </Action>
     <Action ID="Wait">
       <input_port name="seconds" type="double">Duration in seconds of ROS time</input_port>
     </Action>

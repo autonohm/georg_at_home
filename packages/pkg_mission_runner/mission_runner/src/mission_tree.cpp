@@ -16,7 +16,7 @@ constexpr int SPEECH = 2;
 constexpr int ARMS = 4;
 const std::map<std::string, int> LEAF_RESOURCES = {
   {"NavigateToPose", BASE}, {"Spin", BASE}, {"Speak", SPEECH}, {"Listen", SPEECH},
-  {"Gesture", ARMS}};
+  {"Gesture", ARMS}, {"Pose", ARMS}};
 
 int resources(const BT::TreeNode & node);
 

@@ -39,4 +39,15 @@ TEST(ShippedMissions, GestureLeftOutFieldsAreNone)
   }
   rclcpp::shutdown();
 }
+// Named poses of pkg_pib_model (pib/pose): fake motors in sim, safety gate on the robot.
+TEST(ShippedMissions, PoseBlockSendsNamedPoses)
+{
+  rclcpp::init(0, nullptr);
+  auto node = std::make_shared<rclcpp::Node>("test_pose_block");
+  BT::BehaviorTreeFactory factory;
+  mission_runner::register_blocks(factory, node);
+  ASSERT_EQ(factory.manifests().count("Pose"), 1u);
+  EXPECT_EQ(factory.manifests().at("Pose").ports.count("pose"), 1u);
+  rclcpp::shutdown();
+}
 }  // namespace
