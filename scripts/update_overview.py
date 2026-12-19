@@ -87,7 +87,7 @@ def mermaid(areas: dict[str, list[str]], outside: dict[str, str], links: dict) -
         lines.append(f'    subgraph area_{i}["{title}"]')
         lines += [f'        {p}["{p.removeprefix("pkg_")}"]' for p in packages]
         lines.append("    end")
-    lines.append('    subgraph outside["Außerhalb des Repos"]')
+    lines.append('    subgraph outside["Outside the repo"]')
     lines += [f'        {key}[/"{label}"/]' for key, label in outside.items()]
     lines.append("    end")
     for (src, dst, kind), names in links.items():
@@ -124,7 +124,7 @@ def package_table(areas: dict[str, list[str]], readmes: dict[str, str]) -> str:
     Returns:
         Markdown table.
     """
-    rows = ["| Paket | Bereich | Zweck | Owner |", "|---|---|---|---|"]
+    rows = ["| Package | Area | Purpose | Owner |", "|---|---|---|---|"]
     for title, packages in areas.items():
         for p in packages:
             text = readmes[p]
