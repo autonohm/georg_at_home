@@ -11,24 +11,29 @@ x-ros: &ros
   stop_grace_period: 5s
 
 services:
-  # InteriorGS apartment a GEORG_MAP names (interiorgs/<scene>.yaml): fetched once into the volume,
-  # map built into pkg_slam/maps/interiorgs/; any other map: nothing to do. Base image of the others.
+  # Owns the volume georg_worlds (worlds/<name>/: splat.ply, collision.usd, sources). An InteriorGS
+  # apartment a GEORG_MAP names (interiorgs/<scene>.yaml) is fetched once into it, its map built into
+  # pkg_slam/maps/interiorgs/. Then it checks that the chosen world has all its files.
   sim_worlds:
     image: sim_worlds
     container_name: sim_worlds
     build: ./sim_worlds
     networks: [pib-network]
     volumes:
-      - georg_interiorgs:/root/interiorgs
+      # InteriorGS: non-commercial research only, never in git or an image
+      - georg_worlds:/root/georg_worlds
       - ../pkg_slam/maps/interiorgs:/root/georg_maps/interiorgs
+      # the maps the engine reads (GEORG_SIM_WORLDS_DIR: night run of pkg_eval), for the check
+      - ${GEORG_SIM_WORLDS_DIR:-../pkg_slam/maps}:/root/world_maps:ro
     environment:
       # only this service gets the token; the dataset's terms must be accepted on huggingface.co
       HF_TOKEN: ${HF_TOKEN:-}
     stop_signal: SIGINT
     stop_grace_period: 5s
     command: >-
-      python3 -m sim_worlds.interiorgs_world prepare
-      /root/interiorgs /root/georg_maps ${GEORG_MAP:-Arena.yaml}
+      bash -c "python3 -m sim_worlds.interiorgs_world prepare
+      /root/georg_worlds/worlds /root/georg_maps ${GEORG_MAP:-Splat_library.yaml}
+      && python3 -m sim_worlds.world_files /root/world_maps/${GEORG_MAP:-Splat_library.yaml}"
 
   sim_engine_mujoco:
     <<: *ros
@@ -79,11 +84,8 @@ services:
         condition: service_completed_successfully
     volumes:
       - ${GEORG_SIM_WORLDS_DIR:-../pkg_slam/maps}:/root/georg_maps:ro
-      - ./assets/arena/generated:/root/arena:ro
-      # 3D Gaussian Splatting scenes a map names under camera_splat (docker-compose.splat.yaml), not in git
-      - ./assets/splats:/root/splats:ro
-      # InteriorGS scenes (sim_worlds): non-commercial research only, never in git or an image
-      - georg_interiorgs:/root/interiorgs:ro
+      # worlds of sim_worlds, e.g. the splat a map names under camera_splat; only read here
+      - georg_worlds:/root/georg_worlds:ro
     environment:
       ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
       MUJOCO_GL: egl
@@ -158,8 +160,8 @@ services:
       pib_backend_domain_id:=${PIB_BACKEND_DOMAIN_ID:?set PIB_BACKEND_DOMAIN_ID}
 
 volumes:
-  georg_interiorgs:
-    name: georg_interiorgs
+  georg_worlds:
+    name: georg_worlds
 
 networks:
   pib-network:

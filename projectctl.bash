@@ -62,8 +62,7 @@ open_splat_viewer() {
     map=$(env_setting GEORG_MAP)
     splat=$(sed -n 's/^camera_splat: //p' "$PACKAGES_DIR/pkg_slam/maps/${map:-Splat_library.yaml}" 2>/dev/null)
     [[ -n "$splat" ]] || return 0
-    splat=${splat/#\/root\/interiorgs\//interiorgs/}
-    splat=${splat/#\/root\/splats\//splats/}
+    splat=${splat#/root/}
     log_ok "Splat viewer: http://localhost:8082/?load=/$splat"
     open_url "http://localhost:8082/?load=/$splat"
 }

@@ -962,5 +962,5 @@ polygons:
   type: obstacle
   frame: map
   points: [[7.4, 3.8], [7.5, 3.8], [7.5, 3.9], [7.4, 3.9]]
-camera_splat: /root/splats/discoverse/tsimf_library_0.ply
+camera_splat: /root/georg_worlds/worlds/Splat_library/splat.ply
 camera_splat_floor_z: -0.275

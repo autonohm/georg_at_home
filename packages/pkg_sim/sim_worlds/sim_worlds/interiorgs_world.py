@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Fetch an InteriorGS apartment and turn it into a world of the simulation (P6b).
 
-    python3 -m sim_worlds.interiorgs_world prepare <data> <maps> interiorgs/0744_841599.yaml
-    python3 -m sim_worlds.interiorgs_world prepare-all <data> <maps>
+    python3 -m sim_worlds.interiorgs_world prepare <worlds> <maps> interiorgs/0744_841599.yaml
+    python3 -m sim_worlds.interiorgs_world prepare-all <worlds> <maps>
 
 InteriorGS (SpatialVerse) is for non-commercial research only and must not be passed on:
 its files and the maps made from them stay on this machine, never in git or an image.
 
-- fetch: downloads the files of one scene (HF_TOKEN, the dataset's terms accepted)
+- fetch: downloads the files of one scene into <worlds>/<scene>/ (HF_TOKEN, terms accepted)
 - build: map YAML and check image of the rooms in <maps>/interiorgs/
 - prepare: fetch and build the scene a GEORG_MAP names; other maps need nothing
 """
@@ -29,7 +29,14 @@ from sim_worlds.map_yaml import dump_map
 
 REPO = "spatialverse/InteriorGS"
 REVISION = "334dfeea4e0241033b4e5de97c01bc7c9c080530"  # dataset as of 2026-12-14
-FILES = ("structure.json", "labels.json", "occupancy.png", "occupancy.json", "3dgs_compressed.ply")
+# file in the dataset -> name in the world folder (every world keeps its splat as splat.ply)
+FILES = {
+    "structure.json": "structure.json",
+    "labels.json": "labels.json",
+    "occupancy.png": "occupancy.png",
+    "occupancy.json": "occupancy.json",
+    "3dgs_compressed.ply": "splat.ply",
+}
 PREFIX = "interiorgs/"  # GEORG_MAP of an InteriorGS world: interiorgs/<scene>.yaml
 PX_PER_M = 50
 COLOURS = ((31, 119, 180), (214, 39, 40), (44, 160, 44), (148, 103, 189), (255, 127, 14))
@@ -39,20 +46,20 @@ def fetch(data: Path, scene: str, token: str | None) -> None:
     """Download the files of a scene that are not there yet.
 
     Args:
-        data: Data directory; the files land in ``<data>/<scene>/``.
+        data: World directory; the files land in ``<data>/<scene>/`` under their FILES name.
         scene: Scene folder of the dataset, e.g. ``0744_841599``.
         token: Hugging Face token of an account that accepted the terms of InteriorGS.
     Raises:
         SystemExit: Files are missing and there is no token.
     """
-    missing = [name for name in FILES if not (data / scene / name).exists()]
+    missing = [name for name, local in FILES.items() if not (data / scene / local).exists()]
     if missing and not token:
         raise SystemExit(
             "HF_TOKEN is not set: put a Hugging Face read token into .env and accept the terms "
             f"on huggingface.co/datasets/{REPO}"
         )
     for name in missing:
-        hf_hub_download(
+        path = hf_hub_download(
             REPO,
             f"{scene}/{name}",
             repo_type="dataset",
@@ -60,13 +67,14 @@ def fetch(data: Path, scene: str, token: str | None) -> None:
             local_dir=data,
             token=token,
         )
+        os.replace(path, data / scene / FILES[name])
 
 
 def build(data: Path, maps: Path, scene: str, container_data: str) -> Path:
     """Write the map YAML and the check image of the rooms of a fetched scene.
 
     Args:
-        data: Data directory with ``<scene>/``.
+        data: World directory with ``<scene>/``.
         maps: Map directory; the files go to ``<maps>/interiorgs/``.
         scene: Scene folder, e.g. ``0744_841599``.
         container_data: Path of ``data`` inside the sim container.
@@ -79,7 +87,7 @@ def build(data: Path, maps: Path, scene: str, container_data: str) -> Path:
         json.loads((folder / "labels.json").read_text(encoding="utf-8")),
         np.array(Image.open(folder / "occupancy.png")),
         json.loads((folder / "occupancy.json").read_text(encoding="utf-8")),
-        f"{container_data}/{scene}/3dgs_compressed.ply",
+        f"{container_data}/{scene}/splat.ply",
     )
     out = maps / "interiorgs" / f"{scene}.yaml"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -127,7 +135,7 @@ def prepare(
     """Fetch and build the InteriorGS world a GEORG_MAP names.
 
     Args:
-        data: Data directory.
+        data: World directory.
         maps: Map directory.
         georg_map: GEORG_MAP, e.g. ``interiorgs/0744_841599.yaml``; other maps are left alone.
         token: Hugging Face token, needed only for files that are not there yet.
@@ -149,7 +157,7 @@ def main() -> None:
     parser.add_argument("data", type=Path)
     parser.add_argument("maps", type=Path)
     parser.add_argument("georg_map", nargs="?", default="")
-    parser.add_argument("--container-data", default="/root/interiorgs")
+    parser.add_argument("--container-data", default="/root/georg_worlds/worlds")
     args = parser.parse_args()
     token = os.environ.get("HF_TOKEN") or None
     if args.command == "prepare":

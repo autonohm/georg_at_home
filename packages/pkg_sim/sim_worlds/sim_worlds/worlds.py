@@ -16,7 +16,7 @@ import os
 import yaml
 
 # converted RoboCup@Home arena: meshes are generated and mounted separately (not in git)
-SPECIAL_VISUALS = {"Arena_AtHome.yaml": "/root/arena/arena_visuals.xml"}
+SPECIAL_VISUALS = {"Arena_AtHome.yaml": "/root/georg_worlds/worlds/Arena_AtHome/visuals.xml"}
 
 
 def list_worlds(map_dir: str) -> list[str]:

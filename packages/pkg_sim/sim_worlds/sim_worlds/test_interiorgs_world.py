@@ -29,18 +29,18 @@ def _scene(data, scene: str) -> None:
         json.dumps({"rooms": [{"profile": room}], "holes": []}), encoding="utf-8"
     )
     (folder / "labels.json").write_text(json.dumps(labels), encoding="utf-8")
-    (folder / "3dgs_compressed.ply").write_bytes(b"")
+    (folder / "splat.ply").write_bytes(b"")
 
 
 def test_prepare_builds_the_map_and_the_check_image_of_a_fetched_scene(tmp_path):
     _scene(tmp_path / "data", "0001_1")
     out = interiorgs_world.prepare(
-        tmp_path / "data", tmp_path / "maps", "interiorgs/0001_1.yaml", None, "/root/interiorgs"
+        tmp_path / "data", tmp_path / "maps", "interiorgs/0001_1.yaml", None, "/root/worlds"
     )
     assert out == tmp_path / "maps" / "interiorgs" / "0001_1.yaml"
     doc = yaml.safe_load(out.read_text(encoding="utf-8"))
     assert set(doc["rooms"]) == {"LivingRoom", "DiningRoom"}
-    assert doc["camera_splat"] == "/root/interiorgs/0001_1/3dgs_compressed.ply"
+    assert doc["camera_splat"] == "/root/worlds/0001_1/splat.ply"
     assert Image.open(out.with_name("0001_1_rooms.png")).size[0] > 100
 
 
@@ -54,3 +54,24 @@ def test_prepare_leaves_other_maps_alone(tmp_path):
 def test_fetch_without_token_stops_with_a_hint_when_files_are_missing(tmp_path):
     with pytest.raises(SystemExit, match="HF_TOKEN"):
         interiorgs_world.fetch(tmp_path, "0001_1", None)
+
+
+def test_fetch_stores_the_dataset_splat_as_splat_ply_and_skips_files_that_are_there(
+    tmp_path, monkeypatch
+):
+    downloaded = []
+
+    def fake_download(_repo, filename, local_dir, **_kwargs):
+        downloaded.append(filename)
+        path = local_dir / filename
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"x")
+        return str(path)
+
+    monkeypatch.setattr(interiorgs_world, "hf_hub_download", fake_download)
+    interiorgs_world.fetch(tmp_path, "0001_1", "token")
+    assert (tmp_path / "0001_1" / "splat.ply").exists()
+    assert not (tmp_path / "0001_1" / "3dgs_compressed.ply").exists()
+    downloaded.clear()
+    interiorgs_world.fetch(tmp_path, "0001_1", "token")
+    assert not downloaded

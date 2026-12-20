@@ -265,7 +265,7 @@ classDiagram
 | `width`, `height`, `hfov_deg`, `rate_hz`; `image_topic`, `depth_topic`, `info_topic` | 640, 360, 69, 10; head: OAK topic, off, off | Head camera settings and outputs |
 | `mount_frames`, `mount_xyz`, `mount_rpy` | chest: base_link, 1.15 m, 29° down | Camera mount (TF) |
 | `object_models` | cup, bowl, cornflakes, sponge | 3D scans the cameras draw objects with (Google Scanned Objects, CC-BY 4.0, Google LLC) |
-| `camera_splat` (map YAML key) | none | Splat scene (.ply in `assets/splats`) for the cameras; off with `GEORG_CAMERA=mujoco` |
+| `camera_splat` (map YAML key) | none | Splat scene for the cameras, in volume `georg_worlds` (`worlds/<name>/splat.ply`); `sim_worlds` stops the start when it is missing; off with `GEORG_CAMERA=mujoco` |
 | `GEORG_MAP=interiorgs/<scene>.yaml`, `HF_TOKEN` | none | InteriorGS apartment with named rooms, fetched and built by `sim_worlds` (non-commercial research only, never passed on) |
 | `range_m`, `occlusion_margin_m`, `stream_period_s` | 4.0, 0.8, 0.5 | What sim_perception detects, period of perception/detections [s] |
 | `listen_replies` | see params.yaml | Scripted answers of the fake pib-backend |

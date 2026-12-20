@@ -181,7 +181,9 @@ def _rectangle(lo: Point, hi: Point) -> list[Point]:
 def main() -> None:
     """Parse the command line and write the map YAML."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("splat", help="splat file as the sim container sees it (/root/splats/…)")
+    parser.add_argument(
+        "splat", help="splat as the sim sees it (/root/georg_worlds/worlds/<name>/splat.ply)"
+    )
     parser.add_argument("out", type=Path, help="map YAML to write, e.g. in pkg_slam/maps")
     parser.add_argument("--floor-z", type=float, required=True, help="floor height in the splat")
     args = parser.parse_args()
