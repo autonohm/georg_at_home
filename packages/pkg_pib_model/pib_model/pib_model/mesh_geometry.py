@@ -2,7 +2,6 @@
 
 import json
 import math
-import os
 import struct
 
 ROOT_LINK = "root"
@@ -28,25 +27,6 @@ def glb_bounds(path: str) -> Bounds:
         [min((acc["min"][i] for acc in positions), default=math.inf) for i in range(3)],
         [max((acc["max"][i] for acc in positions), default=-math.inf) for i in range(3)],
     )
-
-
-def triangle_count(path: str) -> int:
-    """Count triangles in a GLB mesh.
-
-    Args:
-        path: GLB mesh path.
-    Returns:
-        Triangle count based on the index or position accessor.
-    """
-    gltf = _read_glb(path)
-    total = 0
-    for mesh in gltf.get("meshes", []):
-        for primitive in mesh.get("primitives", []):
-            index = primitive.get("indices")
-            if index is None:
-                index = primitive["attributes"]["POSITION"]
-            total += gltf["accessors"][index]["count"] // 3
-    return total
 
 
 def _read_glb(path: str) -> dict:
@@ -84,10 +64,6 @@ def _mul(a: Matrix, b: Matrix) -> Matrix:
     return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
 
 
-def _apply(t: Matrix, p: list[float]) -> list[float]:
-    return [t[i][0] * p[0] + t[i][1] * p[1] + t[i][2] * p[2] + t[i][3] for i in range(3)]
-
-
 def zero_pose_link_transforms(model: dict) -> dict[str, Matrix]:
     """Compute each link transform with all joints at zero.
 
@@ -109,29 +85,3 @@ def zero_pose_link_transforms(model: dict) -> dict[str, Matrix]:
             world[joint["child"]] = _mul(world[parent], local)
             stack.append(joint["child"])
     return world
-
-
-def zero_pose_bounds(model: dict, bundle_dir: str) -> dict[str, Bounds]:
-    """Compute each mesh bounding box with all joints at zero.
-
-    Args:
-        model: Parsed pib model.
-        bundle_dir: Unpacked model directory.
-    Returns:
-        Minimum and maximum coordinates relative to the root, keyed by link.
-    """
-    world = zero_pose_link_transforms(model)
-    result = {}
-    for link in model["links"]:
-        if not link.get("mesh") or link["name"] not in world:
-            continue
-        lo, hi = glb_bounds(os.path.join(bundle_dir, link["mesh"]))
-        corners = [
-            [x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])
-        ]
-        pts = [_apply(world[link["name"]], c) for c in corners]
-        result[link["name"]] = (
-            [min(p[i] for p in pts) for i in range(3)],
-            [max(p[i] for p in pts) for i in range(3)],
-        )
-    return result

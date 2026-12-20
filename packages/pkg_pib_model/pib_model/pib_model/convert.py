@@ -17,23 +17,6 @@ import os
 import shutil
 import xml.etree.ElementTree as ET
 
-from pib_model.mesh_geometry import (
-    glb_bounds,
-    triangle_count,
-    zero_pose_bounds,
-    zero_pose_link_transforms,
-)
-
-__all__ = [
-    "glb_bounds",
-    "load_bundle",
-    "main",
-    "model_to_urdf",
-    "triangle_count",
-    "zero_pose_bounds",
-    "zero_pose_link_transforms",
-]
-
 # visual origin of GLB meshes: undoes the y-up -> z-up turn of glTF viewers (Lichtblick)
 GLB_VISUAL_RPY = f"{-math.pi / 2:.9g} 0 0"
 
