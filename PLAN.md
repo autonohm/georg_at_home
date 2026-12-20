@@ -77,13 +77,35 @@ Entfallen: `GEORG_CHEST_CAMERA`, Werte `sim2d`/`simmj`, `mujoco` (als Kamerawert
 ## Aufgaben
 
 ### 0: Machbarkeit (Spike, Wegwerf-Code im Scratchpad)
-- [ ] Wohnung 0744 laden; einen Tisch und eine `vase` in SAGE-3D finden; Ordner-ID (`0744_841599` → `841599`?),
+- [x] Wohnung 0744 laden; einen Tisch und eine `vase` in SAGE-3D finden; Ordner-ID (`0744_841599` → `841599`?),
       Prim-Namen ↔ `ins_id` in `labels.json` und Frame wie die `.ply` (Boden z ≈ 0) prüfen.
-- [ ] Beide mit `usd-core` als konvexe Meshes in MuJoCo; Vase per Stoß umwerfen.
-- [ ] Vase mit `cut_splat` aus dem Splat schneiden, mit `GSRendererMuJoCo` an den Körper hängen; Bild vor/nach dem Fall: Lage und Drehung passen, keine Tischreste.
-- [ ] Georgs Kollision aus Elenas 568 Kugeln (`ElenaSchnele/OSWS-Project`, `pib/pib_builder.py`; Code nutzen erlaubt,
+- [x] Beide mit `usd-core` als konvexe Meshes in MuJoCo; Vase per Stoß umwerfen.
+- [x] Vase mit `cut_splat` aus dem Splat schneiden, mit `GSRendererMuJoCo` an den Körper hängen; Bild vor/nach dem Fall: Lage und Drehung passen, keine Tischreste.
+- [x] Georgs Kollision aus Elenas 568 Kugeln (`ElenaSchnele/OSWS-Project`, `pib/pib_builder.py`; Code nutzen erlaubt,
       ihr Repo nie ändern – Commit pinnen) statt der 173 Meshes – Echtzeitfaktor beider Varianten vergleichen.
-- [ ] Messen: Echtzeitfaktor mit ganzer Wohnung, CPU, GPU-Speicher. **Befund hier im Plan eintragen; Lenny entscheidet, ob es weitergeht.**
+- [x] Messen: Echtzeitfaktor mit ganzer Wohnung, CPU, GPU-Speicher. **Befund hier im Plan eintragen; Lenny entscheidet, ob es weitergeht.**
+
+**Befund (20.12., Bild `results/2026-12-20/spike_vase_splat_vs_engine.png`; Splat links, Engine rechts):**
+- Datei `Collision_Mesh/841599/841599_collision.usd` (33 MB, `usd-core` 26.11), Ordner-ID = Zahl nach `_`. Z oben, 1 m/Einheit,
+  **gleicher Frame** wie `labels.json` und `.ply` (Boden z ≈ 0). 102 Meshes unter `/Root`, Namen = Asset-IDs, **kein** `ins_id`;
+  Zuordnung über Box-Überlappung (IoU > 0,5 bei 81 von 102).
+- **Kleine Objekte haben keine eigene Hülle:** Vase, Tasse, Bücher, Äpfel sind in die Hülle des Möbels darunter eingebacken
+  (Couchtisch = Tisch + Tablett + Vase + Tasse). Weinflaschen und einige Ornamente haben eigene. → Aufgabe 8: bewegliche
+  Objekte aus dem Objektkatalog an die Label-Box setzen, aus der Möbelhülle die Dreiecke in der Objekt-Box schneiden.
+- Physik: Couchtisch als 26 konvexe Teile (je Zusammenhangskomponente), Vase = GSO-Urne (32 konvexe Teile, 0,8 kg) auf
+  Label-Größe. Stoß 0,3 m/s: Vase fällt vom Tisch, z −0,41 m, 151° gekippt, keine NaN.
+- Splat: Lage und Drehung passen zum Engine-Bild. Die Blumen sind ein eigenes Label (`plant`, Box umschließt die Vase,
+  gleiche Standhöhe) → gehören zum Objekt, sonst schweben sie. Offen: (1) unter der Vase bleibt ein dunkler Fleck – der
+  Splat hat die Tischplatte dort nie gesehen (Loch, keine Vasenreste); (2) Boxen fremder Labels (Ornament daneben) vom
+  Schnitt ausnehmen.
+- `gaussian_renderer` bewegt Objekte mit `torch.compile` → Triton läuft nicht auf der GTX 1080 Ti; im Image `TORCHDYNAMO_DISABLE=1`.
+- Georg: `pib.control.urdf` lädt direkt in MuJoCo (GLB → OBJ), 48 Gelenke, 44,41 kg mit Basis. Stabil nur **ohne
+  Selbstkollision** (Roboter nur gegen Welt) und mit Position-Aktoren + Armature 0,01; explizites PD → NaN nach 6 ms.
+- Elenas Kugeln (Commit `1f04ad1`): Link-Namen passen, aber nur 15 Links (Arme, Hände, Wurzel). Echtzeitfaktor
+  (Ryzen 3800X, 1 Kern, dt 2 ms, Georg fährt ans Sofa und winkt): leere Welt 18,9 · Wohnung (4994 Hüllen) **Meshes 3,4,
+  Kugeln 1,6**. → Kugeln bringen nichts, Meshes bleiben; Aufwand steckt in den vielen Wohnungs-Hüllen.
+- Splat-Bild 640×480 in 10,6 ms, 1280×720 in 14,1 ms; GPU +556 MiB (ganze Wohnung + Vase).
+- **Empfehlung:** weiter. Anpassen: Aufgabe 7 ohne Selbstkollision, Aufgabe 8 Objekte aus Katalog statt SAGE, Kugeln entfallen.
 
 ### 1: Vertrag und check_sim_contract
 **Dateien:** neu `pkg_sim/sim_contract.yaml`, `pkg_sim/validate/check_sim_contract.{bash,py}`
