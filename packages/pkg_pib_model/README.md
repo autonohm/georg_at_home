@@ -25,7 +25,6 @@ classDiagram
     feedback_pub
     max_step
     pose_library
-    pose_server
     position : dict
     state_pub
     target : dict
@@ -69,7 +68,6 @@ classDiagram
 | `pib/joint_states` | `sensor_msgs/JointState` | out | URDF angles in radians |
 | `robot_description` | `std_msgs/String` | out | Georg base URDF (georg_description) |
 | `georg_full/robot_description` | `std_msgs/String` | out | Combined URDF |
-| `pib/pose` | `georg_gesture_msgs/PibPose` | sim action | Named pose or sequence |
 | `apply_joint_trajectory` | `datatypes/ApplyJointTrajectory` | sim service | Motor targets in radians |
 | `joint_trajectory` | `trajectory_msgs/JointTrajectory` | sim out | Per-motor feedback in radians |
 | `fake_motors/command` | `trajectory_msgs/JointTrajectory` | sim in | Motor targets in radians |

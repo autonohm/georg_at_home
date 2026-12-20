@@ -1,21 +1,15 @@
 #!/usr/bin/env python3
-"""Simulate pib motor states, trajectory feedback and named poses."""
+"""Simulate pib motor states and trajectory feedback; named poses come from pkg_pib_bridge."""
 
 import json
 import math
 from collections.abc import Iterable
-from functools import partial
 from pathlib import Path
 
 import yaml
 from ament_index_python.packages import get_package_share_directory
 from datatypes.srv import ApplyJointTrajectory
-from georg_gesture_msgs.action import PibPose
-from rclpy.action import ActionServer, CancelResponse, GoalResponse
-from rclpy.action.server import ServerGoalHandle
-from rclpy.duration import Duration
 from rclpy.node import Node
-from rclpy.task import Future
 from sensor_msgs.msg import JointState
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
@@ -23,8 +17,6 @@ from pib_model.mapping import MotorMapping
 from pib_model.spin import spin_node
 
 PERIOD_S = 0.1
-POSE_TIMEOUT_S = 10.0
-POSE_TOLERANCE_CENTIDEG = 50.0
 
 
 class FakeMotors(Node):
@@ -50,30 +42,7 @@ class FakeMotors(Node):
         self.feedback_pub = self.create_publisher(JointTrajectory, "joint_trajectory", 10)
         self.create_subscription(JointTrajectory, "fake_motors/command", self._on_command, 10)
         self.create_service(ApplyJointTrajectory, "apply_joint_trajectory", self._on_apply)
-        self.pose_server = ActionServer(
-            self,
-            PibPose,
-            "pib/pose",
-            execute_callback=self._on_pose,
-            goal_callback=self._on_pose_goal,
-            cancel_callback=lambda _goal: CancelResponse.ACCEPT,
-        )
         self.create_timer(PERIOD_S, self._step)
-
-    def _on_pose_goal(self, goal: PibPose.Goal) -> GoalResponse:
-        if not self._pose_steps(goal.pose):
-            self.get_logger().warn(f"Unknown pose {goal.pose!r}")
-            return GoalResponse.REJECT
-        return GoalResponse.ACCEPT
-
-    async def _on_pose(self, goal: ServerGoalHandle) -> PibPose.Result:
-        for step in self._pose_steps(goal.request.pose):
-            self._set_targets(self.pose_library.get("poses", {}).get(step, {}).items())
-            goal.publish_feedback(PibPose.Feedback(state=step))
-            if not await self._wait_for_pose(goal):
-                return self._stop_pose(goal, step)
-        goal.succeed()
-        return PibPose.Result(success=True, message=f"Pose {goal.request.pose} reached")
 
     def _on_command(self, message: JointTrajectory) -> None:
         self._set_trajectory(message)
@@ -100,34 +69,6 @@ class FakeMotors(Node):
         state = JointState(name=list(self.position), position=list(self.position.values()))
         state.header.stamp = stamp
         self.state_pub.publish(state)
-
-    def _pose_steps(self, name: str) -> list[str]:
-        if name in self.pose_library.get("sequences", {}):
-            return self.pose_library["sequences"][name]
-        return [name] if name in self.pose_library.get("poses", {}) else []
-
-    async def _wait_for_pose(self, goal: ServerGoalHandle) -> bool:
-        clock = self.get_clock()
-        deadline = clock.now() + Duration(seconds=POSE_TIMEOUT_S)
-        while not goal.is_cancel_requested and clock.now() < deadline:
-            if all(
-                abs(target - self.position[name]) < POSE_TOLERANCE_CENTIDEG
-                for name, target in self.target.items()
-            ):
-                return True
-            elapsed = Future()
-            timer = self.create_timer(PERIOD_S, partial(elapsed.set_result, True))
-            await elapsed
-            self.destroy_timer(timer)
-        return False
-
-    def _stop_pose(self, goal: ServerGoalHandle, step: str) -> PibPose.Result:
-        self.target.update(self.position)
-        if goal.is_cancel_requested:
-            goal.canceled()
-            return PibPose.Result(success=False, message=f"Canceled at {step}")
-        goal.abort()
-        return PibPose.Result(success=False, message=f"Timed out at {step}")
 
     def _set_trajectory(self, trajectory: JointTrajectory) -> bool:
         if not trajectory.points:

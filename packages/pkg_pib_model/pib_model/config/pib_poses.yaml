@@ -1,5 +1,5 @@
 # Named poses of pib (motor names of pib-backend, angles in rad, as for
-# /apply_joint_trajectory). Used by fake_pib_motors (action pib/pose) in the simulation.
+# /apply_joint_trajectory). Used by pkg_pib_bridge (action pib/pose) and as start pose of the fake motors.
 # Computed from the pib model (pib-3d v0.11.6) by target hand positions; NOT checked on
 # the real pib - check limits before sending them to real servos.
 # Head: turn_head_motor + = view to the right, tilt_forward_motor + = view up (the head
