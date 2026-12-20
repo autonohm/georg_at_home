@@ -22,7 +22,7 @@ docker run --rm -v georg_interiorgs:/root/interiorgs:ro evaluation test -f "/roo
 
 stop_all() {
     docker stop p2_recorder >/dev/null 2>&1 || true
-    for container in sim slam nav2 object_memory object_detection; do
+    for container in sim_engine_mujoco sim_cameras slam nav2 object_memory object_detection; do
         docker logs "$container" >"$output_dir/$container.log" 2>&1 || true
     done
     "$repo/projectctl.bash" down sim >/dev/null 2>&1
