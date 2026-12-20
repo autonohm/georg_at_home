@@ -41,7 +41,7 @@ trap cleanup EXIT
 "$ctl" up sim
 docker run -d --name recorder --rm --init --stop-signal SIGINT --stop-timeout 10 \
     --network pib-network -e "ROS_DOMAIN_ID=$domain" -v "$output_dir:/proof" nav2 \
-    ros2 bag record -s mcap -o /proof/bag --topics /tf /tf_static /odom /sim/ground_truth /merged_scan \
+    ros2 bag record -s mcap -o /proof/bag --topics /tf /tf_static /odom/lidar /sim/ground_truth /merged_scan \
     /cmd_vel /cmd_vel/nav /task_manager/heartbeat \
     /mission_runner/heartbeat /safety/velocity_lock /plan /mission_status \
     /safety/motion_decisions /navigate_to_pose/_action/status \

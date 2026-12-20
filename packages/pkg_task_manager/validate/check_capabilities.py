@@ -25,9 +25,10 @@ from rclpy.action import ActionClient
 
 SERVER_WAIT_S = 30.0
 SCRIPTED_REPLY = "Bring mir bitte die Flasche vom Esstisch"  # fake_pib_backend listen_replies[0]
-# turn on the spot at the sim start towards the Esstisch (the narrow approach is N2, P9)
-VIEW_POSE = (3.2, 3.65, -2.657)
 TARGET = ("mug", "Tasse_Esstisch", 2.04, 2.45)  # class, id, x, y in map
+# turn on the spot at the sim start to face the cup: Nav2 stops within its yaw tolerance
+# (0.25 rad), the camera sees ±0.6 rad (the narrow approach is N2, P9)
+VIEW_POSE = (3.2, 3.65, math.atan2(TARGET[3] - 3.65, TARGET[2] - 3.2))
 POSITION_TOLERANCE_M = 0.01
 CANCEL_AFTER_S = 1.0
 STATUS = {GoalStatus.STATUS_SUCCEEDED: "SUCCEEDED", GoalStatus.STATUS_CANCELED: "CANCELED",

@@ -14,7 +14,7 @@ export ROS_DOMAIN_ID=${GEORG_MISSION_PROOF_DOMAIN_ID:-73}
 [[ "$ROS_DOMAIN_ID" =~ ^[1-9][0-9]{0,2}$ ]] && (( ROS_DOMAIN_ID < 231 ))
 export PIB_BACKEND_DOMAIN_ID=$((ROS_DOMAIN_ID + 1))
 export GEORG_SIM_MODE=true GEORG_MAP=Arena.yaml GEORG_SIMULATOR=sim2d GEORG_CHEST_CAMERA=false
-export GEORG_PERCEPTION=world GEORG_LOCAL_AUDIO=false GEORG_PROFILE=sim
+export GEORG_PERCEPTION=sim_coordinates GEORG_LOCAL_AUDIO=false GEORG_PROFILE=sim
 task_image=${GEORG_MISSION_PROOF_TASK_IMAGE:-task_manager}
 drive_image=${GEORG_MISSION_PROOF_DRIVE_IMAGE:-drive}
 runner_image=${GEORG_MISSION_PROOF_RUNNER_IMAGE:-mission_runner}
@@ -93,7 +93,7 @@ snapshot >"$output_dir/containers_before.txt"
 docker run -d --name "${project}_recorder" --rm --init --stop-signal SIGINT --stop-timeout 10 \
     --network "$network" -e ROS_DOMAIN_ID -v "$output_dir:/proof" "$task_image" \
     ros2 bag record -s mcap -o /proof/bag --include-hidden-topics --topics \
-    /mission_status /task_manager/task_events /safety/motion_decisions /odom /sim/ground_truth \
+    /mission_status /task_manager/task_events /safety/motion_decisions /odom/lidar /sim/ground_truth \
     /navigate_to_pose/_action/status /speech/speak/_action/status >/dev/null
 docker run -d --name "${project}_speech" --rm --init --stop-signal SIGINT --stop-timeout 10 \
     --network "$network" -e "ROS_DOMAIN_ID=$PIB_BACKEND_DOMAIN_ID" -v "$output_dir:/proof" "$task_image" \
