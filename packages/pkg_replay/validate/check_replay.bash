@@ -29,7 +29,7 @@ trap cleanup EXIT
 GEORG_REPLAY_BAG="$source_bag" "$ctl" up replay
 "${run[@]}" -d --name recorder --rm --stop-signal SIGINT --stop-timeout 10 replay \
     ros2 bag record -s mcap --use-sim-time -o /proof/bag --topics /clock /map /tf /tf_static \
-    /merged_scan /odom /sim/ground_truth /plan /mission_status /safety/motion_decisions >/dev/null
+    /merged_scan /odom/lidar /sim/ground_truth /plan /mission_status /safety/motion_decisions >/dev/null
 "${run[@]}" -d --name replay_probe -v "$repo/results/$source_bag:/source:ro" \
     -v "$repo/packages/pkg_replay/validate/check_replay.py:/probe/check_replay.py:ro" -w /probe replay \
     python3 check_replay.py >/dev/null
