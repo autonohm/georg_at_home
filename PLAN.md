@@ -179,9 +179,12 @@ Entfallen: `GEORG_CHEST_CAMERA`, Werte `sim2d`/`simmj`, `mujoco` (als Kamerawert
 **Dateien:** `Dockerfile` (pib-3d bei `081bbc3`), `description.py`, `config/params.yaml`, `test_core.py`
 **Liefert:** `add_base_physics(urdf: str, parts: dict[str, Box], masses_kg: dict[str, float]) -> str`; Volume
 `georg_robot_model` mit `georg_physics.urdf` + Meshes als OBJ (GLB → OBJ mit `trimesh` beim Build).
-- [ ] Test: Gelenknamen von `pib.control.urdf` = Namen in `mapping.json`.
-- [ ] Test: `base_link` Box 0,50 × 0,40 × 0,09 m mit `base_mass_kg`, `leg_bottom_link` 0,25 × 0,20 × 0,85 m mit `column_mass_kg` (getrennt, damit der Schwerpunkt stimmt).
-- [ ] Commit `feat(pib_model): physics model with masses and collisions`.
+- [x] Test: Gelenknamen von `pib.control.urdf` = Namen in `mapping.json`.
+- [x] Test: `base_link` Box 0,50 × 0,40 × 0,09 m mit `base_mass_kg`, `leg_bottom_link` 0,25 × 0,20 × 0,85 m mit `column_mass_kg` (getrennt, damit der Schwerpunkt stimmt).
+- [x] Commit `feat(pib_model): physics model with masses and collisions`.
+  Stand 21.12.: `pib_model/physics.py` (statt `description.py`, eigenes Thema). MuJoCo lädt `georg_physics.urdf`: 62 Körper,
+  48 Gelenke, 44,41 kg. Räder fest (Basis fährt über Planargelenke), Georgs eigene Meshes raus (Boxen). Volume füllt der
+  Container `pib_model` beim Start; Engine liest es nur.
 
 ### 7: MuJoCo-Engine mit ganzem Georg
 **Dateien:** `sim_engine/mujoco/…/robot_mjcf.py`, `mujoco_world.py` (aus `mujoco_base.py`), `mujoco_node.py` (aus `simmj_node.py`), Tests
