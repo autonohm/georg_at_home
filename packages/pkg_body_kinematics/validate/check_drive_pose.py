@@ -30,7 +30,7 @@ class FootprintCheck(Node):
         super().__init__("drive_pose_check")
         self.size: tuple[float, float] | None = None  # length, width [m]
         self.yaw_rad = 0.0
-        self.create_subscription(Odometry, "odom", self.on_odom, 10)
+        self.create_subscription(Odometry, "odom/lidar", self.on_odom, 10)
         self.create_subscription(
             PolygonStamped, "local_costmap/published_footprint", self.on_footprint, 10
         )
@@ -88,7 +88,11 @@ class FootprintCheck(Node):
 
 
 def main() -> None:
-    """Measure the footprint, send the drive pose, measure again and write the JSON."""
+    """Measure the footprint, send the drive pose, measure again and write the JSON.
+
+    Raises:
+        SystemExit: The footprint did not get narrow enough.
+    """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("output", type=Path)
     parser.add_argument("--pose", default="fahren")

@@ -39,7 +39,7 @@ drive_world() {
     docker run -d --name p5_recorder --rm --init --stop-signal SIGINT --stop-timeout 10 \
         --network pib-network -e "ROS_DOMAIN_ID=$domain" -v "$output_dir:/proof" nav2 \
         ros2 bag record -s mcap -o "/proof/bag_$name" --include-hidden-topics --topics /tf \
-        /tf_static /odom /sim/ground_truth /cmd_vel/nav /map /plan /merged_scan /joint_states \
+        /tf_static /odom/lidar /sim/ground_truth /cmd_vel/nav /map /plan /merged_scan /joint_states \
         /local_costmap/published_footprint /local_costmap/costmap \
         /navigate_to_pose/_action/status >/dev/null
     "${ros_run[@]}" -v "$repo/packages/pkg_body_kinematics/validate:/checks:ro" body_kinematics python3 /checks/check_drive_pose.py \
