@@ -164,12 +164,16 @@ Entfallen: `GEORG_CHEST_CAMERA`, Werte `sim2d`/`simmj`, `mujoco` (als Kamerawert
 
 ### 5: pkg_pib_model aufräumen
 **Dateien:** `fake_motors_node.py`, `model_node.py`, `mapping.py`, `convert.py`, `test_core.py`, README
-- [ ] Fake-Motoren nur noch als Treiber-Ersatz: `/apply_joint_trajectory` und `joint_states`; ~~die Action `pib/pose` raus~~ (schon in Aufgabe 4); Topic `fake_motors/command` raus (kein Sender).
-- [ ] Fix: ein Auftrag mit unbekanntem Motor wird **ganz** abgelehnt, kein Motor bewegt sich (`_set_targets` prüft erst, setzt dann). Test: Auftrag Kopf + unbekannter Motor → Kopfziel unverändert.
-- [ ] Fix: `pib/joint_states` erst nach der ersten Motornachricht, Zeitstempel aus ihr. Test: ohne Motordaten keine Nachricht.
-- [ ] Toter Code raus: `Mapping.by_joint`, Weiterreichen von `triangle_count`/`zero_pose_bounds` in `convert.py` (bzw. ganz, wenn sonst ungenutzt). `view_urdf.rviz` nur nach Frage.
-- [ ] Nachweis: `results/2026-12-20/pib_model_rejected_target_moves.mcap` zeigt den Fehler; nach dem Fix denselben Lauf als `pib_model_rejected_target_stays.mcap`.
-- [ ] Commits `fix(pib_model): reject whole trajectory with unknown motors`, `fix(pib_model): no joint states without motor data`, `refactor(pib_model): fake motors replace only the driver`.
+- [x] Fake-Motoren nur noch als Treiber-Ersatz: `/apply_joint_trajectory` und `joint_states`; ~~die Action `pib/pose` raus~~ (schon in Aufgabe 4); Topic `fake_motors/command` raus (kein Sender).
+- [x] Fix: ein Auftrag mit unbekanntem Motor wird **ganz** abgelehnt, kein Motor bewegt sich (`_set_targets` prüft erst, setzt dann). Test: Auftrag Kopf + unbekannter Motor → Kopfziel unverändert.
+- [x] Fix: `pib/joint_states` erst nach der ersten Motornachricht, Zeitstempel aus ihr. Test: ohne Motordaten keine Nachricht.
+- [x] Toter Code raus: `Mapping.by_joint`, Weiterreichen von `triangle_count`/`zero_pose_bounds` in `convert.py` (bzw. ganz, wenn sonst ungenutzt). `view_urdf.rviz` nur nach Frage.
+- [x] Nachweis: `results/2026-12-20/pib_model_rejected_target_moves.mcap` zeigt den Fehler; nach dem Fix denselben Lauf als `pib_model_rejected_target_stays.mcap`.
+- [x] Commits `fix(pib_model): reject whole trajectory with unknown motors`, `fix(pib_model): no joint states without motor data`, `refactor(pib_model): fake motors replace only the driver`.
+  Stand 21.12.: Commits 85a59dc, 909de90 (Fixes in einem Commit, berühren dieselben Zeilen). `MotorTargets`/`MotorPositions`
+  in `mapping.py`. Zeitstempel von `pib/joint_states` bleibt die Node-Uhr (Timer wiederholt den Stand; alter Stempel = alte TF).
+  Nachweis `results/2026-12-20/pib_model_rejected_target_stays.mcap` (Kopf bleibt 0, Antwort false); Stack:
+  `results/2026-12-21/capabilities_pib_model_cleanup` 11/11. `glb_bounds` jetzt ohne Nutzer (gemeldet, nicht gelöscht).
 
 ### 6: Physik-Modell von Georg (pkg_pib_model)
 **Dateien:** `Dockerfile` (pib-3d bei `081bbc3`), `description.py`, `config/params.yaml`, `test_core.py`
