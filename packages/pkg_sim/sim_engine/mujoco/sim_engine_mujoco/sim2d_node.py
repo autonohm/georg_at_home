@@ -70,9 +70,10 @@ class Sim2D(Node):
         self._world_interfaces()
         self.create_subscription(Twist, "cmd_vel", self._on_command, qos_profile_sensor_data)
         self.last_step = self._now()
-        self.scan_period = 1.0 / param("scan_hz", 10.0).value
+        self.scan_period = 1.0 / param("scan_hz", 15.0).value
         self.create_timer(1.0 / param("physics_hz", 50.0).value, self._step)
         self.create_timer(self.scan_period, self._scan)
+        self.create_timer(1.0 / param("wheel_odom_hz", 10.0).value, self._wheel)
         self.get_logger().info(f"Simulating {self.path.name} from {self.start}")
 
     def _world_interfaces(self) -> None:
@@ -106,6 +107,9 @@ class Sim2D(Node):
         cmd = self.commands.at(now)
         velocity = self.base.step(cmd, dt)
         self.odom.publish(self.base.pose, velocity, dt, self.get_clock().now().to_msg())
+
+    def _wheel(self) -> None:
+        self.odom.publish_wheel(self.get_clock().now().to_msg())
 
     def _scan(self) -> None:
         self.lidar.publish(

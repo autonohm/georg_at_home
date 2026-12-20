@@ -1,4 +1,7 @@
-"""Publish true and measured odometry, transforms and simulation time."""
+"""Publish wheel odometry like the drive controller, ground truth and simulation time.
+
+No odom -> base_footprint transform and no ``odom``: rf2o of pkg_slam makes them, as on the robot.
+"""
 
 import math
 from random import Random
@@ -8,7 +11,7 @@ from geometry_msgs.msg import TransformStamped
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rosgraph_msgs.msg import Clock
-from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
+from tf2_ros import StaticTransformBroadcaster
 
 from sim_worlds.pose import Pose, Velocity
 
@@ -45,20 +48,20 @@ class OdometryPublisher:
             start: Initial odometry pose.
         """
         self.pose = start
+        self.velocity: Velocity = (0.0, 0.0, 0.0)
         self.rng = rng
         self.noise = node.declare_parameter("odom_noise", 0.0).value
-        self.odom = [node.create_publisher(Odometry, topic, 10) for topic in ("odom", "odom/wheel")]
+        self.wheel = node.create_publisher(Odometry, "odom/wheel", 10)
         self.truth = node.create_publisher(Odometry, "sim/ground_truth", 10)
         self.clock = (
             node.create_publisher(Clock, "/clock", 10)
             if node.declare_parameter("publish_clock", False).value
             else None
         )
-        self.tf = TransformBroadcaster(node)
         self.static = StaticTransformBroadcaster(node)
 
     def publish(self, pose: Pose, velocity: Velocity, dt: float, stamp: Time) -> None:
-        """Publish one timestamped physics sample.
+        """Publish clock and ground truth of one physics step and integrate the wheel odometry.
 
         Args:
             pose: True map pose.
@@ -74,10 +77,15 @@ class OdometryPublisher:
             self.pose = self.pose.advance(velocity, dt)
         else:
             self.pose = pose
-        msg = _odometry(self.pose, velocity, stamp)
-        for publisher in self.odom:
-            publisher.publish(msg)
-        self.tf.sendTransform(_transform(("odom", "base_footprint"), self.pose, stamp))
+        self.velocity = velocity
+
+    def publish_wheel(self, stamp: Time) -> None:
+        """Publish the integrated wheel odometry, at the rate of the drive controller.
+
+        Args:
+            stamp: Current ROS time.
+        """
+        self.wheel.publish(_odometry(self.pose, self.velocity, stamp))
 
     def publish_mounts(self, mounts: list[Pose], stamp: Time) -> None:
         """Publish the fallback transforms when no robot description is running.

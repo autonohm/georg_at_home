@@ -111,12 +111,12 @@ services:
       map_file:=/root/georg_maps/${GEORG_MAP:-Splat_library.yaml}
       chest_camera:=${GEORG_CHEST_CAMERA:-false}
 
-  # GEORG_PERCEPTION=world (projectctl turns this profile on): perception from the sim object list
+  # GEORG_PERCEPTION=sim_coordinates (projectctl turns this profile on): perception from sim/objects
   sim_perception:
     <<: *ros
     image: sim_perception
     container_name: sim_perception
-    profiles: [world]
+    profiles: [sim_coordinates]
     build:
       context: ./sim_perception
       additional_contexts:
