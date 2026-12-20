@@ -25,6 +25,8 @@ still open in `REVIEW.md` → 4. the rest. Base: the start of the integration na
    `git log --format="%h %an %ad %s" --date=short <base>..HEAD -- packages/pkg_x/`.
 2. **Check against AGENTS.md** §3 (core without Georg), §5–§7 (layout, limits), §8 (ROS rules),
    §9 (Docker), §10 (tests, proof).
+   **Dead code:** follow `ln-626-dead-code-pruning-auditor` on `packages/pkg_x/` (unused,
+   unreachable, commented-out, old shims), then the rule in "Dead code" below.
 3. **Report in exactly this shape**, every package:
 
    ````
@@ -48,13 +50,22 @@ still open in `REVIEW.md` → 4. the rest. Base: the start of the integration na
 1. **Collect, repair nothing:** `PLAN.md`, open O/Q rows in `REVIEW.md`, `COMMIT_REVIEW.md`
    (open commits, "An das Team"), GitHub issues
    (`curl -s "https://api.github.com/repos/autonohm/georg_at_home/issues?state=open&per_page=100"`),
-   `grep -rn TODO packages`, `Owner:`/`Status:` lines of every README, the "Überblick" in `README.md`.
+   `grep -rn TODO packages`, `Owner:`/`Status:` lines of every README, the "Überblick" in `README.md`,
+   dead code per package with `ln-626-dead-code-pruning-auditor` (see "Dead code").
 2. **System map** in `PLAN.md`: one row per area of `scripts/overview.yaml`, plus "Roboter" and
    "Repo und Team". Columns: Ziel · Ampel · größtes Risiko · nächster Meilenstein.
    Ampel: 🟢 sim and robot · 🟡 sim only or workaround · 🔴 blocked · ⚪ not looked at.
 3. **One list** in `PLAN.md`: Nr · Teilsystem · Art (B/F/S/I) · Stand (offen/beschlossen) · Was ·
    Quelle. Blockers first.
 4. **Stop and ask for the goal** (next demo or competition). Prioritising is the user's step.
+
+## Dead code
+
+`ln-626` reports only. Before a finding counts, check it is really unused: entry points in
+`setup.py`, launch files, `validate/`, compose `command:` and other packages (`grep -rn <name>
+packages`). Each finding is one **S** row in `PLAN.md` (action `DELETE_DEAD_CODE` …), never a
+report file – skip its `.hex-skills/` report and JSON summary (AGENTS §1.8). The hex-graph/hex-line
+MCP tools are not installed: use Read/Grep/Bash and `ruff check --select F401,F841`.
 
 ## Hard rules
 
