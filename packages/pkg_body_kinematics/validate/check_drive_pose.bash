@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # P5 gate: arms in the drive pose, the Nav2 footprint follows them (footprint node of pkg_body_kinematics).
 # Per world: footprint before/after pib/pose fahren, then a tour through the narrow places – the
-# 0.69 m bedroom door of the P4 arena and the 0.9 m kitchen gap of the P1 house – with MCAP.
-# Needs the images body_kinematics and pib_model of this branch and the worlds of P1 and P4 (pkg_sim README).
+# 0.69 m bedroom door of the P4 arena and the doors of the InteriorGS apartment 0744 – with MCAP.
+# Needs the images body_kinematics and pib_model of this branch and the InteriorGS data (pkg_sim README).
 set -euo pipefail
 
 output_dir=${1:?Usage: check_drive_pose.bash results/YYYY-MM-DD/run}
@@ -30,31 +30,31 @@ stop_all() {
 }
 trap 'stop_all last' EXIT
 
-# drive_world <world> <places...>: drive pose, footprint check and tour; writes <world>_*.json
+# drive_world <world> <places...>: drive pose, footprint check and tour; writes <name>_*.json
 drive_world() {
-    local world=$1 status=0
+    local world=$1 name=${1##*/} status=0
     shift
     GEORG_MAP=$world.yaml "$repo/projectctl.bash" up sim
     nav2_up "$output_dir/nav2_restarts.log"
     docker run -d --name p5_recorder --rm --init --stop-signal SIGINT --stop-timeout 10 \
         --network pib-network -e "ROS_DOMAIN_ID=$domain" -v "$output_dir:/proof" nav2 \
-        ros2 bag record -s mcap -o "/proof/bag_$world" --include-hidden-topics --topics /tf \
+        ros2 bag record -s mcap -o "/proof/bag_$name" --include-hidden-topics --topics /tf \
         /tf_static /odom /sim/ground_truth /cmd_vel/nav /map /plan /merged_scan /joint_states \
         /local_costmap/published_footprint /local_costmap/costmap \
         /navigate_to_pose/_action/status >/dev/null
     "${ros_run[@]}" -v "$repo/packages/pkg_body_kinematics/validate:/checks:ro" body_kinematics python3 /checks/check_drive_pose.py \
-        "/proof/${world}_drive_pose.json" >"$output_dir/${world}_drive_pose.log" 2>&1 || status=$?
+        "/proof/${name}_drive_pose.json" >"$output_dir/${name}_drive_pose.log" 2>&1 || status=$?
     timeout 2400 "${ros_run[@]}" -v "$repo/packages/pkg_sim/validate:/checks:ro" nav2 python3 \
-        /checks/check_tour.py "/maps/$world.yaml" "/proof/${world}_tour.json" "$@" \
-        >"$output_dir/${world}_tour.log" 2>&1 || status=$?
-    stop_all "$world"
-    ln -s "bag_$world/bag_${world}_0.mcap" "$output_dir/p5_$world.mcap"
+        /checks/check_tour.py "/maps/$world.yaml" "/proof/${name}_tour.json" "$@" \
+        >"$output_dir/${name}_tour.log" 2>&1 || status=$?
+    stop_all "$name"
+    ln -s "bag_$name/bag_${name}_0.mcap" "$output_dir/p5_$name.mcap"
     return "$status"
 }
 
 status=0
-drive_world Arena_AtHome_thor "${arena_places[@]}" || status=$?
-drive_world Molmo_val_10_s1 "${house_places[@]}" || status=$?
+drive_world Arena_AtHome "${arena_places[@]}" || status=$?
+drive_world interiorgs/0744_841599 "${house_places[@]}" || status=$?
 trap - EXIT
 cat "$output_dir"/*_drive_pose.json "$output_dir"/*_tour.json
 exit "$status"
