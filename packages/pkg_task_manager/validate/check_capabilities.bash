@@ -16,7 +16,7 @@ ctl="$repo/projectctl.bash"
 
 cleanup() {
     docker stop recorder >/dev/null 2>&1 || true
-    for container in sim nav2 pib_bridge pib_model gestures task_manager; do
+    for container in sim_engine_mujoco sim_cameras nav2 pib_bridge pib_model gestures task_manager; do
         docker logs "$container" >"$output_dir/$container.log" 2>&1 || true
     done
     "$ctl" down sim >/dev/null 2>&1
