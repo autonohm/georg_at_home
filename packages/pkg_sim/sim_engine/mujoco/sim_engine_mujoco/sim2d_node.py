@@ -27,6 +27,7 @@ from sim_engine_mujoco.core import CommandBuffer, PlanarBase
 from sim_engine_mujoco.lidar import LidarPublisher
 from sim_engine_mujoco.odometry import OdometryPublisher
 from sim_worlds import worlds
+from sim_worlds.node import run_node
 from sim_worlds.pose import Pose, yaw_of
 from sim_worlds.world import World
 

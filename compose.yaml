@@ -3,7 +3,6 @@ include:
   - packages/pkg_drive/docker-compose.yaml
   - packages/pkg_slam/docker-compose.yaml
   - packages/pkg_nav2/docker-compose.yaml
-  - packages/pkg_sim/docker-compose.yaml
   - packages/pkg_pib_model/docker-compose.yaml
   - packages/pkg_body_kinematics/docker-compose.yaml
   - packages/pkg_pib_bridge/docker-compose.yaml

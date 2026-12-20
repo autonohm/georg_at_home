@@ -19,7 +19,7 @@ import torch
 from gaussian_renderer.core.util_gau import load_ply
 from PIL import Image
 
-from georg_sim.splat import SplatScene
+from sim_cameras.splat import SplatScene
 
 SIZE = (640, 360)  # head camera, config/params.yaml sim_camera
 HFOV_DEG = 69.0

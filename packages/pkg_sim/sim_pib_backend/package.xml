@@ -8,6 +8,7 @@
   <license>Apache-2.0</license>
 
   <depend>rclpy</depend>
+  <depend>sim_worlds</depend>
   <depend>datatypes</depend>
   <depend>std_msgs</depend>
   <depend>launch_ros</depend>

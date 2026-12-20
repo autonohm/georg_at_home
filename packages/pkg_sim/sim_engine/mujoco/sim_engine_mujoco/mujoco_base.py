@@ -7,7 +7,7 @@ import mujoco.viewer
 import numpy as np
 
 import mujoco
-from sim_engine_mujoco.mjcf import build_mjcf
+from sim_worlds.mjcf import build_mjcf
 from sim_worlds.pose import Pose, Velocity
 from sim_worlds.world import Point, World
 

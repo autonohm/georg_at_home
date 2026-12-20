@@ -5,6 +5,9 @@ set -Eeuo pipefail
 PROJECT_NAME="georg"
 PACKAGES_DIR="packages"
 COMPOSE_FILE="compose.yaml"
+# pkg_sim is its own compose project (AGENTS §4); up sim starts it before the stack
+SIM_PROJECT="pkg_sim"
+SIM_COMPOSE_FILE="packages/pkg_sim/docker-compose.yaml"
 MODE_FILE="${GEORG_MODE_FILE:-/etc/georg/mode}"   # overridable for tests
 MODES=(mock sim real replay)
 # Lichtblick of pkg_viz: the start page loads the task layouts, then connects to foxglove_bridge
@@ -122,7 +125,8 @@ check_packages() {
             log_warn "package $package missing README.md"
         fi
 
-        if ! grep -q "$PACKAGES_DIR/pkg_$package/docker-compose.yaml" "$COMPOSE_FILE"; then
+        if ! grep -q "$PACKAGES_DIR/pkg_$package/docker-compose.yaml" "$COMPOSE_FILE" &&
+            ! grep -q "^name: pkg_$package$" "$PACKAGES_DIR/pkg_$package/docker-compose.yaml"; then
             log_warn "package $package not included in $COMPOSE_FILE"
         fi
     done
@@ -195,14 +199,31 @@ docker_cmd() {
     if [[ "$(env_setting GEORG_PERCEPTION)" == camera ]]; then
         profiles+=(--profile camera)
     fi
-    # splat (default): sim camera images from 3D Gaussian Splatting scenes on the GPU;
-    # GEORG_CAMERA=mujoco on machines without an NVIDIA GPU
-    if [[ "$(env_setting GEORG_CAMERA)" != mujoco ]]; then
-        files+=(-f compose.splat.yaml)
-    fi
     GEORG_PROFILE="$mode" GEORG_SIM_MODE="$sim_mode" ROS_DOMAIN_ID="$domain" \
         PIB_BACKEND_DOMAIN_ID="$pib_domain" GEORG_LOCAL_AUDIO="$local_audio" \
         docker compose -p "$PROJECT_NAME" "${files[@]}" "${profiles[@]}" "$@"
+}
+
+sim_cmd() {
+    # docker compose for the pkg_sim project, in the sim domain like docker_cmd sim
+    local domain
+    local -a files=(-f "$SIM_COMPOSE_FILE")
+    domain=$(sim_domain)
+    # splat (default): camera images from 3D Gaussian Splatting scenes on the GPU;
+    # GEORG_CAMERA=mujoco on machines without an NVIDIA GPU
+    if [[ "$(env_setting GEORG_CAMERA)" != mujoco ]]; then
+        files+=(-f "${SIM_COMPOSE_FILE%.yaml}.splat.yaml")
+    fi
+    # GEORG_PERCEPTION=world (default): sim_perception answers from the sim object list
+    local perception
+    perception=$(env_setting GEORG_PERCEPTION)
+    ROS_DOMAIN_ID="$domain" PIB_BACKEND_DOMAIN_ID="$((domain + 1))" \
+        docker compose -p "$SIM_PROJECT" "${files[@]}" --profile "${perception:-world}" "$@"
+}
+
+uses_sim() {
+    # the sim project belongs to mode sim and to "all modes" (empty)
+    [[ "$1" == sim || -z "$1" ]]
 }
 
 install_completion() {
@@ -252,6 +273,10 @@ main() {
             check_mode "$mode"
             check_packages
             log_state "bringup containers ($mode)"
+            if [[ "$mode" == sim ]]; then
+                # waits until sim_worlds has built the world, which the stack reads (task_manager)
+                sim_cmd up -d
+            fi
             docker_cmd "$mode" up -d
             if [[ "$mode" == sim ]]; then
                 open_lichtblick
@@ -261,21 +286,34 @@ main() {
         down)
             log_state "bringdown containers ${mode:-(all)}"
             docker_cmd "$mode" down
+            if uses_sim "$mode"; then
+                sim_cmd down
+            fi
             ;;
         start)
             [[ -n "$mode" ]] || log_fatal "start needs a mode: ${MODES[*]}"
             log_state "start containers ($mode)"
+            if [[ "$mode" == sim ]]; then
+                sim_cmd up -d
+            fi
             docker_cmd "$mode" up -d
             ;;
         stop)
             log_state "stop containers ${mode:-(all)}"
             docker_cmd "$mode" stop
+            if uses_sim "$mode"; then
+                sim_cmd stop
+            fi
             ;;
         watch)
-            # code changes without a build: services with a develop section (e.g. pkg_sim)
+            # code changes without a build: services with a develop section (the pkg_sim parts)
             [[ -n "$mode" ]] || log_fatal "watch needs a mode: ${MODES[*]}"
             check_mode "$mode"
-            docker_cmd "$mode" watch --no-up
+            if [[ "$mode" == sim ]]; then
+                sim_cmd watch --no-up
+            else
+                docker_cmd "$mode" watch --no-up
+            fi
             ;;
         build)
             [[ -n "$mode" ]] || log_fatal "build needs a mode"
@@ -283,8 +321,18 @@ main() {
             check_packages
             build_base_image
             log_state "build containers ${mode:-(all)} ${*:3}"
-            # services after the mode build only those, e.g. build sim sim lichtblick
-            docker_cmd "$mode" build "${@:3}"
+            # services after the mode build only those, e.g. build sim sim_cameras lichtblick
+            local -a stack=() sim=()
+            local service
+            for service in "${@:3}"; do
+                if [[ "$service" == sim_* ]]; then sim+=("$service"); else stack+=("$service"); fi
+            done
+            if [[ "$mode" == sim ]] && { (( $# < 3 )) || (( ${#sim[@]} )); }; then
+                sim_cmd build "${sim[@]}"
+            fi
+            if (( $# < 3 )) || (( ${#stack[@]} )); then
+                docker_cmd "$mode" build "${stack[@]}"
+            fi
             ;;
         run)
             # one-off container of a profile, e.g. run sim -d --no-deps --name task_manager task_manager
@@ -294,7 +342,11 @@ main() {
             ;;
         logs)
             shift
-            docker_cmd "" logs --follow "$@"
+            if [[ "${1:-}" == sim_* ]]; then
+                sim_cmd logs --follow "$@"
+            else
+                docker_cmd "" logs --follow "$@"
+            fi
             ;;
         mode)
             printf '%s\n' "$(device_mode)"
@@ -302,10 +354,14 @@ main() {
         config)
             [[ -n "$mode" ]] || log_fatal "config needs a mode"
             docker_cmd "$mode" config "${@:3}"
+            if [[ "$mode" == sim ]]; then
+                sim_cmd config "${@:3}"
+            fi
             ;;
         status)
             # containers with restart policy and health (plan P8)
             docker_cmd "" ps --format 'table {{.Service}}\t{{.Status}}'
+            sim_cmd ps --format 'table {{.Service}}\t{{.Status}}'
             ;;
         build_base_image|build-base-image)
             build_base_image

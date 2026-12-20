@@ -4,7 +4,7 @@ from importlib import import_module
 
 import pytest
 
-from sim_engine_mujoco.mjcf import build_mjcf
+from sim_worlds.mjcf import build_mjcf
 from sim_worlds.pose import Pose
 from sim_worlds.world import World
 

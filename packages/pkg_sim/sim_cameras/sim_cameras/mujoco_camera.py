@@ -6,10 +6,10 @@
 import os
 
 import numpy as np
-from sim_engine_mujoco.mjcf import build_mjcf
 
 import mujoco
 from sim_cameras.camera_scene import add_meshes, add_visuals, free_camera, is_full_model
+from sim_worlds.mjcf import build_mjcf
 from sim_worlds.world import World
 
 

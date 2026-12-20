@@ -1,10 +1,22 @@
+# pkg_sim as its own compose project (AGENTS §4): one container per part. projectctl starts it
+# before the stack (up sim) and waits until sim_worlds has built the world.
+name: pkg_sim
+
+x-ros: &ros
+  networks: [pib-network]
+  environment:
+    ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
+  init: true
+  stop_signal: SIGINT
+  stop_grace_period: 5s
+
 services:
-  # InteriorGS apartment a GEORG_MAP names (interiorgs/<scene>.yaml, PLAN P6b): fetched once into
-  # the volume, map built into pkg_slam/maps/interiorgs/; any other map: nothing to do
-  worlds:
-    image: sim
-    container_name: worlds
-    profiles: [sim]
+  # InteriorGS apartment a GEORG_MAP names (interiorgs/<scene>.yaml): fetched once into the volume,
+  # map built into pkg_slam/maps/interiorgs/; any other map: nothing to do. Base image of the others.
+  sim_worlds:
+    image: sim_worlds
+    container_name: sim_worlds
+    build: ./sim_worlds
     networks: [pib-network]
     volumes:
       - georg_interiorgs:/root/interiorgs
@@ -15,56 +27,134 @@ services:
     stop_signal: SIGINT
     stop_grace_period: 5s
     command: >-
-      python3 -m georg_sim.interiorgs_world prepare
+      python3 -m sim_worlds.interiorgs_world prepare
       /root/interiorgs /root/georg_maps ${GEORG_MAP:-Arena.yaml}
 
-  sim:
-    image: sim
-    container_name: sim
-    profiles: [sim]
-    build: .
-    networks: [pib-network]
+  sim_engine_mujoco:
+    <<: *ros
+    image: sim_engine_mujoco
+    container_name: sim_engine_mujoco
+    build:
+      context: ./sim_engine/mujoco
+      additional_contexts:
+        sim_worlds: ./sim_worlds
     depends_on:
-      worlds:
+      sim_worlds:
         condition: service_completed_successfully
     volumes:
       # GEORG_SIM_WORLDS_DIR: world variants of the evaluation night run (pkg_eval), else the maps
       - ${GEORG_SIM_WORLDS_DIR:-../pkg_slam/maps}:/root/georg_maps:ro
+    # ./projectctl.bash watch sim: changed code and config reach the running container without a build
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./sim_engine/mujoco/sim_engine_mujoco
+          target: /ws/install/sim_engine_mujoco/lib/python3.12/site-packages/sim_engine_mujoco
+          ignore: [__pycache__/]
+        - action: sync+restart
+          path: ./sim_engine/mujoco/config
+          target: /ws/install/sim_engine_mujoco/share/sim_engine_mujoco/config
+        - action: sync+restart
+          path: ./sim_engine/mujoco/launch
+          target: /ws/install/sim_engine_mujoco/share/sim_engine_mujoco/launch
+        - action: rebuild
+          path: ./sim_engine/mujoco/setup.py
+        - action: rebuild
+          path: ./sim_engine/mujoco/package.xml
+    command: >-
+      ros2 launch sim_engine_mujoco sim_engine_mujoco.launch.py
+      map_file:=/root/georg_maps/${GEORG_MAP:-Splat_library.yaml}
+      simulator:=${GEORG_SIMULATOR:-sim2d}
+
+  sim_cameras:
+    <<: *ros
+    image: sim_cameras
+    container_name: sim_cameras
+    build:
+      context: ./sim_cameras
+      additional_contexts:
+        sim_worlds: ./sim_worlds
+    depends_on:
+      sim_worlds:
+        condition: service_completed_successfully
+    volumes:
+      - ${GEORG_SIM_WORLDS_DIR:-../pkg_slam/maps}:/root/georg_maps:ro
       - ./assets/arena/generated:/root/arena:ro
-      # 3D Gaussian Splatting scenes a map names under camera_splat (compose.splat.yaml), not in git
+      # 3D Gaussian Splatting scenes a map names under camera_splat (docker-compose.splat.yaml), not in git
       - ./assets/splats:/root/splats:ro
-      # InteriorGS scenes (worlds): non-commercial research only, never in git or an image
+      # InteriorGS scenes (sim_worlds): non-commercial research only, never in git or an image
       - georg_interiorgs:/root/interiorgs:ro
     environment:
       ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
       MUJOCO_GL: egl
-    init: true
-    stop_signal: SIGINT
-    stop_grace_period: 5s
-    # ./projectctl.bash watch sim: changed code and config reach the running sim without a build
+    # ./projectctl.bash watch sim: changed code and config reach the running container without a build
     develop:
       watch:
         - action: sync+restart
-          path: ./georg_sim/georg_sim
-          target: /ws/install/georg_sim/lib/python3.12/site-packages/georg_sim
+          path: ./sim_cameras/sim_cameras
+          target: /ws/install/sim_cameras/lib/python3.12/site-packages/sim_cameras
           ignore: [__pycache__/]
         - action: sync+restart
-          path: ./georg_sim/config
-          target: /ws/install/georg_sim/share/georg_sim/config
+          path: ./sim_cameras/config
+          target: /ws/install/sim_cameras/share/sim_cameras/config
         - action: sync+restart
-          path: ./georg_sim/launch
-          target: /ws/install/georg_sim/share/georg_sim/launch
-        # new nodes or dependencies need the image built again
+          path: ./sim_cameras/launch
+          target: /ws/install/sim_cameras/share/sim_cameras/launch
         - action: rebuild
-          path: ./georg_sim/setup.py
+          path: ./sim_cameras/setup.py
         - action: rebuild
-          path: ./georg_sim/package.xml
+          path: ./sim_cameras/package.xml
     command: >-
-      ros2 launch georg_sim georg_sim.launch.py
+      ros2 launch sim_cameras sim_cameras.launch.py
       map_file:=/root/georg_maps/${GEORG_MAP:-Splat_library.yaml}
-      simulator:=${GEORG_SIMULATOR:-sim2d}
       chest_camera:=${GEORG_CHEST_CAMERA:-false}
-      perception:=${GEORG_PERCEPTION:-world}
+
+  # GEORG_PERCEPTION=world (projectctl turns this profile on): perception from the sim object list
+  sim_perception:
+    <<: *ros
+    image: sim_perception
+    container_name: sim_perception
+    profiles: [world]
+    build:
+      context: ./sim_perception
+      additional_contexts:
+        sim_worlds: ./sim_worlds
+    depends_on:
+      sim_worlds:
+        condition: service_completed_successfully
+    volumes:
+      - ${GEORG_SIM_WORLDS_DIR:-../pkg_slam/maps}:/root/georg_maps:ro
+    # ./projectctl.bash watch sim: changed code and config reach the running container without a build
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./sim_perception/sim_perception
+          target: /ws/install/sim_perception/lib/python3.12/site-packages/sim_perception
+          ignore: [__pycache__/]
+        - action: sync+restart
+          path: ./sim_perception/config
+          target: /ws/install/sim_perception/share/sim_perception/config
+        - action: sync+restart
+          path: ./sim_perception/launch
+          target: /ws/install/sim_perception/share/sim_perception/launch
+        - action: rebuild
+          path: ./sim_perception/setup.py
+        - action: rebuild
+          path: ./sim_perception/package.xml
+    command: >-
+      ros2 launch sim_perception sim_perception.launch.py
+      map_file:=/root/georg_maps/${GEORG_MAP:-Splat_library.yaml}
+
+  sim_pib_backend:
+    <<: *ros
+    image: sim_pib_backend
+    container_name: sim_pib_backend
+    build:
+      context: ./sim_pib_backend
+      additional_contexts:
+        sim_worlds: ./sim_worlds
+    command: >-
+      ros2 launch sim_pib_backend sim_pib_backend.launch.py
       pib_backend_domain_id:=${PIB_BACKEND_DOMAIN_ID:?set PIB_BACKEND_DOMAIN_ID}
 
 volumes:

@@ -16,7 +16,7 @@ ros_run=(docker run --rm --init --network pib-network -e "ROS_DOMAIN_ID=$domain"
 
 cleanup() {
     docker stop recorder >/dev/null 2>&1 || true
-    for container in sim drive slam nav2 pib_model task_manager; do
+    for container in sim_engine_mujoco sim_cameras drive slam nav2 pib_model task_manager; do
         docker logs "$container" >"$output_dir/$container.log" 2>&1 || true
     done
     "$repo/projectctl.bash" down sim >/dev/null 2>&1

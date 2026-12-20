@@ -4,7 +4,6 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from sim_engine_mujoco.mjcf import build_mjcf
 
 from sim_cameras.camera_scene import (
     add_meshes,
@@ -16,6 +15,7 @@ from sim_cameras.camera_scene import (
     optical_pose,
     rotation_matrix,
 )
+from sim_worlds.mjcf import build_mjcf
 from sim_worlds.world import World
 
 MAPS = Path(__file__).resolve().parents[3] / "pkg_slam" / "maps"
