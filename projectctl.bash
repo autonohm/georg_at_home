@@ -177,7 +177,8 @@ docker_cmd() {
     local domain pib_domain sim_mode=false local_audio=false
     local -a files=(-f "$COMPOSE_FILE")
     domain=$(sim_domain)
-    pib_domain=$((domain + 1))
+    # pib-backend shares the stack's domain, in the sim (fake pib-backend) as on the robot
+    pib_domain=$domain
     if [[ -n "$mode" ]]; then
         check_mode "$mode"
     fi
@@ -191,6 +192,8 @@ docker_cmd() {
         sim|replay)
             # replay: time from the recording, no hardware drivers
             sim_mode=true
+            # sim: pib/pose moves the simulated motors; on the robot only .env PIB_POSE_ENABLE
+            [[ "$mode" == sim ]] && local -x PIB_POSE_ENABLE=true
             ;;
     esac
     local -a profiles=(--profile "${mode:-*}")
@@ -213,11 +216,13 @@ sim_cmd() {
     if [[ "$(env_setting GEORG_CAMERA)" != mujoco ]]; then
         files+=(-f "${SIM_COMPOSE_FILE%.yaml}.splat.yaml")
     fi
-    # GEORG_PERCEPTION=world (default): sim_perception answers from the sim object list
+    # GEORG_PERCEPTION=sim_coordinates: sim_perception answers from the sim object list
     local perception
     perception=$(env_setting GEORG_PERCEPTION)
-    ROS_DOMAIN_ID="$domain" PIB_BACKEND_DOMAIN_ID="$((domain + 1))" \
-        docker compose -p "$SIM_PROJECT" "${files[@]}" --profile "${perception:-world}" "$@"
+    # down stops every part, also one started with another GEORG_PERCEPTION
+    [[ "$1" == down ]] && perception="*"
+    ROS_DOMAIN_ID="$domain" PIB_BACKEND_DOMAIN_ID="$domain" \
+        docker compose -p "$SIM_PROJECT" "${files[@]}" --profile "${perception:-sim_coordinates}" "$@"
 }
 
 uses_sim() {
