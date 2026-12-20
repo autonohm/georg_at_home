@@ -35,7 +35,7 @@
         "type": "point",
         "poseTopic": "/move_base_simple/goal",
         "pointTopic": "/clicked_point",
-        "poseEstimateTopic": "/sim/set_pose",
+        "poseEstimateTopic": "/initialpose",
         "poseEstimateXDeviation": 0.5,
         "poseEstimateYDeviation": 0.5,
         "poseEstimateThetaDeviation": 0.26179939
@@ -85,7 +85,7 @@
         "type": "point",
         "poseTopic": "/move_base_simple/goal",
         "pointTopic": "/clicked_point",
-        "poseEstimateTopic": "/sim/set_pose",
+        "poseEstimateTopic": "/initialpose",
         "poseEstimateXDeviation": 0.5,
         "poseEstimateYDeviation": 0.5,
         "poseEstimateThetaDeviation": 0.26179939
@@ -471,7 +471,7 @@
         "type": "pose",
         "poseTopic": "/goal_pose",
         "pointTopic": "/clicked_point",
-        "poseEstimateTopic": "/sim/set_pose",
+        "poseEstimateTopic": "/initialpose",
         "poseEstimateXDeviation": 0.5,
         "poseEstimateYDeviation": 0.5,
         "poseEstimateThetaDeviation": 0.26179939
@@ -493,14 +493,6 @@
       "buttonText": "Modus missions",
       "buttonColor": "#1565c0"
     },
-    "Publish!setworld": {
-      "topicName": "/sim/set_world",
-      "datatype": "std_msgs/msg/String",
-      "buttonText": "Welt wechseln",
-      "buttonColor": "#6a1b9a",
-      "advancedView": true,
-      "value": "{\"data\": \"0941_841859.yaml\"}"
-    },
     "Teleop!drive": {
       "topic": "/cmd_vel/teleop_raw",
       "publishRate": 10,
@@ -520,13 +512,6 @@
         "field": "angular-z",
         "value": -0.6
       }
-    },
-    "CallService!setobject": {
-      "serviceName": "/sim/set_object",
-      "layout": "vertical",
-      "buttonText": "Objekt setzen",
-      "buttonColor": "#ef6c00",
-      "requestPayload": "{\n \"name\": \"cup_1\",\n \"class_id\": \"cup\",\n \"on\": \"DiningRoom_DiningTable\",\n \"position\": {\n  \"x\": 0.0,\n  \"y\": 0.0,\n  \"z\": 0.0\n }\n}"
     }
   },
   "globalVariables": {},
@@ -543,11 +528,7 @@
         "first": "Image!1jm1byo",
         "second": {
           "direction": "column",
-          "first": {
-            "direction": "row",
-            "first": "CallService!2y7u4tr",
-            "second": "CallService!setobject"
-          },
+          "first": "CallService!2y7u4tr",
           "second": {
             "direction": "row",
             "first": {
@@ -555,11 +536,7 @@
               "first": "CallService!modeagent",
               "second": "CallService!modemissions"
             },
-            "second": {
-              "direction": "column",
-              "first": "Publish!setworld",
-              "second": "Teleop!drive"
-            }
+            "second": "Teleop!drive"
           }
         },
         "direction": "column"
