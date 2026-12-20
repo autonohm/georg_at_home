@@ -89,14 +89,13 @@ services:
     ports:
       - "127.0.0.1:8082:80"
     volumes:
-      - georg_interiorgs:/usr/share/nginx/html/interiorgs:ro
-      - ../pkg_sim/assets/splats:/usr/share/nginx/html/splats:ro
+      - georg_worlds:/usr/share/nginx/html/georg_worlds:ro
     stop_signal: SIGINT
     stop_grace_period: 5s
 
 volumes:
-  georg_interiorgs:
-    name: georg_interiorgs
+  georg_worlds:
+    name: georg_worlds
 
 networks:
   pib-network:
