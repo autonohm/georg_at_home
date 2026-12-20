@@ -19,7 +19,7 @@ from rclpy.qos import DurabilityPolicy, QoSProfile
 from std_msgs.msg import Empty
 
 from core import CELL_M, Point, Track, coverage, path_length_m, reachable_cells, stuck_s
-from georg_sim.world import World
+from sim_worlds.world import World
 
 SAMPLE_S = 10.0
 PLATEAU_S = 120.0

@@ -23,7 +23,7 @@ run=(docker run --rm --init --network pib-network -e "ROS_DOMAIN_ID=$domain" -v 
 cleanup() {
     docker stop recorder >/dev/null 2>&1 || true
     docker rm -f explore_probe >/dev/null 2>&1 || true
-    for container in "explore_$explorer" sim slam nav2; do
+    for container in "explore_$explorer" sim_engine_mujoco sim_cameras slam nav2; do
         docker logs "$container" >"$output_dir/$container.log" 2>&1 || true
     done
     "${explore[@]}" down >/dev/null 2>&1 || true
@@ -45,7 +45,7 @@ timeout 300 "${run[@]}" -v "$tm/check_safety.py:/probe/check_safety.py:ro" \
 
 # probe first: it measures the reachable area, then the explorer starts on its signal
 docker run -d --init --name explore_probe --network pib-network -e "ROS_DOMAIN_ID=$domain" \
-    -e PYTHONPATH=/probe -v "$output_dir:/proof" -v "$repo/packages/pkg_sim/georg_sim/georg_sim:/probe/georg_sim:ro" \
+    -e PYTHONPATH=/probe -v "$output_dir:/proof" -v "$repo/packages/pkg_sim/sim_worlds/sim_worlds:/probe/sim_worlds:ro" \
     -v "$repo/packages/pkg_slam/maps:/maps:ro" -v "$repo/packages/pkg_explore/validate:/probe/explore:ro" \
     -w /probe explore python3 explore/check_explore.py --explorer "$explorer" --limit-s "$limit_s" \
     >/dev/null
