@@ -1,0 +1,4 @@
+fake_pib_backend:
+  ros__parameters:
+    use_sim_time: false         # own domain, no /clock
+    listen_replies: ["Bring mir bitte die Flasche vom Esstisch", ""]   # cycled; "" = nothing heard

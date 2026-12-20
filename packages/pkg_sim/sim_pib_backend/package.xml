@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>sim_pib_backend</name>
+  <version>0.1.0</version>
+  <description>Fake pib-backend: speech and audio services in pib-backend's own domain</description>
+  <maintainer email="271824205+lennykossyk@users.noreply.github.com">Lenny Kossyk</maintainer>
+  <license>Apache-2.0</license>
+
+  <depend>rclpy</depend>
+  <depend>datatypes</depend>
+  <depend>std_msgs</depend>
+  <depend>launch_ros</depend>
+  <depend>ament_index_python</depend>
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

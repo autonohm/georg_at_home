@@ -1,0 +1,11 @@
+sim_perception:
+  ros__parameters:
+    use_sim_time: true
+    map_file: /root/georg_maps/Arena.yaml
+    hfov_deg: 69.0              # like sim_camera
+    range_m: 4.0                # farther objects are not detected
+    occlusion_margin_m: 0.8     # objects stand inside their table polygon
+    stream_period_s: 0.5        # perception/detections: objects in view, for object_memory
+/**:
+  ros__parameters:
+    maps_dir: /root/georg_maps   # worlds for sim/set_world: its *.yaml and */*.yaml

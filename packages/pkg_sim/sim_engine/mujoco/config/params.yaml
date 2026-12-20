@@ -1,0 +1,31 @@
+georg_sim:
+  ros__parameters:
+    # The clock source must tick before the first /clock message.
+    use_sim_time: false
+    publish_clock: true
+    publish_base_link_tf: false
+    map_file: /root/georg_maps/Arena.yaml
+    robot_radius_m: 0.2
+    cmd_timeout_s: 0.5
+    cmd_latency_s: 0.0
+    physics_hz: 50.0
+    scan_hz: 10.0
+    scan_beams: 360
+    scan_range_m: 12.0
+    lidar_mode: robot
+    lidar1_pose: [0.2, -0.155, 5.497787143782138]
+    lidar2_pose: [-0.2, 0.155, 2.356194490192345]
+    lidar_fov_deg: 270.0
+    lidar_beams: 271
+    lidar_range_m: 25.0
+    lidar_noise_m: 0.02
+    odom_noise: 0.0
+    random_seed: 7
+    viewer: false
+sim_objects:
+  ros__parameters:
+    use_sim_time: true
+    map_file: /root/georg_maps/Arena.yaml
+/**:
+  ros__parameters:
+    maps_dir: /root/georg_maps   # worlds for sim/set_world: its *.yaml and */*.yaml
