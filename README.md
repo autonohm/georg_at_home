@@ -110,7 +110,7 @@ flowchart TB
 | [pkg_gestures](packages/pkg_gestures/README.md) | Arm and body | Gestures (point, greet, look at, hands) and face follow of pib as their own container; moved out of `pkg_task_manager`. | Lenny Kossyk |
 | [pkg_pib_bridge](packages/pkg_pib_bridge/README.md) | Arm and body | Bridge between Georg's stack and [pib-backend](https://github.com/pib-rocks/pib-backend): speech, listening and – on the robot – named poses, with a fixed allowlist. | Lenny Kossyk |
 | [pkg_face_ui](packages/pkg_face_ui/README.md) | Arm and body | Face display for Georg: draws the pib eyes and shows simple on-screen dialogs. | – |
-| [pkg_sim](packages/pkg_sim/README.md) | Sim and evaluation | Simulates Georg's mobile base, lidars, head camera and chest RGB-D camera in a polygon map, a MolmoSpaces house or an InteriorGS apartment; with a GPU the cameras can render a 3D Gaussian Splatting scene. Owner: Lenny Kossyk · Status: in progress | Lenny Kossyk |
+| [pkg_sim](packages/pkg_sim/README.md) | Sim and evaluation | Simulates Georg's mobile base, lidars, head camera and chest RGB-D camera in a polygon map or an InteriorGS apartment; with a GPU the cameras can render a 3D Gaussian Splatting scene. Owner: Lenny Kossyk · Status: in progress | Lenny Kossyk |
 | [pkg_replay](packages/pkg_replay/README.md) | Sim and evaluation | Replays a recording without its SLAM output, so the live stack (SLAM) runs on it like on the robot. | Lenny Kossyk |
 | [pkg_eval](packages/pkg_eval/README.md) | Sim and evaluation | Evaluation rig: Georg's agent on rai_bench cases (fake world, several Ollama models) and on sim scenarios at night. | Lenny Kossyk |
 | [pkg_viz](packages/pkg_viz/README.md) | Tools | Visualisation package (RVIZ + RQT) | – |

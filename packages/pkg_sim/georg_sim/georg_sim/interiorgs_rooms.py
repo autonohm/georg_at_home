@@ -6,7 +6,7 @@ InteriorGS has room outlines but no room types; the furniture of labels.json tel
 - Item: a labelled box of labels.json seen from above
 - classify: the kinds of one room with the furniture points that anchor them
 - split: an open-plan room cut halfway between its furniture groups (living, dining, kitchen)
-- name_rooms: names like the MolmoSpaces maps, Bedroom, Bedroom_2, ...
+- name_rooms: room type names, Bedroom, Bedroom_2, ...
 - room_polygons: name -> floor polygon of every room of an apartment
 """
 

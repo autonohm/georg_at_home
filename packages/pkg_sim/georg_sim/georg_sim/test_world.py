@@ -34,12 +34,6 @@ def test_free_space_respects_walls_obstacles_and_radius():
     assert not w.is_free((0.2, 1.0), 0.3)  # too close to the wall
 
 
-def test_scan_has_one_range_per_beam():
-    ranges = square_world().scan(1.0, 2.0, 0.0, 360, 10.0)
-    assert len(ranges) == 360
-    assert ranges[180] == pytest.approx(0.8)  # beam 180 points forward
-
-
 def test_nav_test_map_loads_and_objects_are_reachable(nav_world):
     assert nav_world.boundary and nav_world.solids
     assert set(nav_world.objects) == {"Door", "Seat"}

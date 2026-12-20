@@ -26,7 +26,7 @@ class MujocoScene:
             vfov_deg: Vertical field of view in degrees.
         """
         if visuals and os.path.exists(visuals) and is_full_model(visuals):
-            model = mujoco.MjModel.from_xml_path(visuals)  # complete house scene (MolmoSpaces)
+            model = mujoco.MjModel.from_xml_path(visuals)  # complete house scene
         else:
             xml = add_visuals(build_mjcf(World.from_yaml(map_file), (0.0, 0.0, 0.0), 0.2))
             if visuals and os.path.exists(visuals):

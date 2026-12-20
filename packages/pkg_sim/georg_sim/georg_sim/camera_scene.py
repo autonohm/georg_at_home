@@ -1,7 +1,7 @@
 """Build the lit camera scene and transform optical poses for the renderer.
 
 - add_visuals, add_meshes: light a world built from a map and load its furniture meshes
-- is_full_model: a complete MJCF scene (MolmoSpaces) instead of a furniture snippet
+- is_full_model: a complete MJCF scene instead of a furniture snippet
 - optical_pose, free_camera, rotation_matrix: camera pose for the renderers
 - intrinsics, depth_mm: pinhole parameters and depth image of an RGB-D camera
 """

@@ -10,10 +10,10 @@ from functools import partial
 
 import numpy as np
 
-from georg_sim import molmo
 from georg_sim.interiorgs_grid import carve_doors, in_reach, obstacles, reach_map
 from georg_sim.interiorgs_places import free_spot, furniture_places, furniture_top, room_places
 from georg_sim.interiorgs_rooms import Item, items, room_polygons
+from georg_sim.map_yaml import world_yaml
 from georg_sim.world import Point, World
 
 # Georg with the arms down is 0.58 m wide, but Nav2 needs room beside him: in the 0744 sim it
@@ -80,9 +80,8 @@ def world_doc(
     can_reach = partial(in_reach, reach_map(carved, meta, start, DOOR_RADIUS_M), meta)
     places = room_places(rooms, world, can_reach)
     things, outlines = furniture_places(found, rooms, world, can_reach)
-    doc = molmo.world_yaml(polygons, places | things, home, scene_objects(found), "")
-    del doc["camera_scene"]
-    doc["map"]["source"] = "pkg_sim georg_sim.interiorgs_world (InteriorGS)"
+    source = "pkg_sim georg_sim.interiorgs_world (InteriorGS)"
+    doc = world_yaml(polygons, places | things, home, scene_objects(found), source)
     doc["polygons"] += [
         {
             "name": name,

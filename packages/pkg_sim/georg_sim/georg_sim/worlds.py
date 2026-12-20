@@ -2,7 +2,7 @@
 
 A world is a map YAML (pkg_slam/maps) with walls/obstacles; optional ``<name>_visuals.xml``
 next to it holds furniture meshes for the camera (pkg_sim/tools), or the YAML names a complete
-camera scene under ``camera_scene`` (MolmoSpaces houses, georg_sim.molmo_world) or a 3D Gaussian
+camera scene under ``camera_scene`` or a 3D Gaussian
 Splatting scene under ``camera_splat`` (georg_sim.splat). Switching the world at
 runtime: publish the file name on ``/sim/set_world`` (std_msgs/String), e.g. from the
 Lichtblick panel; the simulator publishes the current world on ``/sim/world`` and the

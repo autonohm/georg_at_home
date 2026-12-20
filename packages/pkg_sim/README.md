@@ -1,5 +1,5 @@
 # pkg_sim
-Simulates Georg's mobile base, lidars, head camera and chest RGB-D camera in a polygon map, a MolmoSpaces house or an InteriorGS apartment; with a GPU the cameras can render a 3D Gaussian Splatting scene.
+Simulates Georg's mobile base, lidars, head camera and chest RGB-D camera in a polygon map or an InteriorGS apartment; with a GPU the cameras can render a 3D Gaussian Splatting scene.
 Owner: Lenny Kossyk · Status: in progress
 
 ## Flow
@@ -64,10 +64,6 @@ classDiagram
     rng : Random
     publish(pose: Pose, rays: Raycast, stamp: Time, period: float) None
   }
-  class Light {
-    diffuse : tuple[float, float, float]
-    pos : tuple[float, float, float]
-  }
   class MuJoCoBase {
     base_id
     data
@@ -111,10 +107,6 @@ classDiagram
     publish(pose: Pose, velocity: Velocity, dt: float, stamp: Time) None
     publish_mounts(mounts: list[Pose], stamp: Time) None
   }
-  class Placement {
-    faces_deg : int
-    scale : tuple[float, float, float]
-  }
   class PlanarBase {
     pose : Pose
     radius : float
@@ -142,6 +134,7 @@ classDiagram
     commands
     last_step
     lidar
+    maps_dir : str
     odom
     path : Path
     radius
@@ -164,6 +157,7 @@ classDiagram
     hfov
     info_pub
     map_file : str
+    maps_dir
     overlay
     pub
     quality
@@ -178,6 +172,7 @@ classDiagram
   class SimMuJoCo {
   }
   class SimObjects {
+    maps_dir
     objects : list
     objects_pub
     path : Path
@@ -188,6 +183,7 @@ classDiagram
   class SimPerception {
     detect_service
     locate_server
+    maps_dir
     objects : list[SceneObject]
     path : Path
     pose : Pose | None
@@ -220,7 +216,6 @@ classDiagram
     is_free(p: Point, radius: float) bool
     raycast(origin: Point, angle: float, max_range: float) float
     raycast_many(origin: Point, angles: Sequence[float], max_range: float) list[float]
-    scan(x: float, y: float, yaw: float, n: int, max_range: float) list[float]
   }
   class _MapDumper {
   }
@@ -279,6 +274,4 @@ classDiagram
 
 ```bash
 ./projectctl.bash up sim  # splat world and cameras (NVIDIA GPU); GEORG_CAMERA=mujoco without GPU; GEORG_MAP=interiorgs/0744_841599.yaml: apartment
-docker run --rm -v $PWD/packages/pkg_sim/assets/molmo:/root/molmo -v $PWD/packages/pkg_slam/maps:/root/georg_maps sim python3 -m georg_sim.molmo_world fetch /root/molmo  # then: build /root/molmo /root/georg_maps --seed 1
-GEORG_MAP=Molmo_val_10_s1.yaml GEORG_CHEST_CAMERA=true ./projectctl.bash up sim  # arena with THOR furniture: after fetch, sim python3 -m georg_sim.arena_world /root/molmo /root/georg_maps /ws/install/georg_sim/share/georg_sim/config/arena_furniture.yaml, then GEORG_MAP=Arena_AtHome_thor.yaml
 ```

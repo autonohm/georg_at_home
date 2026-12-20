@@ -150,18 +150,3 @@ class World:
         hit = (np.abs(denom) > 1e-12) & (t > 0) & (u >= 0) & (u <= 1)
         t = np.where(hit, t, np.inf).min(axis=1)
         return [float(v) if v <= max_range else math.inf for v in t]
-
-    def scan(self, x: float, y: float, yaw: float, n: int, max_range: float) -> list[float]:
-        """Scan a full turn around the sensor.
-
-        Args:
-            x: Map x in metres.
-            y: Map y in metres.
-            yaw: Heading in radians.
-            n: Beam count.
-            max_range: Sensor range in metres.
-        Returns:
-            Beam distances starting at minus pi relative to the heading.
-        """
-        step = 2 * math.pi / n
-        return self.raycast_many((x, y), [yaw - math.pi + i * step for i in range(n)], max_range)

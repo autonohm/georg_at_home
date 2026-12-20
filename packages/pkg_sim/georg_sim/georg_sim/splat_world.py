@@ -14,8 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from georg_sim import molmo
-from georg_sim.map_yaml import dump_map
+from georg_sim.map_yaml import dump_map, room_places, world_yaml
 from georg_sim.reach import reachable
 from georg_sim.world import Point, World
 
@@ -25,13 +24,13 @@ MIN_OPACITY = 0.5  # more transparent Gaussians are haze, not surfaces
 FLOOR_BAND_M = 0.05  # Gaussians this close to the floor height are floor
 FLOOR_CELL_M = 0.5
 MIN_FLOOR_GAUSSIANS = 16  # per floor cell; fewer are a stray piece of an unscanned floor
-# up to 1 m like the MolmoSpaces worlds; from 0.1 m because the scanned floor is that rough
+# up to 1 m like the other generated worlds; from 0.1 m because the scanned floor is that rough
 BLOCKING_BAND_M = (0.1, 1.0)
 CELL_M = 0.1
 MIN_GAUSSIANS = 3  # per cell; fewer are floaters
 CORNER_M = 2.5  # side of the square in each corner of the floor that gets a place
 PLACE_CLEARANCE_M = 0.5
-ROBOT_RADIUS_M = 0.45  # half of Georg's 0.70 m width (arms) + 0.10 m, as in molmo_world
+ROBOT_RADIUS_M = 0.45  # half of Georg's 0.70 m width (arms) + 0.10 m
 START = "Mitte"
 
 
@@ -125,12 +124,12 @@ def world_doc(xyz: np.ndarray, opacity: np.ndarray, floor_z: float, splat: str) 
     boundary = _rectangle(area[:2], area[2:])
     polygons = obstacles(xyz, opacity, floor_z, area)
     world = World(boundary, polygons, [], {})
-    places = molmo.room_places(_place_areas(area), world, PLACE_CLEARANCE_M)
+    places = room_places(_place_areas(area), world, PLACE_CLEARANCE_M)
     enterable = reachable(world, places[START], places, ROBOT_RADIUS_M)
     places = {name: spot for name, spot in places.items() if enterable[name]}
-    doc = molmo.world_yaml(polygons, places, START, {}, "")
-    del doc["camera_scene"]
-    doc["map"]["source"] = f"pkg_sim georg_sim.splat_world ({Path(splat).name})"
+    doc = world_yaml(
+        polygons, places, START, {}, f"pkg_sim georg_sim.splat_world ({Path(splat).name})"
+    )
     rand = {"name": "Rand", "type": "boundary", "frame": "map", "points": [*map(list, boundary)]}
     doc["polygons"].insert(0, rand)
     return doc | {"camera_splat": splat, "camera_splat_floor_z": floor_z}
@@ -154,7 +153,7 @@ def build(splat: str, out: Path, floor_z: float) -> None:
 
 
 def _place_areas(area: Box) -> list[dict]:
-    # in the room format of the ProcTHOR houses, which molmo.room_places reads (x/z: floor)
+    # in the room format room_places reads (x/z: floor)
     x0, y0, x1, y1 = area
     squares = {
         START: area,
