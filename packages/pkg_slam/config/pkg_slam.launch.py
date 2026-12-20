@@ -1,7 +1,7 @@
 """Launch SLAM and the lidars of Georg (run from this folder)."""
 
 from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription, LogInfo
-from launch.conditions import IfCondition, UnlessCondition
+from launch.conditions import IfCondition
 from launch.launch_description import LaunchDescription
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import PushRosNamespace
@@ -20,9 +20,9 @@ def generate_launch_description() -> LaunchDescription:
         "slam.launch.py",
     )
 
+    # in sim_mode only the two lidar drivers are off; the merger runs as on the robot
     lidars = IncludeLaunchDescription(
         "lidars.launch.py",
-        condition=UnlessCondition(sim_mode),
     )
 
     return LaunchDescription(

@@ -2,7 +2,7 @@
   ros__parameters:
     # data sources
     laser_scan_topic: merged_scan
-    init_pose_from_topic: ''
+    init_pose_from_topic: slam/start_pose  # start marker of the world (slam.launch.py)
 
     # odometry publisher
     odom_topic: odom/lidar

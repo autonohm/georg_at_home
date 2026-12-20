@@ -2,18 +2,21 @@
 
 import pathlib
 
+from launch.conditions import UnlessCondition
 from launch.launch_description import LaunchDescription
-from launch.substitutions import PathJoinSubstitution
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import ComposableNodeContainer, Node
 from launch_ros.descriptions import ComposableNode
 
 
 def generate_launch_description() -> LaunchDescription:
-    """Start lidar1, lidar2 (sick_scan_xd) and the laser_scan_merger.
+    """Start lidar1, lidar2 (sick_scan_xd, not in sim_mode) and the laser_scan_merger.
 
     Returns:
         The two lidar drivers and the merger container.
     """
+    # sim_mode (from pkg_slam.launch.py): the simulation publishes lidar1/scan and lidar2/scan
+    sim_mode = LaunchConfiguration("sim_mode")
 
     # robot_model = IncludeLaunchDescription(
     #     PathJoinSubstitution([ '.', 'xacro-robot-description.launch.py' ]),
@@ -40,6 +43,7 @@ def generate_launch_description() -> LaunchDescription:
         ],
         namespace="lidar1",
         respawn=True,
+        condition=UnlessCondition(sim_mode),
     )
 
     lidar2 = Node(
@@ -54,6 +58,7 @@ def generate_launch_description() -> LaunchDescription:
         ],
         namespace="lidar2",
         respawn=True,
+        condition=UnlessCondition(sim_mode),
     )
 
     scan_merger = ComposableNodeContainer(
@@ -66,7 +71,10 @@ def generate_launch_description() -> LaunchDescription:
                 package="laser_scan_merger",
                 plugin="util::LaserScanMerger",
                 name="laser_scan_merger_node",
-                parameters=[PathJoinSubstitution(["parameters", "scan_merger.yaml"])],
+                parameters=[
+                    PathJoinSubstitution(["parameters", "scan_merger.yaml"]),
+                    {"use_sim_time": sim_mode},
+                ],
             )
         ],
         output="screen",
