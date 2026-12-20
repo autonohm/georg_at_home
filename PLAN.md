@@ -109,10 +109,13 @@ Entfallen: `GEORG_CHEST_CAMERA`, Werte `sim2d`/`simmj`, `mujoco` (als Kamerawert
 
 ### 1: Vertrag und check_sim_contract
 **Dateien:** neu `pkg_sim/sim_contract.yaml`, `pkg_sim/validate/check_sim_contract.{bash,py}`
-- [ ] Vertrag als Datei `sim_contract.yaml` (Topic, Typ, Frame, QoS, Rate, Richtung) – eine Quelle für Check und jede Engine.
-- [ ] Check prüft jede Zeile (Typ, Frame, QoS, Rate ± 20 %) und dass keines der „nicht“-Topics von der Engine kommt.
-- [ ] Gegen die heutige Sim laufen lassen: Liste der Brüche (`merged_scan`, `odom`, QoS, `pib/pose`) als erwartetes Rot festhalten.
-- [ ] Commit `test(sim): contract check for simulator engines`.
+- [x] Vertrag als Datei `sim_contract.yaml` (Topic, Typ, Frame, QoS, Rate, Richtung) – eine Quelle für Check und jede Engine.
+- [x] Check prüft jede Zeile (Typ, Frame, QoS, Rate ± 20 %) und dass keines der „nicht“-Topics von der Engine kommt.
+- [x] Gegen die heutige Sim laufen lassen: Liste der Brüche (`merged_scan`, `odom`, QoS, `pib/pose`) als erwartetes Rot festhalten.
+      **Erwartetes Rot (20.12., 10 Brüche, `results/2026-12-20/sim_contract_today/`):** `lidar1/2/scan` best_effort statt
+      reliable und 10 statt 15 Hz; `odom/wheel` 50 statt 10 Hz; Engine sendet `scan`, `merged_scan`, `odom`, `tf` und
+      bedient `pib/pose` (`fake_pib_motors`). Engine heute = Nodes `georg_sim`, `sim_objects`, `fake_pib_motors`.
+- [x] Commit `test(sim): contract check for simulator engines`.
 
 ### 2: Molmo und THOR raus
 **Dateien:** löschen `georg_sim/{molmo,molmo_world,arena,arena_world,test_molmo,test_arena}.py`,

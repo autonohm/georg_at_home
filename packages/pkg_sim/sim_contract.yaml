@@ -1,0 +1,32 @@
+# Driver interfaces a simulator engine replaces (AGENTS §1): same names, types, frames, rates and
+# QoS as on the robot. One source for validate/check_sim_contract and every engine.
+# kind: publisher | subscription | service | action (server). rate_hz in sim time, ±20 %.
+# reliability: reliable | best_effort; durability: volatile | transient_local (latched).
+provides:
+  # EduArt drive controller (edu_robot, pkg_drive/drive/config/edu_robot.yaml)
+  - {name: cmd_vel, kind: subscription, type: geometry_msgs/msg/Twist}
+  - {name: odom/wheel, kind: publisher, type: nav_msgs/msg/Odometry, reliability: reliable, frame: odom, rate_hz: 10.0}
+  # two SICK TiM lidars (pkg_slam/config/lidars.launch.py); the merger reads them reliable
+  - {name: lidar1/scan, kind: publisher, type: sensor_msgs/msg/LaserScan, reliability: reliable, frame: laser1_frame, rate_hz: 15.0}
+  - {name: lidar2/scan, kind: publisher, type: sensor_msgs/msg/LaserScan, reliability: reliable, frame: laser2_frame, rate_hz: 15.0}
+  - {name: clock, kind: publisher, type: rosgraph_msgs/msg/Clock}
+  # pib motors like the pib-backend: motor names, measured angles
+  - {name: apply_joint_trajectory, kind: service, type: datatypes/srv/ApplyJointTrajectory}
+  - {name: joint_states, kind: publisher, type: sensor_msgs/msg/JointState, reliability: reliable}
+  # sim only, used by validate/ and tests
+  - {name: sim/reset, kind: action, type: georg_sim_msgs/action/ResetSim}
+  - {name: sim/set_world, kind: subscription, type: std_msgs/msg/String}
+  - {name: sim/world, kind: publisher, type: std_msgs/msg/String, durability: transient_local}
+  - {name: sim/worlds, kind: publisher, type: std_msgs/msg/String, durability: transient_local}
+  - {name: sim/set_pose, kind: subscription, type: geometry_msgs/msg/PoseWithCovarianceStamped}
+  - {name: sim/ground_truth, kind: publisher, type: nav_msgs/msg/Odometry}
+  - {name: sim/objects, kind: publisher, type: vision_msgs/msg/Detection3DArray, durability: transient_local}
+  - {name: sim/set_object, kind: service, type: georg_sim_msgs/srv/SetObject}
+forbidden:
+  # pkg_slam makes these (scan merger, rf2o with TF odom -> base_footprint); no driver sends TF
+  - {name: scan, kind: publisher}
+  - {name: merged_scan, kind: publisher}
+  - {name: odom, kind: publisher}
+  - {name: tf, kind: publisher}
+  # pkg_pib_bridge/pose_server.py makes this, through pkg_safety
+  - {name: pib/pose, kind: action}
