@@ -2,10 +2,10 @@
 """Bridge between Georg's stack and pib-backend, with a fixed allowlist.
 
 One process in two ROS domains: the stack (ROS_DOMAIN_ID) and pib-backend (parameter
-backend_domain_id). Only speech crosses, and on the robot named poses - no drive commands,
+backend_domain_id). Only speech and named poses cross - no drive commands,
 no sensor data.
 
-- PibBridge: actions speech/speak and audio/listen, pib/pose on the robot
+- PibBridge: actions speech/speak and audio/listen, pib/pose in a shared domain
 - main: spins the stack domain here and the pib-backend domain in a thread
 """
 

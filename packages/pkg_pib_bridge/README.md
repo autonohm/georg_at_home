@@ -1,6 +1,6 @@
 # pkg_pib_bridge
 
-Bridge between Georg's stack and [pib-backend](https://github.com/pib-rocks/pib-backend): speech, listening and – on the robot – named poses, with a fixed allowlist.
+Bridge between Georg's stack and [pib-backend](https://github.com/pib-rocks/pib-backend): speech, listening and named poses, with a fixed allowlist.
 
 Owner: Lenny Kossyk · Status: sim (fake pib-backend of `pkg_sim`), robot untested
 
@@ -10,7 +10,7 @@ Owner: Lenny Kossyk · Status: sim (fake pib-backend of `pkg_sim`), robot untest
 flowchart LR
     S[/speech/speak/] --> N(pib_bridge)
     L[/audio/listen/] --> N
-    P[/pib/pose robot only/] --> N
+    P[/pib/pose/] --> N
     N --> A[/pib-backend /play_audio_from_speech/]
     N --> R[/pib-backend /record_audio/]
     N -->|safety/apply_joint_trajectory| G(pkg_safety gate) --> J[/pib-backend /apply_joint_trajectory/]
@@ -75,7 +75,7 @@ classDiagram
 |---|---|---|---|
 | `speech/speak` | `georg_speech_msgs/Speak` | action | text → `/play_audio_from_speech` (voice `M1`, `de`) |
 | `audio/listen` | `georg_speech_msgs/Listen` | action | SPEECH: `/record_audio` → transcript; DOORBELL: `doorbell_topic` |
-| `pib/pose` | `georg_gesture_msgs/PibPose` | action | robot only (same domain): pose → `safety/apply_joint_trajectory` (gate) → `/apply_joint_trajectory`, limits checked, dry run by default |
+| `pib/pose` | `georg_gesture_msgs/PibPose` | action | where stack and pib-backend share a domain (robot, sim): pose → `safety/apply_joint_trajectory` (gate) → `/apply_joint_trajectory`, limits checked, dry run by default |
 
 One process, two ROS domains (stack `ROS_DOMAIN_ID`, pib-backend `backend_domain_id`). No drive commands, no sensor data cross.
 
@@ -83,7 +83,7 @@ One process, two ROS domains (stack `ROS_DOMAIN_ID`, pib-backend `backend_domain
 
 | Name | Type | Default | Meaning |
 |---|---|---|---|
-| `backend_domain_id` | int | 0 | ROS domain of pib-backend (set by `projectctl`: sim domain + 1, real 0) |
+| `backend_domain_id` | int | 0 | ROS domain of pib-backend (set by `projectctl`: the stack's domain, sim and real) |
 | `doorbell_topic` | str | "" | `std_msgs/Bool` doorbell; empty = none |
 | `default_gender` / `default_language` | str | `M1` / `de` | voice of pib-backend |
 | `say_join` | bool | true | wait until spoken (`.env` `PIB_SAY_JOIN`) |

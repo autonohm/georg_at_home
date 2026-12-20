@@ -1,7 +1,7 @@
-"""Action pib/pose on the real pib: named pose -> pkg_safety gate -> /apply_joint_trajectory.
+"""Action pib/pose: named pose -> pkg_safety gate -> /apply_joint_trajectory of pib-backend.
 
-Only on the robot, where the stack and pib-backend share a domain; in the simulation the fake
-motors of pkg_pib_model serve pib/pose. Every angle is checked against the joint limits
+Only where the stack and pib-backend share a domain: on the robot and in the simulation, whose
+engine answers /apply_joint_trajectory like pib-backend. Every angle is checked against the joint limits
 before anything is sent; DRY RUN (only logs) unless `pose_enable` is set.
 
 - PoseSettings: pose library, joint limits, enable flag and joint speed

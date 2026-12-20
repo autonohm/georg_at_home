@@ -1,5 +1,5 @@
-# Bridge to pib-backend (speech; poses on the robot). In sim pkg_sim's fake_pib_backend
-# answers in domain PIB_BACKEND_DOMAIN_ID (set by projectctl: sim domain + 1, real 0).
+# Bridge to pib-backend (speech, poses). In sim pkg_sim's fake_pib_backend answers in domain
+# PIB_BACKEND_DOMAIN_ID (set by projectctl: the stack's domain, in sim as on the robot).
 name: georg
 
 services:
@@ -40,7 +40,7 @@ services:
     stop_signal: SIGINT
     stop_grace_period: 5s
     # PIB_BACKEND_DOMAIN_ID from projectctl like ROS_DOMAIN_ID; from .env: PIB_SAY_JOIN=false
-    # only without loudspeaker, PIB_POSE_ENABLE=true sends poses to the real servos (robot)
+    # only without loudspeaker, PIB_POSE_ENABLE=true sends poses to the servos (sim: projectctl)
     command: >
       ros2 launch pib_bridge pib_bridge.launch.py
       backend_domain_id:=${PIB_BACKEND_DOMAIN_ID:?set PIB_BACKEND_DOMAIN_ID}
