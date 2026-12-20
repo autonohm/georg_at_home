@@ -15,10 +15,7 @@ mkdir "$output_dir"
 output_dir=$(realpath "$output_dir")
 domain=${GEORG_SIM_DOMAIN_ID:-30}
 export GEORG_MAP=$world.yaml GEORG_CHEST_CAMERA=true GEORG_PERCEPTION=camera
-# without the splat the camera renders plain map polygons and YOLO sees nothing
-splat=$(sed -n 's|^camera_splat: /root/interiorgs/||p' "$repo/packages/pkg_slam/maps/$world.yaml")
-docker run --rm -v georg_interiorgs:/root/interiorgs:ro evaluation test -f "/root/interiorgs/$splat" ||
-    { echo "splat missing: $splat (pkg_sim README, InteriorGS)"; exit 1; }
+# without the splat YOLO sees nothing: sim_worlds stops `up sim` when the world misses its splat
 
 stop_all() {
     docker stop p2_recorder >/dev/null 2>&1 || true
