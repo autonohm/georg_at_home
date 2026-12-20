@@ -27,6 +27,8 @@ bt_navigator:
 
 controller_server:
   ros__parameters:
+    # speed feedback of MPPI; the default "odom" is published by no one (robot and sim)
+    odom_topic: /odom/lidar
     controller_frequency: 20.0
     costmap_update_timeout: 0.30
     min_x_velocity_threshold: 0.001
@@ -73,7 +75,9 @@ controller_server:
       vx_max: 0.5
       vx_min: -0.35
       vy_max: 0.5
-      wz_max: 1.9
+      # pkg_drive brakes turns at 0.2 rad/s²: at 0.3 rad/s Georg stops 13 deg after the goal
+      # heading, at 1.9 it turned 40 deg past it (a lower az_max here never reaches the heading)
+      wz_max: 0.3
       iteration_count: 1
       prune_distance: 1.7
       transform_tolerance: 0.1

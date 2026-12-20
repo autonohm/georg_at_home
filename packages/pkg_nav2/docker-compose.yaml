@@ -20,7 +20,12 @@ services:
       - ./config:/config:ro
 #    restart: always
     init: true
-    command: "ros2 launch nav2_bringup navigation_launch.py params_file:=/config/parameters/nav2_params.yaml use_sim_time:=${GEORG_SIM_MODE:-false}"
+    # waits for lidar odometry (pkg_slam): without the odom frame the costmaps give up at
+    # activation, in sim time at once
+    command: >-
+      bash -c "until timeout 10 ros2 topic echo --once /odom/lidar >/dev/null; do
+      echo waiting for odom/lidar; done; exec ros2 launch nav2_bringup navigation_launch.py
+      params_file:=/config/parameters/nav2_params.yaml use_sim_time:=${GEORG_SIM_MODE:-false}"
    # command: sleep 1d
 
 networks:
