@@ -23,7 +23,7 @@ source "$repo/packages/pkg_sim/validate/nav2_up.bash"
 
 stop_all() {
     docker stop p5_recorder >/dev/null 2>&1 || true
-    for container in sim slam nav2 body_kinematics pib_model; do
+    for container in sim_engine_mujoco sim_cameras slam nav2 body_kinematics pib_model; do
         docker logs "$container" >"$output_dir/${1}_$container.log" 2>&1 || true
     done
     "$repo/projectctl.bash" down sim >/dev/null 2>&1
