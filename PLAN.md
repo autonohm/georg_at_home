@@ -98,16 +98,20 @@ Entfallen: `GEORG_CHEST_CAMERA`, Werte `sim2d`/`simmj`, `mujoco` (als Kamerawert
   Label-Größe. Stoß 0,3 m/s: Vase fällt vom Tisch, z −0,41 m, 151° gekippt, keine NaN.
 - Splat: Lage und Drehung passen zum Engine-Bild. Die Blumen sind ein eigenes Label (`plant`, Box umschließt die Vase,
   gleiche Standhöhe) → gehören zum Objekt, sonst schweben sie. Offen: (1) unter der Vase bleibt ein dunkler Fleck – der
-  Splat hat die Tischplatte dort nie gesehen (Loch, keine Vasenreste); (2) Boxen fremder Labels (Ornament daneben) vom
-  Schnitt ausnehmen.
+  Splat hat die Tischplatte dort nie gesehen (Loch, keine Vasenreste). Lösung: **Flicken** – Gaussians der Fläche aus einem
+  Ring neben dem Objekt in dessen Grundfläche kopieren, einmal beim Bau der Welt. 3DGS-Inpainting (AuraFusion360, 3DGIC,
+  Inpaint360GS) braucht Trainingsbilder und Diffusion – zu schwer. (2) Ornament mitgeschnitten → jeder Gaussian gehört zur
+  **kleinsten** Label-Box, die ihn enthält (gleiche Regel wie die SAGE-Stücke).
 - `gaussian_renderer` bewegt Objekte mit `torch.compile` → Triton läuft nicht auf der GTX 1080 Ti; im Image `TORCHDYNAMO_DISABLE=1`.
-- Georg: `pib.control.urdf` lädt direkt in MuJoCo (GLB → OBJ), 48 Gelenke, 44,41 kg mit Basis. Stabil nur **ohne
-  Selbstkollision** (Roboter nur gegen Welt) und mit Position-Aktoren + Armature 0,01; explizites PD → NaN nach 6 ms.
+- Georg: `pib.control.urdf` lädt direkt in MuJoCo (GLB → OBJ), 48 Gelenke, 44,41 kg mit Basis. Position-Aktoren +
+  Armature 0,01 (explizites PD → NaN nach 6 ms). **Selbstkollision an** (Lenny: wichtig): Körperpaare, die sich schon in der
+  Nullpose berühren, per `exclude` raus (5 Paare). Arm quer zum Körper: Hand schlägt an Säule/Basis an, keine NaN.
+  Echtzeitfaktor Wohnung 2,5 (ohne Selbstkollision 3,4).
 - Elenas Kugeln (Commit `1f04ad1`): Link-Namen passen, aber nur 15 Links (Arme, Hände, Wurzel). Echtzeitfaktor
   (Ryzen 3800X, 1 Kern, dt 2 ms, Georg fährt ans Sofa und winkt): leere Welt 18,9 · Wohnung (4994 Hüllen) **Meshes 3,4,
   Kugeln 1,6**. → Kugeln bringen nichts, Meshes bleiben; Aufwand steckt in den vielen Wohnungs-Hüllen.
 - Splat-Bild 640×480 in 10,6 ms, 1280×720 in 14,1 ms; GPU +556 MiB (ganze Wohnung + Vase).
-- **Empfehlung:** weiter. Anpassen: Aufgabe 7 ohne Selbstkollision, Aufgabe 8 Objekte aus ihren SAGE-Stücken, Kugeln entfallen.
+- **Empfehlung:** weiter. Anpassen: Aufgabe 7 mit Selbstkollision + Nullpose-`exclude`, Aufgabe 8 Objekte aus ihren SAGE-Stücken, Aufgabe 9 Flicken + kleinste Box, Kugeln entfallen.
 
 ### 1: Vertrag und check_sim_contract
 **Dateien:** neu `pkg_sim/sim_contract.yaml`, `pkg_sim/validate/check_sim_contract.{bash,py}`
