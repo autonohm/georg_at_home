@@ -10,6 +10,14 @@ Reference package: `packages/pkg_examples`. Templates: `templates/`.
 
 ## 1. Ground rules
 
+**Top rule: the sim pretends to be the real robot.** It replaces only the hardware drivers
+(drive controller, lidars, cameras, pib motors, audio) with the same topics, types, frames,
+rates and QoS. Everything above them runs unchanged in sim and on the robot, so no package and
+no Lichtblick layout can tell the difference. A `sim_mode` switch may only turn a driver off and
+set `use_sim_time`. Sim-only interfaces start with `sim/` and are used only by `validate/` and
+tests. Single exception: `GEORG_PERCEPTION=sim_coordinates` answers the perception interfaces
+from the sim's object list instead of the camera – opt-in, default `camera`.
+
 1. **Think before coding.** State assumptions. Ask instead of guessing when unclear.
 2. **Use existing solutions – always** (section 2). Writing your own is the last resort.
 3. **Build modules others can reuse** (section 3).
@@ -95,6 +103,12 @@ packages/
             └── <task>_node.py        ← thin node, one node per file
 ```
 
+- **Sub-packages:** a `pkg_<name>` with several parts that are swapped or switched on one by
+  one (e.g. `pkg_sim`: worlds, engines, cameras) holds one ROS package per part instead of
+  `<name>/`: `pkg_<name>/<part>/` with its own `package.xml`, `config/`, `launch/`, `Dockerfile`
+  and container; a group folder is allowed (`sim_engine/mujoco/` = ROS package
+  `sim_engine_mujoco`). README and `validate/` stay at the `pkg_<name>` level; its compose file
+  starts the parts as compose project `pkg_<name>`. Split only parts that really run alone.
 - **One node = one task = one file.** `core.py` over 200 lines → split by topic
   (`core_<topic>.py`), not into subfolders. Each `core_<topic>.py` gets its `test_core_<topic>.py`.
 - **Every package has an owner:** the `Owner:` line in the README (checked by pre-commit) and
@@ -197,7 +211,8 @@ Exceptions only with a reason in a comment and in the PR.
 
 ## 9. Docker
 
-- **One package = one container**, container name = package name, all on one shared network.
+- **One package = one container** (with sub-packages: one per part, §4), container name =
+  package name, all on one shared network.
 - **Clean stop:** every service has `stop_signal: SIGINT` and `stop_grace_period: 5s`, so
   `docker stop` shuts ROS down like Ctrl+C.
 - **`ROS_DOMAIN_ID` always explicit.** 0 = real robot only. Sim and tests use another domain.
