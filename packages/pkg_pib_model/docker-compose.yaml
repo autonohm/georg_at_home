@@ -21,7 +21,16 @@ services:
       timeout: 20s
       retries: 3
       start_period: 60s
-    command: ros2 launch pib_model pib_model.launch.py
+    volumes:
+      - georg_robot_model:/root/georg_robot_model
+    # georg_physics.urdf + OBJ meshes of this image for simulators (read-only there)
+    command: >-
+      bash -c "cp -r /ws/georg_robot_model/. /root/georg_robot_model/
+      && exec ros2 launch pib_model pib_model.launch.py"
+
+volumes:
+  georg_robot_model:
+    name: georg_robot_model
 
 networks:
   pib-network:

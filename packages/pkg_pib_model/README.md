@@ -21,6 +21,10 @@ flowchart LR
 <!-- diagram:start -->
 ```mermaid
 classDiagram
+  class Box {
+    size : tuple
+    xyz : tuple
+  }
   class FakeMotors {
     feedback_pub
     max_step
@@ -81,6 +85,7 @@ classDiagram
 | `georg_full/robot_description` | `std_msgs/String` | out | Combined URDF |
 | `apply_joint_trajectory` | `datatypes/ApplyJointTrajectory` | sim service | Motor targets in radians |
 | `joint_trajectory` | `trajectory_msgs/JointTrajectory` | sim out | Per-motor feedback in radians |
+| volume `georg_robot_model` | `georg_physics.urdf` + `meshes/*.obj` | out | Georg for simulators (`pib_model.physics`) |
 
 ## Parameters
 
@@ -92,10 +97,11 @@ classDiagram
 | `max_speed_deg_s` | float | 90.0 | Simulated motor speed in degrees per second |
 | `poses_file` | string | package config | Named poses and sequences |
 | `start_pose` | string | fahren | Pose the fake motors start in |
+| `base_mass_kg`, `column_mass_kg` | float | 22.0, 8.0 | Base and column without pib (estimate), image build |
 
 ## Run
 
 ```bash
 ./projectctl.bash up sim
-PYTHONPATH=packages/pkg_pib_model/pib_model pytest -q packages/pkg_pib_model/pib_model/pib_model/test_core.py
+PYTHONPATH=packages/pkg_pib_model/pib_model pytest -q packages/pkg_pib_model/pib_model/pib_model/
 ```

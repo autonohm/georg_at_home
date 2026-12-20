@@ -18,3 +18,9 @@
     poses_file: ""
     start_pose: fahren  # pose of pib_poses.yaml the fake motors start in
     use_sim_time: false
+
+# read at image build by pib_model.physics (georg_physics.urdf for simulators), no node
+/georg_physics:
+  ros__parameters:
+    base_mass_kg: 22.0    # EduArt base without pib (estimate, PLAN Q1)
+    column_mass_kg: 8.0   # column up to the waist (estimate, PLAN Q1)
