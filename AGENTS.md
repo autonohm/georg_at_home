@@ -220,6 +220,10 @@ Exceptions only with a reason in a comment and in the PR.
   same for everyone. Commit `.env.example`, never `.env` (local values and secrets differ per
   machine).
 - **Pin versions:** base image with a fixed tag, `git clone` at a fixed commit.
+- **Cache-friendly Dockerfiles:** slow layers first (apt, pip, `rosdep` on `package.xml` alone),
+  source code last, so a code change rebuilds in seconds. Build on `georg-ros:jazzy`, never on
+  another package's image – shared code comes in via `additional_contexts` and is copied in the
+  last steps. Apt and pip use BuildKit cache mounts.
 - **Starting a container never moves the robot.** Every node starts idle and safe: the task
   manager waits for a start command, nodes that move hardware send a stop on startup.
 
