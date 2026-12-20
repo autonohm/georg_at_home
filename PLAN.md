@@ -122,10 +122,12 @@ Entfallen: `GEORG_CHEST_CAMERA`, Werte `sim2d`/`simmj`, `mujoco` (als Kamerawert
 `config/arena_furniture.yaml`, `validate/check_molmo.bash`, `validate/check_arena*`,
 `pkg_slam/maps/{Molmo_*,Arena_AtHome_thor}.yaml`; ändern `interiorgs.py`, `splat_world.py`
 (`molmo.room_places`, `molmo.world_yaml`), `map_yaml.py`, `worlds.py`, compose, README.
-- [ ] `room_places` und `world_yaml` nach `map_yaml.py` holen (mit Tests). `World.scan` entfernen.
-- [ ] `pkg_object_detection/validate/check_object_detection.bash`, `pkg_body_kinematics/validate/check_drive_pose.bash` auf `interiorgs/0744_841599.yaml`.
-- [ ] Prüfen: `grep -rniE "molmo|thor" packages` leer; pytest im Image mit `MUJOCO_GL=egl` grün.
-- [ ] Commit `refactor(sim)!: drop MolmoSpaces and THOR worlds`. Lokal löschen nur nach Frage: `assets/molmo`, `pkg_sim/{config,tools,test}`, `georg_sim/test`.
+- [x] `room_places` und `world_yaml` nach `map_yaml.py` holen (mit Tests). `World.scan` entfernen.
+- [x] `pkg_object_detection/validate/check_object_detection.bash`, `pkg_body_kinematics/validate/check_drive_pose.bash` auf `interiorgs/0744_841599.yaml`.
+- [x] Prüfen: `grep -rniE "molmo|thor" packages` leer; pytest im Image mit `MUJOCO_GL=egl` grün.
+- [x] Commit `refactor(sim)!: drop MolmoSpaces and THOR worlds`. Lokal löschen nur nach Frage: `assets/molmo`, `pkg_sim/{config,tools,test}`, `georg_sim/test`.
+      **Stand 20.12.:** grep mit Wortgrenzen leer (außer „Jetson Thor“); pytest 103/103 mit GPU. Die zwei umgestellten
+      Sim-Checks sind **nicht** in der Sim gelaufen (`up`/`down sim` hätte den laufenden Stack gestoppt). Lokale Ordner noch da.
 
 ### 3: pkg_sim in Unterpakete
 **Dateien:** `georg_sim/` nach der Baumansicht aufteilen (`git mv`); je Teil `package.xml`, `setup.py`,
