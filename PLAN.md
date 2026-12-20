@@ -61,7 +61,7 @@ Entfallen: `GEORG_CHEST_CAMERA`, Werte `sim2d`/`simmj`, `mujoco` (als Kamerawert
     `sim/objects` (Pose **mit** Ausrichtung), `sim/set_object`.
 - Die Engine veröffentlicht **nicht** `scan`, `merged_scan`, `odom` und TF `odom → base_footprint` (macht
   `pkg_slam`: Merger, rf2o) und bedient **nicht** `pib/pose` (macht `pkg_pib_bridge/pose_server.py` über `pkg_safety`).
-- InteriorGS und SAGE-3D nur nicht-kommerziell, nie ins Repo oder Image; nur im Volume `georg_interiorgs`.
+- InteriorGS und SAGE-3D nur nicht-kommerziell, nie ins Repo oder Image; nur im Volume `georg_worlds` (früher `georg_interiorgs`).
 - pib-3d ist AGPL: wie heute nur im Image herunterladen, nicht ins Repo kopieren.
 - **Eine Sim, nicht zwei:** Braucht jemand eine andere Engine (z. B. Isaac), kommt sie als `sim_engine/<name>/` dazu und muss `check_sim_contract` bestehen; Welten (`sim_worlds`), Kameraliste und Topics bleiben geteilt. Isaac-Engine und -Image werden nicht gebaut (hier nur GTX 1080 Ti, Isaac braucht RTX); vorbereitet wird nur, was hier prüfbar ist (Aufgabe 11).
 - `core`-Module ohne rclpy; Grenzen AGENTS §7; Zeit nur von der Node-Uhr.
@@ -150,14 +150,21 @@ Entfallen: `GEORG_CHEST_CAMERA`, Werte `sim2d`/`simmj`, `mujoco` (als Kamerawert
 ### 4: Nur noch Treiber ersetzen
 **Dateien:** Engine (Lidar, Odometrie), `pkg_slam/config/{pkg_slam,slam,lidars}.launch.py`, `pkg_pib_bridge` (`pose_server` auch in der Sim),
 `sim_perception` (`world` → `sim_coordinates`), `pkg_viz/config/layouts/*.json`, `.env.example`
-- [ ] Engine veröffentlicht nur den Vertrag, Lidar reliable; `pkg_slam`: `sim_mode` schaltet nur die zwei `sick_generic_caller` ab.
-- [ ] `pib/pose` kommt in der Sim aus `pkg_pib_bridge` wie am Roboter; die Engine bedient `/apply_joint_trajectory` dort, wo es das pib-backend tut.
-- [ ] Layouts: `sim/` nur noch in `sim.json`; `teleop`, `nav`, `agent`, `lichtblick_layout` ohne `sim/`.
-- [ ] Prüfen: `check_sim_contract` und `check_tour.bash` grün. Commits `fix(sim)!: sim replaces only the drivers`, `fix(slam)`, `fix(pib_bridge)`, `fix(viz)`.
+- [x] Engine veröffentlicht nur den Vertrag, Lidar reliable; `pkg_slam`: `sim_mode` schaltet nur die zwei `sick_generic_caller` ab.
+- [x] `pib/pose` kommt in der Sim aus `pkg_pib_bridge` wie am Roboter; die Engine bedient `/apply_joint_trajectory` dort, wo es das pib-backend tut.
+- [x] Layouts: `sim/` nur noch in `sim.json`; `teleop`, `nav`, `agent`, `lichtblick_layout` ohne `sim/`.
+- [x] Prüfen: `check_sim_contract` und `check_tour.bash` grün. Commits `fix(sim)!: sim replaces only the drivers`, `fix(slam)`, `fix(pib_bridge)`, `fix(viz)`.
+  Stand 21.12.: Vertrag 0 Brüche (`results/2026-12-20/sim_contract_drivers_only`), Tour 5/5
+  (`results/2026-12-20/tour_turn_rate/p2_arena_tour.mcap`), Fähigkeiten 11/11
+  (`results/2026-12-20/capabilities_turn_rate/p4_capabilities.mcap`). Karte = Welt über die Startmarke
+  (`slam/start_pose` → rf2o, Lenny). Nav2: `odom_topic /odom/lidar`, `wz_max 0.3` (pkg_drive bremst Drehungen
+  mit 0.2 rad/s², bei 1.9 rad/s drehte Georg 42° über das Ziel), Nav2 wartet auf `odom/lidar`. `pib/pose` aus
+  `fake_pib_motors` schon hier entfernt (aus Aufgabe 5); `/apply_joint_trajectory` bedienen bis Aufgabe 7 die
+  Fake-Motoren. Nachtlauf (`sim/set_world` im laufenden Stack) bricht: rf2o startet nach dem Teleport nicht neu.
 
 ### 5: pkg_pib_model aufräumen
 **Dateien:** `fake_motors_node.py`, `model_node.py`, `mapping.py`, `convert.py`, `test_core.py`, README
-- [ ] Fake-Motoren nur noch als Treiber-Ersatz: `/apply_joint_trajectory` und `joint_states`; die Action `pib/pose` raus (kommt aus `pkg_pib_bridge`, Aufgabe 4); Topic `fake_motors/command` raus (kein Sender).
+- [ ] Fake-Motoren nur noch als Treiber-Ersatz: `/apply_joint_trajectory` und `joint_states`; ~~die Action `pib/pose` raus~~ (schon in Aufgabe 4); Topic `fake_motors/command` raus (kein Sender).
 - [ ] Fix: ein Auftrag mit unbekanntem Motor wird **ganz** abgelehnt, kein Motor bewegt sich (`_set_targets` prüft erst, setzt dann). Test: Auftrag Kopf + unbekannter Motor → Kopfziel unverändert.
 - [ ] Fix: `pib/joint_states` erst nach der ersten Motornachricht, Zeitstempel aus ihr. Test: ohne Motordaten keine Nachricht.
 - [ ] Toter Code raus: `Mapping.by_joint`, Weiterreichen von `triangle_count`/`zero_pose_bounds` in `convert.py` (bzw. ganz, wenn sonst ungenutzt). `view_urdf.rviz` nur nach Frage.
