@@ -14,6 +14,7 @@ from action_msgs.srv import CancelGoal
 from datatypes.srv import ApplyJointTrajectory
 from geometry_msgs.msg import Twist
 from georg_safety_msgs.msg import MotionDecision
+from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.node import Node
 from std_msgs.msg import Bool, Empty
 
@@ -41,8 +42,13 @@ class MotionGate(Node):
         self.cancel_clients = [
             self.create_client(CancelGoal, f"{name}/_action/cancel_goal") for name in actions
         ]
-        # absolute: pib-backend's name (sim: fake motors of pkg_pib_model)
-        self.motors = self.create_client(ApplyJointTrajectory, "/apply_joint_trajectory")
+        # absolute: pib-backend's name (sim: the engine's motors). Own callback group: the
+        # forwarding service awaits this client, which in the same group would never answer
+        self.motors = self.create_client(
+            ApplyJointTrajectory,
+            "/apply_joint_trajectory",
+            callback_group=MutuallyExclusiveCallbackGroup(),
+        )
         self.create_subscription(Bool, "safety/operator_enable", self.on_operator_enable, 10)
         self.create_subscription(Twist, "cmd_vel/nav", self.on_nav_command, 10)
         for topic in self.last_beats_s:
