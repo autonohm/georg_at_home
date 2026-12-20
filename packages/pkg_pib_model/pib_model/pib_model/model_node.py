@@ -15,7 +15,7 @@ from std_msgs.msg import String
 from tf2_ros import StaticTransformBroadcaster
 
 from pib_model.description import Mount, combine
-from pib_model.mapping import MotorMapping
+from pib_model.mapping import MotorMapping, MotorPositions
 from pib_model.spin import spin_node
 
 LATCHED = QoSProfile(
@@ -36,11 +36,9 @@ class PibModelNode(Node):
         self.mount = self._read_mount()
         camera = self._read_camera()
         self.hide_mesh = self.declare_parameter("hide_mesh", "pib_4S.stl").value
-        self.mapping = MotorMapping(
-            json.loads((model / "mapping.json").read_text(encoding="utf-8"))
-        )
+        mapping = MotorMapping(json.loads((model / "mapping.json").read_text(encoding="utf-8")))
         self.pib_urdf = (model / "pib.urdf").read_text(encoding="utf-8")
-        self.motors = dict.fromkeys(self.mapping.motor_names, 0.0)
+        self.motors = MotorPositions(mapping)
 
         self.joint_pub = self.create_publisher(JointState, "pib/joint_states", 10)
         self.full_pub = self.create_publisher(String, "georg_full/robot_description", LATCHED)
@@ -51,9 +49,7 @@ class PibModelNode(Node):
         self.create_timer(JOINT_PERIOD_S, self._publish_joints)
 
     def _on_motor_states(self, message: JointState) -> None:
-        for name, value in zip(message.name, message.position):
-            if name in self.motors:
-                self.motors[name] = value
+        self.motors.update(message.name, message.position)
 
     def _on_georg(self, message: String) -> None:
         try:
@@ -64,7 +60,10 @@ class PibModelNode(Node):
         self.full_pub.publish(String(data=description))
 
     def _publish_joints(self) -> None:
-        positions = self.mapping.joint_positions(self.motors)
+        positions = self.motors.joint_positions()
+        # before the first motor message the pose is unknown: TF of pib would show a guess
+        if positions is None:
+            return
         message = JointState()
         message.header.stamp = self.get_clock().now().to_msg()
         message.name = list(positions)

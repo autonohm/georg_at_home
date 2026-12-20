@@ -7,9 +7,10 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from pib_model.convert import model_to_urdf, zero_pose_link_transforms
+from pib_model.convert import model_to_urdf
 from pib_model.description import Mount, combine
-from pib_model.mapping import MotorMapping
+from pib_model.mapping import MotorMapping, MotorPositions, MotorTargets
+from pib_model.mesh_geometry import zero_pose_link_transforms
 
 MODEL = {
     "links": [
@@ -117,6 +118,26 @@ def test_coupled_joints_follow_and_passive_stay_zero():
     assert pos["shoulder"] == 0.0  # motor not reported: joint stays at 0
     with_zero = MotorMapping(MAPPING).joint_positions({"shoulder_vertical_left": 0})
     assert with_zero["shoulder"] == pytest.approx(math.radians(-10))  # 0 -> -offset
+
+
+def test_trajectory_with_unknown_motor_moves_no_motor():
+    targets = MotorTargets(["turn_head_motor"])
+    unknown = targets.set([("turn_head_motor", math.radians(20)), ("no_such_motor", 0.5)])
+    assert unknown == ["no_such_motor"]
+    assert targets.centideg["turn_head_motor"] == 0.0
+
+
+def test_trajectory_sets_targets_in_centidegrees():
+    targets = MotorTargets(["turn_head_motor"])
+    assert targets.set([("turn_head_motor", math.radians(20))]) == []
+    assert targets.centideg["turn_head_motor"] == pytest.approx(2000)
+
+
+def test_no_joint_positions_without_motor_data():
+    positions = MotorPositions(MotorMapping(MAPPING))
+    assert positions.joint_positions() is None
+    positions.update(["index_left_stretch", "unknown"], [1500.0, 9.0])
+    assert positions.joint_positions()["knuckle"] == pytest.approx(math.radians(30))
 
 
 def test_combined_description_drops_rigid_pib_and_mounts_the_model():

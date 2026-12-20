@@ -4,9 +4,14 @@ pib-backend publishes /joint_states with motor names and positions in centidegre
 needs its own joint names in radians. The formula is the one of Cerebra's robot view
 (@pib/robot-view): urdf_deg = motor_deg * gearRatio * direction - zeroOffsetDeg, coupled
 joints follow their driven joint times `factor`, passive joints stay at 0.
+
+- MotorMapping: motor centidegrees <-> URDF joint radians
+- MotorTargets: targets of the fake motors, a trajectory with an unknown motor moves none
+- MotorPositions: latest motor positions, none before the first motor message
 """
 
 import math
+from collections.abc import Iterable
 
 
 class MotorMapping:
@@ -18,7 +23,6 @@ class MotorMapping:
         self.driven = {
             j["motor"]: j for j in self.joints if j["class"] == "driven" and j.get("motor")
         }
-        self.by_joint = {j["urdfJoint"]: j for j in self.joints}
 
     @property
     def motor_names(self) -> list[str]:
@@ -101,3 +105,64 @@ class MotorMapping:
             changed |= angles[name] != angle
             angles[name] = angle
         return changed
+
+
+class MotorTargets:
+    """Target positions of simulated motors in centidegrees."""
+
+    def __init__(self, motor_names: Iterable[str]) -> None:
+        """Start every motor at 0.
+
+        Args:
+            motor_names: Motors that exist.
+        """
+        self.centideg = dict.fromkeys(motor_names, 0.0)
+
+    def set(self, targets: Iterable[tuple[str, float]]) -> list[str]:
+        """Take all targets, or none if one names an unknown motor.
+
+        Args:
+            targets: Motor name and target angle in radians (motor angle, as pib-backend).
+
+        Returns:
+            Unknown motor names; empty when the targets were taken.
+        """
+        targets = list(targets)
+        unknown = [name for name, _ in targets if name not in self.centideg]
+        if not unknown:
+            self.centideg.update((n, math.degrees(float(r)) * 100.0) for n, r in targets)
+        return unknown
+
+
+class MotorPositions:
+    """Latest reported motor positions."""
+
+    def __init__(self, mapping: MotorMapping) -> None:
+        """Start without motor data.
+
+        Args:
+            mapping: Conversion to URDF joints.
+        """
+        self.mapping = mapping
+        self.motors: dict[str, float] | None = None
+
+    def update(self, names: Iterable[str], centideg: Iterable[float]) -> None:
+        """Store reported motor positions; unknown motors are skipped.
+
+        Args:
+            names: Motor names of the message.
+            centideg: Positions in centidegrees, same order.
+        """
+        if self.motors is None:
+            self.motors = dict.fromkeys(self.mapping.motor_names, 0.0)
+        for name, value in zip(names, centideg):
+            if name in self.motors:
+                self.motors[name] = value
+
+    def joint_positions(self) -> dict[str, float] | None:
+        """Resolve URDF joint angles.
+
+        Returns:
+            Angles in radians keyed by URDF joint, or None before the first motor message.
+        """
+        return None if self.motors is None else self.mapping.joint_positions(self.motors)

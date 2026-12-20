@@ -13,7 +13,7 @@ from rclpy.node import Node
 from sensor_msgs.msg import JointState
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
-from pib_model.mapping import MotorMapping
+from pib_model.mapping import MotorMapping, MotorTargets
 from pib_model.spin import spin_node
 
 PERIOD_S = 0.1
@@ -34,18 +34,15 @@ class FakeMotors(Node):
         self.pose_library = yaml.safe_load(poses.read_text(encoding="utf-8")) or {}
         mapping = MotorMapping(json.loads((model / "mapping.json").read_text(encoding="utf-8")))
         start_pose = self.declare_parameter("start_pose", "fahren").value
-        self.target = dict.fromkeys(mapping.motor_names, 0.0)
+        self.targets = MotorTargets(mapping.motor_names)
+        self.target = self.targets.centideg
         # start already in the pose, so the sim never begins with arms out (1.27 m wide)
         self._set_targets(self.pose_library["poses"][start_pose].items())
         self.position = self.target.copy()
         self.state_pub = self.create_publisher(JointState, "joint_states", 10)
         self.feedback_pub = self.create_publisher(JointTrajectory, "joint_trajectory", 10)
-        self.create_subscription(JointTrajectory, "fake_motors/command", self._on_command, 10)
         self.create_service(ApplyJointTrajectory, "apply_joint_trajectory", self._on_apply)
         self.create_timer(PERIOD_S, self._step)
-
-    def _on_command(self, message: JointTrajectory) -> None:
-        self._set_trajectory(message)
 
     def _on_apply(
         self, request: ApplyJointTrajectory.Request, response: ApplyJointTrajectory.Response
@@ -76,14 +73,9 @@ class FakeMotors(Node):
         return self._set_targets(zip(trajectory.joint_names, trajectory.points[-1].positions))
 
     def _set_targets(self, targets: Iterable[tuple[str, float]]) -> bool:
-        unknown = []
-        for name, radians in targets:
-            if name in self.target:
-                self.target[name] = math.degrees(float(radians)) * 100.0
-            else:
-                unknown.append(name)
+        unknown = self.targets.set(targets)
         if unknown:
-            self.get_logger().warn(f"Unknown motors ignored: {unknown}")
+            self.get_logger().warn(f"Trajectory rejected, unknown motors: {unknown}")
         return not unknown
 
 

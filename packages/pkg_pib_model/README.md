@@ -28,9 +28,9 @@ classDiagram
     position : dict
     state_pub
     target : dict
+    targets
   }
   class MotorMapping {
-    by_joint
     driven
     joints
     motor_names : list[str]
@@ -38,6 +38,16 @@ classDiagram
     joint_positions(motor_centideg: dict[str, float]) dict[str, float]
     joint_rad_to_motor_centideg(motor: str, rad: float) float
     motor_to_joint_rad(motor: str, centideg: float) float
+  }
+  class MotorPositions {
+    mapping
+    motors : dict[str, float] | None
+    joint_positions() dict[str, float] | None
+    update(names: Iterable[str], centideg: Iterable[float]) None
+  }
+  class MotorTargets {
+    centideg : dict
+    set(targets: Iterable[tuple[str, float]]) list[str]
   }
   class Mount {
     child : str
@@ -49,14 +59,15 @@ classDiagram
     full_pub
     hide_mesh
     joint_pub
-    mapping
-    motors : dict
+    motors
     mount
     pib_urdf
     static_tf
   }
   Mount --* PibModelNode : mount
-  MotorMapping --* PibModelNode : mapping
+  MotorPositions --* PibModelNode : motors
+  MotorTargets --* FakeMotors : targets
+  MotorMapping --o MotorPositions : mapping
 ```
 <!-- diagram:end -->
 
@@ -65,12 +76,11 @@ classDiagram
 | Name | Type | Direction | Content |
 |---|---|---|---|
 | `joint_states` | `sensor_msgs/JointState` | in / sim out | Motor positions in centidegrees |
-| `pib/joint_states` | `sensor_msgs/JointState` | out | URDF angles in radians |
+| `pib/joint_states` | `sensor_msgs/JointState` | out | URDF angles in radians, from the first motor message on |
 | `robot_description` | `std_msgs/String` | out | Georg base URDF (georg_description) |
 | `georg_full/robot_description` | `std_msgs/String` | out | Combined URDF |
 | `apply_joint_trajectory` | `datatypes/ApplyJointTrajectory` | sim service | Motor targets in radians |
 | `joint_trajectory` | `trajectory_msgs/JointTrajectory` | sim out | Per-motor feedback in radians |
-| `fake_motors/command` | `trajectory_msgs/JointTrajectory` | sim in | Motor targets in radians |
 
 ## Parameters
 
