@@ -26,10 +26,15 @@ from std_srvs.srv import Trigger
 from check_tour import Tour
 from object_detection.core_eval import Placed, marked_costmap, match, objects_near, png
 
-# THOR category of the world file -> class of our YOLO model
-OUR_CLASS = {"apple": "apple", "bowl": "bowl", "cup": "cup", "mug": "cup", "fork": "fork"}
-OUR_CLASS |= {"knife": "knife", "butter_knife": "knife", "spoon": "spoon", "dish_sponge": "sponge"}
-OUR_CLASS |= {"soap_bar": "soap", "soap_bottle": "soap", "tissue_box": "tissue"}
+# category of the world file (InteriorGS label) -> class of our YOLO model
+OUR_CLASS = {
+    "apple": "apple",
+    "bowl": "bowl",
+    "cup": "cup",
+    "fork": "fork",
+    "knife": "knife",
+    "spoon": "spoon",
+}
 MATCH_RADIUS_M = 0.3
 NEAR_WAYPOINT_M = 2.0  # true objects this close to a waypoint count as "in the room"
 MIN_RECALL = 0.5

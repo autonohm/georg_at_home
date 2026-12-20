@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
-# P2 gate: a MolmoSpaces house with GEORG_PERCEPTION=camera. Georg drives two waypoints in the
-# kitchen and finds our objects only with YOLO on the chest camera; JSON with recall and position
+# P2 gate: the InteriorGS apartment 0744 with GEORG_PERCEPTION=camera. Georg drives to the kitchen
+# counter and the coffee table and finds our objects only with YOLO on the chest camera; JSON with recall and position
 # errors, the image with the most boxes, the costmap with the objects and the MCAP.
 # The check runs in the evaluation image: it has nav2_msgs and georg_perception_msgs/ListObjects.
 set -euo pipefail
 
 output_dir=${1:?Usage: check_object_detection.bash results/YYYY-MM-DD/run}
-world=${GEORG_P2_WORLD:-Molmo_val_10_s1}
-# x,y,yaw [m, m, rad]: in front of the kitchen counter, in front of the dining table
-waypoints=(4.7,1.4,3.1416 4.4,3.3,1.5708)
+world=${GEORG_P2_WORLD:-interiorgs/0744_841599}
+# x,y,yaw [m, m, rad]: in front of the kitchen counter (apples, bowls), of the coffee table (cup)
+waypoints=(-1.7,-6.25,3.1416 5.055,-2.649,-1.5708)
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 mkdir -p "$(dirname "$output_dir")"
 mkdir "$output_dir"
 output_dir=$(realpath "$output_dir")
 domain=${GEORG_SIM_DOMAIN_ID:-30}
 export GEORG_MAP=$world.yaml GEORG_CHEST_CAMERA=true GEORG_PERCEPTION=camera
-# without the MolmoSpaces assets the camera renders plain map polygons and YOLO sees nothing
-scene=$(sed -n 's|^camera_scene: /root/molmo/||p' "$repo/packages/pkg_slam/maps/$world.yaml")
-test -f "$repo/packages/pkg_sim/assets/molmo/$scene" || { echo "camera scene missing: $scene"; exit 1; }
+# without the splat the camera renders plain map polygons and YOLO sees nothing
+splat=$(sed -n 's|^camera_splat: /root/interiorgs/||p' "$repo/packages/pkg_slam/maps/$world.yaml")
+docker run --rm -v georg_interiorgs:/root/interiorgs:ro evaluation test -f "/root/interiorgs/$splat" ||
+    { echo "splat missing: $splat (pkg_sim README, InteriorGS)"; exit 1; }
 
 stop_all() {
     docker stop p2_recorder >/dev/null 2>&1 || true
