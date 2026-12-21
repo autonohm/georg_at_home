@@ -214,8 +214,8 @@ sim_cmd() {
     [[ -f .env ]] && files=(--env-file .env "${files[@]}")
     domain=$(sim_domain)
     # splat (default): camera images from 3D Gaussian Splatting scenes on the GPU;
-    # GEORG_CAMERA=mujoco on machines without an NVIDIA GPU
-    if [[ "$(env_setting GEORG_CAMERA)" != mujoco ]]; then
+    # GEORG_CAMERA=engine (MuJoCo image) or off on machines without an NVIDIA GPU
+    if [[ "$(env_setting GEORG_CAMERA)" =~ ^(splat|)$ ]]; then
         files+=(-f "${SIM_COMPOSE_FILE%.yaml}.splat.yaml")
     fi
     # GEORG_PERCEPTION=sim_coordinates: sim_perception answers from the sim object list
