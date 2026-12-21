@@ -1,8 +1,10 @@
 # pkg_examples
 
-Reference package: one topic example and one cancellable action example, built after `AGENTS.md`.
+Shows how to choose a grasping hand from a topic and cancel a countdown action.
 
 Owner: Lenny Kossyk · Status: tested in container
+
+- Start with [core.py](examples/examples/core.py) for the logic and [the launch file](examples/launch/examples.launch.py) for the ROS nodes.
 
 ## Flow
 
@@ -15,6 +17,9 @@ flowchart LR
 ```
 
 ## Classes
+
+<details>
+<summary>Show class diagram</summary>
 
 <!-- diagram:start -->
 ```mermaid
@@ -51,6 +56,8 @@ classDiagram
 ```
 <!-- diagram:end -->
 
+</details>
+
 ## Interfaces
 
 | Name | Type | Direction | Content |
@@ -61,7 +68,7 @@ classDiagram
 
 ## Parameters
 
-| Name | Type | Default | Meaning |
+| [params.yaml](examples/config/params.yaml) | Type | Default | Meaning |
 |---|---|---|---|
 | `grasp_hand_selector.max_reach_m` | float | 0.6 | reach of the arm [m] |
 | `countdown_server.period_s` | float | 1.0 | time per countdown step [s] |
@@ -72,7 +79,7 @@ classDiagram
 ## Run
 
 ```bash
-ROS_DOMAIN_ID=42 docker compose up --build
-docker exec examples bash -ic "ros2 run examples countdown_client_node --ros-args -r __ns:=/georg/examples -p cancel_after_s:=2.5"
-cd examples && pytest examples
+ROS_DOMAIN_ID=42 docker compose -f packages/pkg_examples/docker-compose.yaml --profile examples up -d --build
+docker exec examples /ros_entrypoint.sh ros2 run examples countdown_client_node --ros-args -r __ns:=/georg/examples -p cancel_after_s:=2.5
+pytest packages/pkg_examples/examples/examples
 ```

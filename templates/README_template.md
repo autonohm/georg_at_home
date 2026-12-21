@@ -1,6 +1,6 @@
-# <name>
+# pkg_<name>
 
-Chooses the hand Georg uses to grasp an object. *(one sentence)*
+Chooses the hand Georg uses to grasp an object.
 
 Owner: <name> · Status: <sim / robot / in progress>
 
@@ -8,21 +8,26 @@ Owner: <name> · Status: <sim / robot / in progress>
 
 ```mermaid
 flowchart LR
-    A[/georg/examples/object_position/] --> N(grasp_hand_selector)
-    N --> B[/georg/examples/grasp_hand/]
+    A[/examples/object_position/] --> N(grasp_hand_selector)
+    N --> B[/examples/grasp_hand/]
 ```
 
 ## Classes
 
+<details>
+<summary>Show class diagram</summary>
+
 <!-- diagram:start -->
 <!-- diagram:end -->
+
+</details>
 
 ## Interfaces
 
 | Name | Type | Direction | Content |
 |---|---|---|---|
-| `/georg/examples/object_position` | `geometry_msgs/Point` | in | object position [m] |
-| `/georg/examples/grasp_hand` | `std_msgs/String` | out | `left` / `right` |
+| `examples/object_position` | `geometry_msgs/Point` | in | object position [m] |
+| `examples/grasp_hand` | `std_msgs/String` | out | `left` / `right` |
 
 ## Parameters
 
@@ -32,8 +37,10 @@ flowchart LR
 
 ## Run
 
+<!-- From the repo root. Keep only applicable commands, at most three. -->
+
 ```bash
-colcon build --packages-select <name> && source install/setup.bash
-ros2 launch <name> <name>.launch.py
-pytest <name>/test
+./projectctl.bash up sim
+./projectctl.bash logs <name>
+pytest packages/pkg_<name>/<name>/<name>
 ```

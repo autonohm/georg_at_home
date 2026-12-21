@@ -16,26 +16,8 @@ outside:
   hardware: "Hardware: lidars, motor control (CAN)"
   ollama: "Ollama on the host: LLM qwen3:8b"
 
-# Interfaces of packages whose README has no Interfaces table yet (REVIEW N1) and of the
-# outside systems: [name, direction] with the directions of the README tables.
+# External interfaces only. Project packages supply their own README tables.
 interfaces:
-  pkg_drive:
-    - [cmd_vel/nav, in]
-    - [safety/velocity_lock, in]
-    - [cmd_vel, out]
-  pkg_slam: [[merged_scan, in], [map, out], [odom/lidar, out]]
-  pkg_nav2:
-    - [map, in]
-    - [merged_scan, in]
-    - [odom/lidar, in]
-    - [perception/objects_cloud, in]
-    - [local_costmap/footprint, in]
-    - [global_costmap/footprint, in]
-    - [cmd_vel/nav, out]
-    - [global_costmap/costmap, out]
-    - [navigate_to_pose, action]
-    - [spin, action]
-  pkg_face_ui: [[face/emotion, in]]
   pib_backend:
     - [start_model, service]
     - [stop_model, service]
@@ -45,7 +27,7 @@ interfaces:
 links:
   - [pkg_drive, hardware, "drive commands (CAN)"]
   - [hardware, pkg_slam, "lidar scans"]
-  - [pkg_pib_bridge, pib_backend, "speech, audio, poses"]
+  - [pkg_pib_bridge, pib_backend, "speech, audio"]
   - [pkg_gestures, pib_backend, "gestures (pib SDK)"]
   - [pkg_object_detection, pib_backend, "own YOLO (install script)"]
   - [pkg_task_manager, ollama, "RAI-Agent"]
