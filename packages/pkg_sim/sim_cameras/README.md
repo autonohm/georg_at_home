@@ -1,8 +1,12 @@
 # sim_cameras
 
-Renders Georg's head and chest camera images (3D Gaussian Splatting on the GPU, MuJoCo or off) with the topics, frames and rates of the real camera drivers.
+Publishes simulated head and chest images on the camera drivers’ ROS topics.
 
 Owner: Lenny Kossyk · Status: in progress
+
+- Head · RGB for the [sim layout](../../pkg_viz/README.md#run). Chest · aligned colour and depth for [YOLO](../../pkg_object_detection/README.md).
+- `map_file` selects the scene to render. The simulated camera needs the world geometry to produce the driver's images.
+- [Object models](config/params.yaml) map YOLO class names to 3D scans so placed objects appear in camera images.
 
 ## Flow
 
@@ -16,6 +20,9 @@ flowchart LR
 ```
 
 ## Classes
+
+<details>
+<summary>Show class diagram</summary>
 
 <!-- diagram:start -->
 ```mermaid
@@ -65,6 +72,8 @@ classDiagram
 ```
 <!-- diagram:end -->
 
+</details>
+
 ## Interfaces
 
 | Name | ROS type | Direction |
@@ -72,12 +81,12 @@ classDiagram
 | `sim/ground_truth` | nav_msgs/Odometry | in: where Georg really is |
 | `sim/world`, `sim/objects` | std_msgs/String, vision_msgs/Detection3DArray | in, latched |
 | `oak/rgb/image_raw/compressed` | sensor_msgs/CompressedImage | out |
-| `chest_camera/color/image_raw/compressed`, `…/color/camera_info` | CompressedImage, CameraInfo | out |
+| `chest_camera/color/image_raw/compressed`, `chest_camera/color/camera_info` | CompressedImage, CameraInfo | out |
 | `chest_camera/depth/image_raw` | sensor_msgs/Image 16UC1 [mm] | out |
 
 ## Parameters
 
-| Name | Default | Meaning |
+| [params.yaml](config/params.yaml) | Default | Meaning |
 |---|---|---|
 | `GEORG_CAMERAS`, `GEORG_CAMERA` | head,chest; splat | Camera list (sections `sim_<name>_camera` in params.yaml); image `splat` (GPU), `engine` (MuJoCo) or `off` |
 | `width`, `height`, `hfov_deg`, `rate_hz` | 640, 360; head 69°, 10 Hz; chest 86°, 5 Hz | Image like the real camera |

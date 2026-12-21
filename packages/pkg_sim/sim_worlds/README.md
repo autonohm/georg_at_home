@@ -1,8 +1,11 @@
 # sim_worlds
 
-Builds the world the sim runs in (map YAML, splat, InteriorGS apartment with SAGE-3D physics) and checks its files before engines and cameras start; its world classes are used by the other parts.
+Prepares and validates world files before the engine and cameras start.
 
 Owner: Lenny Kossyk · Status: in progress
+
+- A [map YAML](../../pkg_slam/maps/) defines the world. InteriorGS adds an apartment scan and SAGE-3D physics.
+- [SLAM](../../pkg_slam/README.md) reads the start marker and builds the map from scans. [Exploration](../../pkg_explore/README.md) chooses where to drive next.
 
 ## Flow
 
@@ -17,7 +20,10 @@ flowchart LR
 ```
 
 ## Classes
-#Question: wieso geben. wir die yaml map an slam also optional cool aber eig wollen wir ja auch explore package das erledigenlassen. Ps wir brauchen für die Contest nen map editor ? 
+
+<details>
+<summary>Show class diagram</summary>
+
 <!-- diagram:start -->
 ```mermaid
 classDiagram
@@ -63,9 +69,11 @@ classDiagram
 ```
 <!-- diagram:end -->
 
+</details>
+
 ## Interfaces
 
-No ROS node: the container runs once, the other parts wait for its exit code.
+The container runs once. The other parts wait for a successful exit.
 
 | Name | Type | Direction |
 |---|---|---|
@@ -77,10 +85,10 @@ No ROS node: the container runs once, the other parts wait for its exit code.
 
 | Name | Default | Meaning |
 |---|---|---|
-| `GEORG_MAP` | Splat_library.yaml | World to start; `interiorgs/<scene>.yaml` fetches and builds an apartment |
+| `GEORG_MAP` | Splat_library.yaml | Use `interiorgs/<scene>.yaml` to fetch and build an apartment |
 | `HF_TOKEN` | none | Hugging Face token, the dataset's terms accepted (non-commercial research only, never passed on) |
 | `GEORG_SIM_WORLDS_DIR` | ../pkg_slam/maps | Maps folder (world variants of the pkg_eval night run) |
-| `scenes` (config/interiorgs_scenes.yaml) | 55 scene ids | Apartments Georg can drive through |
+| [`scenes`](config/interiorgs_scenes.yaml) | 55 scene ids | Apartments Georg can drive through |
 
 ## Run
 

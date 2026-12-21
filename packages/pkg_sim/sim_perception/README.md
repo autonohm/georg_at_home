@@ -1,8 +1,11 @@
 # sim_perception
 
-Answers Georg's perception interfaces from the sim's object list instead of the camera, for `GEORG_PERCEPTION=sim_coordinates` (opt-in, AGENTS §1).
+Reports visible objects directly from the simulated world when `GEORG_PERCEPTION=sim_coordinates`.
 
 Owner: Lenny Kossyk · Status: in progress
+
+- [Visibility](sim_perception/perception.py) checks range and viewing angle, then casts a ray towards each object. A nearer wall hides it beyond the occlusion margin.
+- [`.env.example`](../../../.env.example) selects this mode. Choose `camera` for the [YOLO pipeline](../../pkg_object_detection/README.md).
 
 ## Flow
 
@@ -16,6 +19,9 @@ flowchart LR
 ```
 
 ## Classes
+
+<details>
+<summary>Show class diagram</summary>
 
 <!-- diagram:start -->
 ```mermaid
@@ -46,6 +52,8 @@ classDiagram
 ```
 <!-- diagram:end -->
 
+</details>
+
 ## Interfaces
 
 | Name | ROS type | Direction |
@@ -58,9 +66,9 @@ classDiagram
 
 ## Parameters
 
-| Name | Default | Meaning |
+| [params.yaml](config/params.yaml) | Default | Meaning |
 |---|---|---|
-| `GEORG_PERCEPTION` | camera | `sim_coordinates` starts this part (compose profile) |
+| `GEORG_PERCEPTION` | sim_coordinates | Compose profile for this part |
 | `hfov_deg`, `range_m` | 69.0, 4.0 | Field of view like the head camera, farther objects are not seen [m] |
 | `occlusion_margin_m` | 0.8 | Objects stand inside their table polygon [m] |
 | `stream_period_s` | 0.5 | Period of perception/detections [s] |

@@ -1,8 +1,10 @@
 # sim_pib_backend
 
-Fake pib-backend for the sim: speaks and listens in pib-backend's own domain with scripted answers, so pib_bridge runs unchanged.
+Answers speech and recording requests with scripted replies in simulation.
 
 Owner: Lenny Kossyk · Status: in progress
+
+- Edit [listen_replies](config/params.yaml) to change the conversation. [pib_model and MuJoCo](../README.md#flow) handle simulated motors separately.
 
 ## Flow
 
@@ -14,6 +16,9 @@ flowchart LR
 ```
 
 ## Classes
+
+<details>
+<summary>Show class diagram</summary>
 
 <!-- diagram:start -->
 ```mermaid
@@ -31,21 +36,24 @@ classDiagram
 ```
 <!-- diagram:end -->
 
+</details>
+
 ## Interfaces
 
-All in pib-backend's domain (`PIB_BACKEND_DOMAIN_ID`, Georg's domain +1).
+`projectctl` sets `PIB_BACKEND_DOMAIN_ID` to Georg’s sim domain.
 
 | Name | ROS type | Direction |
 |---|---|---|
-| `/play_audio_from_speech`, `/record_audio` | pib-backend `datatypes` | fake pib-backend, domain +1 |
-| `/fake_pib_backend/spoken`, `/fake_pib_backend/heard` | std_msgs/String | domain +1: what Georg said, what he "heard" |
+| `/play_audio_from_speech` | `datatypes/PlayAudioFromSpeech` | service |
+| `/record_audio` | `datatypes/RecordAudio` | action |
+| `/fake_pib_backend/spoken`, `/fake_pib_backend/heard` | std_msgs/String | out · spoken text and scripted replies |
 
 ## Parameters
 
-| Name | Default | Meaning |
+| [params.yaml](config/params.yaml) | Default | Meaning |
 |---|---|---|
 | `listen_replies` | see params.yaml | Answers /record_audio returns in turn; "" = nothing heard |
-| `PIB_BACKEND_DOMAIN_ID` | from .env | Domain of pib-backend |
+| `PIB_BACKEND_DOMAIN_ID` | sim domain | Domain of pib-backend |
 
 ## Run
 

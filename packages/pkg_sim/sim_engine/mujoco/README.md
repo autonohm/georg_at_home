@@ -1,8 +1,11 @@
 # sim_engine_mujoco
 
-Simulates Georg's drive, lidars, odometry, clock and the objects of a world: `sim2d` in the plane, `mujoco` the whole Georg with pib's motors and object physics.
+Simulates drive commands, lidar scans, wheel odometry, objects and the ROS clock.
 
 Owner: Lenny Kossyk · Status: in progress
+
+- `sim2d` · planar base with a separate object list and [fake motors](../../../pkg_pib_model/README.md).
+- `mujoco` · full Georg model with simulated pib motors and object physics.
 
 ## Flow
 
@@ -19,6 +22,9 @@ flowchart LR
 ```
 
 ## Classes
+
+<details>
+<summary>Show class diagram</summary>
 
 <!-- diagram:start -->
 ```mermaid
@@ -144,26 +150,32 @@ classDiagram
 ```
 <!-- diagram:end -->
 
+</details>
+
 ## Interfaces
 
 | Name | ROS type | Direction |
 |---|---|---|
 | `cmd_vel` | geometry_msgs/Twist | in |
-| `odom/wheel`, `sim/ground_truth`; `clock` | nav_msgs/Odometry; rosgraph_msgs/Clock | out (scan merging, rf2o: pkg_slam) |
-| `lidar{1,2}/scan` | sensor_msgs/LaserScan | out, like the SICK drivers |
-| `apply_joint_trajectory`, `joint_states` | pib-backend `datatypes`, sensor_msgs/JointState [centideg] | mujoco: pib's motors (else fake_pib_motors) |
+| `odom/wheel`, `sim/ground_truth` | nav_msgs/Odometry | out |
+| `clock` | rosgraph_msgs/Clock | out |
+| `lidar1/scan`, `lidar2/scan` | sensor_msgs/LaserScan | out, like the SICK drivers |
+| `apply_joint_trajectory` | `datatypes/ApplyJointTrajectory` | service (mujoco) |
+| `joint_states` | sensor_msgs/JointState [centideg] | out (mujoco) |
 | `sim/reset` | georg_sim_msgs/action/ResetSim | action |
 | `slam_toolbox/reset` | slam_toolbox/srv/Reset | client: new map after a reset |
-| `sim/set_world`, `sim/world`, `sim/worlds` | std_msgs/String | in, out, out |
+| `sim/set_world` | std_msgs/String | in |
+| `sim/world`, `sim/worlds` | std_msgs/String | out |
 | `sim/set_pose` | geometry_msgs/PoseWithCovarianceStamped | in: put Georg there (Lichtblick pose estimate) |
-| `sim/set_object`, `sim/objects` | georg_sim_msgs/srv/SetObject, vision_msgs/Detection3DArray | service: put/move/remove an object (cup on a table); out latched: all objects, mujoco with simulated pose |
+| `sim/set_object` | georg_sim_msgs/srv/SetObject | service to place, move or remove an object |
+| `sim/objects` | vision_msgs/Detection3DArray | out, latched · all objects with simulated poses in mujoco |
 
 ## Parameters
 
-| Name | Default | Meaning |
+| [params.yaml](config/params.yaml) | Default | Meaning |
 |---|---|---|
 | `map_file`, `robot_radius_m` | Splat_library.yaml, 0.2 | World and footprint |
-| `GEORG_SIMULATOR`; `robot_model_dir`, `start_pose` | sim2d; volume `georg_robot_model`, fahren | `mujoco`: the whole Georg (pkg_pib_model), motors start in this pose |
+| `GEORG_SIMULATOR`, `robot_model_dir`, `start_pose` | sim2d; volume `georg_robot_model`, fahren | `mujoco`: the whole Georg (pkg_pib_model), motors start in this pose |
 | `physics_hz`, `scan_hz`, `wheel_odom_hz`, `joint_states_hz`, `objects_hz` | 50, 15, 10, 10, 5 | Update rates |
 | `cmd_timeout_s`, `cmd_latency_s` | 0.5, 0 | Simulated controller timing |
 | `lidar{1,2}_pose`, `lidar_fov_deg`, `lidar_beams`, `lidar_range_m` | see params.yaml, 240, 241, 25 | Lidar mounts and beams like the SICK TiM5xx |
