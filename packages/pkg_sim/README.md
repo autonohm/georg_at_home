@@ -9,8 +9,10 @@ Parts (one ROS package and container each, compose project `pkg_sim`): `sim_worl
 ```mermaid
 flowchart LR
     worlds[sim_worlds] -->|world YAML| base
-    drive[twist_limiter] -->|cmd_vel| base[sim_engine_mujoco: sim2d or simmj]
-    base -->|odom, scan, tf, clock| stack[ROS stack]
+    drive[twist_limiter] -->|cmd_vel| base[sim_engine_mujoco: sim2d or mujoco]
+    base -->|lidar1/2/scan, odom/wheel, clock| stack[ROS stack]
+    stack -->|apply_joint_trajectory| base
+    base -->|joint_states: mujoco| stack
     base -->|sim/ground_truth| camera[sim_camera]
     model[robot_state_publisher] -->|tf| camera
     camera -->|compressed image| vision[Perception]
@@ -73,29 +75,35 @@ classDiagram
     outline : list[Point]
     top_z : float
   }
+  class GeorgMuJoCo {
+    joint_pub
+    robot : dict
+    on_apply(request: ApplyJointTrajectory.Request, response: ApplyJointTrajectory.Response) ApplyJointTrajectory.Response
+  }
   class LidarPublisher {
-    center_angles
-    lasers
-    limits : tuple
-    local_angles
+    angles
     mounts
     noise
     pubs
+    range_max
     rng : Random
     publish(pose: Pose, rays: Raycast, stamp: Time, period: float) None
   }
-  class MuJoCoBase {
-    base_id
+  class MuJoCoWorld {
+    base_ctrl
+    base_qpos
     data
-    lidar_site
+    initial : tuple
+    laser_body
+    mapping
     model
     pose : Pose
-    radius
-    viewer : NoneType
-    world
+    hold(targets: dict[str, float]) None
+    motor_centideg() dict[str, float]
     place(pose: Pose) bool
     rays(origin: Point, angles: list[float], limit: float) list[float]
     reset() None
+    set_motors(targets: Iterable[tuple[str, float]]) list[str]
     step(velocity: Velocity, dt: float) Velocity
   }
   class ObjectRequest {
@@ -109,14 +117,15 @@ classDiagram
   class OdometryPublisher {
     clock : NoneType
     noise
-    odom
     pose
     rng : Random
     static
-    tf
     truth
+    velocity
+    wheel
     publish(pose: Pose, velocity: Velocity, dt: float, stamp: Time) None
     publish_mounts(mounts: list[Pose], stamp: Time) None
+    publish_wheel(stamp: Time) None
   }
   class PlanarBase {
     pose
@@ -144,8 +153,6 @@ classDiagram
     world_pub
     worlds_pub
   }
-  class SimMuJoCo {
-  }
   class SimObjects {
     maps_dir
     objects
@@ -155,7 +162,7 @@ classDiagram
     on_set_object(request: SetObject.Request, response: SetObject.Response) SetObject.Response
     on_world(msg: String) None
   }
-  SimMuJoCo --|> Sim2D
+  GeorgMuJoCo --|> Sim2D
   CommandBuffer --* Sim2D : commands
   PlanarBase --* Sim2D : base
   LidarPublisher --* Sim2D : lidar
@@ -239,9 +246,9 @@ classDiagram
 | Name | ROS type | Direction |
 |---|---|---|
 | `cmd_vel` | geometry_msgs/Twist | in |
-| `odom`, `odom/wheel`, `sim/ground_truth` | nav_msgs/Odometry | out |
-| `scan`, `merged_scan`, `lidar{1,2}/scan` | sensor_msgs/LaserScan | out |
-| `clock`, `tf`, `tf_static` | rosgraph_msgs/Clock, tf2_msgs/TFMessage | out |
+| `odom/wheel`, `sim/ground_truth`; `clock` | nav_msgs/Odometry; rosgraph_msgs/Clock | out (scan merging, rf2o: pkg_slam) |
+| `lidar{1,2}/scan` | sensor_msgs/LaserScan | out, like the SICK drivers |
+| `apply_joint_trajectory`, `joint_states` | pib-backend `datatypes`, sensor_msgs/JointState [centideg] | mujoco: pib's motors (else fake_pib_motors) |
 | `sim/reset` | georg_sim_msgs/action/ResetSim | action |
 | `sim/set_world`, `sim/world`, `sim/worlds` | std_msgs/String | in, out, out |
 | `sim/set_pose` | geometry_msgs/PoseWithCovarianceStamped | in: put Georg there (Lichtblick pose estimate) |
@@ -259,7 +266,8 @@ classDiagram
 | Name | Default in sim | Meaning |
 |---|---|---|
 | `map_file`, `robot_radius_m` | Splat_library.yaml, 0.2 | World and footprint |
-| `physics_hz`, `scan_hz`, `lidar_mode` | 50, 10, robot | Update rates and sensor placement |
+| `physics_hz`, `scan_hz`, `wheel_odom_hz` | 50, 15, 10 | Update rates |
+| `GEORG_SIMULATOR`; `robot_model_dir`, `start_pose` | sim2d; volume `georg_robot_model`, fahren | `mujoco`: the whole Georg (pkg_pib_model), motors start in this pose |
 | `cmd_timeout_s`, `cmd_latency_s` | 0.5, 0 | Simulated controller timing |
 | `odom_noise`, `lidar_noise_m`, `random_seed` | 0, 0.02, 7 | Repeatable sensor noise |
 | `width`, `height`, `hfov_deg`, `rate_hz`; `image_topic`, `depth_topic`, `info_topic` | 640, 360, 69, 10; head: OAK topic, off, off | Head camera settings and outputs |

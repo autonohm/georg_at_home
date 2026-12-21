@@ -15,6 +15,9 @@ COPY package.xml /tmp/sim_engine_mujoco/package.xml
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
     source /ws/install/setup.bash && apt-get update && rosdep install --from-paths /tmp/sim_worlds /tmp/sim_engine_mujoco --ignore-src -y
 COPY --from=sim_worlds . /ws/sim_worlds
+# motor <-> joint conversion of pib (pkg_pib_model, pure Python): imported, not copied in git
+COPY --from=pib_model pib_model /opt/pib_model/pib_model
+ENV PYTHONPATH=/opt/pib_model
 COPY . /ws/sim_engine_mujoco
 RUN source /ws/install/setup.bash && colcon build --packages-select sim_worlds sim_engine_mujoco
 

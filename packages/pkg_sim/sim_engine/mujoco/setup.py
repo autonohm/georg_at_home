@@ -26,7 +26,7 @@ setup(
     entry_points={
         "console_scripts": [
             "sim2d = sim_engine_mujoco.sim2d_node:main",
-            "simmj = sim_engine_mujoco.simmj_node:main",
+            "mujoco = sim_engine_mujoco.mujoco_node:main",
             "sim_objects = sim_engine_mujoco.objects_node:main",
         ],
     },

@@ -20,7 +20,7 @@ def generate_launch_description() -> LaunchDescription:
     return LaunchDescription(
         [
             DeclareLaunchArgument("map_file", default_value="/root/georg_maps/Arena.yaml"),
-            DeclareLaunchArgument("simulator", default_value="sim2d", choices=["sim2d", "simmj"]),
+            DeclareLaunchArgument("simulator", default_value="sim2d", choices=["sim2d", "mujoco"]),
             Node(
                 package="sim_engine_mujoco",
                 executable=LaunchConfiguration("simulator"),

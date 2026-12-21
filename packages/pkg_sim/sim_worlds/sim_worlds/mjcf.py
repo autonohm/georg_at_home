@@ -7,8 +7,8 @@ No MuJoCo import in here, so the XML can be checked without MuJoCo installed.
   each driven by a velocity actuator (a simple stand-in for the mecanum wheels)
 - the floor does not collide with anything (the robot has no z joint)
 
-The model of the real robot (georg_description in pkg_pib_model) can replace the cylinder later;
-the joint and actuator names (x, y, yaw / vx, vy, wz) are what the simulator node drives.
+- world_mjcf: the world alone, the whole Georg (sim_engine_mujoco robot_mjcf) is attached to it
+- build_mjcf: the world with the planar cylinder robot (sim2d, MuJoCo cameras)
 """
 
 import math
@@ -35,6 +35,36 @@ def _wall(i: int, seg: Segment) -> str:
     )
 
 
+def world_mjcf(world: World, segments: Iterable[Segment] | None = None, robot: str = "") -> str:
+    """Build the MJCF scene of a world: floor and one box per wall segment.
+
+    Args:
+        world: Map geometry in metres.
+        segments: Optional wall segments in metres, instead of the map's.
+        robot: MJCF put after the walls (bodies, then actuator/keyframe sections).
+    Returns:
+        MJCF XML.
+    """
+    boxes = (_wall(i, s) for i, s in enumerate(segments or world.segments))
+    walls = "\n    ".join(w for w in boxes if w)
+    bodies, _, sections = robot.partition("</worldbody>")
+    name = quoteattr("georg")
+    return f"""<mujoco model={name}>
+  <compiler angle="radian"/>
+  <!-- implicitfast: stiff velocity actuators on light dofs (Georg's yaw) stay stable at 2 ms -->
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast"/>
+  <default>
+    <geom friction="0.5 0.005 0.0001"/>
+  </default>
+  <worldbody>
+    <geom name="floor" type="plane" size="20 20 0.1" contype="0" conaffinity="0"
+          rgba="0.9 0.9 0.9 1"/>
+    {walls}
+{bodies}  </worldbody>{sections}
+</mujoco>
+"""
+
+
 def build_mjcf(
     world: World,
     start: tuple[float, float, float] = (1.0, 0.1, 0.0),
@@ -51,28 +81,15 @@ def build_mjcf(
     Returns:
         MJCF XML including the start keyframe and velocity actuators.
     """
-    boxes = (_wall(i, s) for i, s in enumerate(segments or world.segments))
-    walls = "\n    ".join(w for w in boxes if w)
     x, y, yaw = start
-    name = quoteattr("georg")
-    return f"""<mujoco model={name}>
-  <compiler angle="radian"/>
-  <option timestep="0.002" gravity="0 0 -9.81"/>
-  <default>
-    <geom friction="0.5 0.005 0.0001"/>
-  </default>
-  <worldbody>
-    <geom name="floor" type="plane" size="20 20 0.1" contype="0" conaffinity="0"
-          rgba="0.9 0.9 0.9 1"/>
-    {walls}
-    <body name="base" pos="0 0 0.15">
+    robot = f"""    <body name="base" pos="0 0 0.15">
       <joint name="x" type="slide" axis="1 0 0" ref="0" damping="1"/>
       <joint name="y" type="slide" axis="0 1 0" ref="0" damping="1"/>
       <joint name="yaw" type="hinge" axis="0 0 1" damping="1"/>
       <geom name="base" type="cylinder" size="{radius} 0.15" mass="25" rgba="0.2 0.4 0.8 1"/>
       <site name="lidar" pos="0 0 0.1"/>
     </body>
-  </worldbody>
+</worldbody>
   <actuator>
     <velocity name="vx" joint="x" kv="400" ctrlrange="-2 2"/>
     <velocity name="vy" joint="y" kv="400" ctrlrange="-2 2"/>
@@ -80,6 +97,5 @@ def build_mjcf(
   </actuator>
   <keyframe>
     <key name="start" qpos="{x} {y} {yaw}"/>
-  </keyframe>
-</mujoco>
-"""
+  </keyframe>"""
+    return world_mjcf(world, segments, robot)

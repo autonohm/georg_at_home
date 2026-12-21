@@ -43,12 +43,15 @@ services:
       context: ./sim_engine/mujoco
       additional_contexts:
         sim_worlds: ./sim_worlds
+        pib_model: ../pkg_pib_model/pib_model
     depends_on:
       sim_worlds:
         condition: service_completed_successfully
     volumes:
       # GEORG_SIM_WORLDS_DIR: world variants of the evaluation night run (pkg_eval), else the maps
       - ${GEORG_SIM_WORLDS_DIR:-../pkg_slam/maps}:/root/georg_maps:ro
+      # the whole Georg for GEORG_SIMULATOR=mujoco, written by the pib_model container
+      - georg_robot_model:/root/georg_robot_model:ro
     # ./projectctl.bash watch sim: changed code and config reach the running container without a build
     develop:
       watch:
@@ -66,10 +69,11 @@ services:
           path: ./sim_engine/mujoco/setup.py
         - action: rebuild
           path: ./sim_engine/mujoco/package.xml
+    # mujoco waits for the robot model: the stack (pib_model) starts after pkg_sim
     command: >-
-      ros2 launch sim_engine_mujoco sim_engine_mujoco.launch.py
-      map_file:=/root/georg_maps/${GEORG_MAP:-Splat_library.yaml}
-      simulator:=${GEORG_SIMULATOR:-sim2d}
+      bash -c "[ ${GEORG_SIMULATOR:-sim2d} != mujoco ] || until ls /root/georg_robot_model/{georg_physics.urdf,mapping.json,pib_limits.yaml,pib_poses.yaml} >/dev/null 2>&1;
+      do echo waiting for georg_robot_model; sleep 2; done; exec ros2 launch sim_engine_mujoco sim_engine_mujoco.launch.py
+      map_file:=/root/georg_maps/${GEORG_MAP:-Splat_library.yaml} simulator:=${GEORG_SIMULATOR:-sim2d}"
 
   sim_cameras:
     <<: *ros
@@ -162,6 +166,8 @@ services:
 volumes:
   georg_worlds:
     name: georg_worlds
+  georg_robot_model:
+    name: georg_robot_model
 
 networks:
   pib-network:
