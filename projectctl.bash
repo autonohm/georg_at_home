@@ -210,6 +210,8 @@ sim_cmd() {
     # docker compose for the pkg_sim project, in the sim domain like docker_cmd sim
     local domain
     local -a files=(-f "$SIM_COMPOSE_FILE")
+    # the stack's .env (GEORG_MAP, GEORG_SIMULATOR, HF_TOKEN, ...): compose would look in pkg_sim/
+    [[ -f .env ]] && files=(--env-file .env "${files[@]}")
     domain=$(sim_domain)
     # splat (default): camera images from 3D Gaussian Splatting scenes on the GPU;
     # GEORG_CAMERA=mujoco on machines without an NVIDIA GPU
