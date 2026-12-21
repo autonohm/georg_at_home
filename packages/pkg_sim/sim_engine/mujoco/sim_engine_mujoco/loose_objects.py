@@ -1,7 +1,8 @@
 """Objects of the simulated world, the loose ones with their pose in the physics. No ROS in here.
 
 A loose object is a free body named like the object, its origin at the foot of its box
-(sim_worlds.sage_world); the map's other objects keep the pose they were put at.
+(sim_worlds.sage_world); the map's other objects keep the pose they were put at. A moved body
+is lifted onto whatever already stands where it is put.
 
 - LooseObjects: the current objects; puts, moves and removes them on request
 """
@@ -13,6 +14,9 @@ import numpy as np
 import mujoco
 from sim_engine_mujoco.objects import Furniture, ObjectRequest, place_object
 from sim_worlds.scene_object import SceneObject
+
+RESTING_DEPTH_M = 0.005  # contact depth of an object at rest
+LIFT_STEPS = 20  # a stack of things is climbed one per step
 
 
 class LooseObjects:
@@ -68,6 +72,17 @@ class LooseObjects:
         self.data.qpos[address : address + 7] = (*foot, 1.0, 0.0, 0.0, 0.0)
         self.data.qvel[dof : dof + 6] = 0.0
         mujoco.mj_forward(self.model, self.data)
+        self._lift_out(self.model.body(request.name).id, address + 2)
+
+    def _lift_out(self, body: int, z_address: int) -> None:
+        # onto whatever stands there (a book on the table): inside it, the contact shoots it off
+        for _ in range(LIFT_STEPS):
+            depth = max((-c.dist for c in self.data.contact[: self.data.ncon]
+                         if body in self.model.geom_bodyid[[c.geom1, c.geom2]]), default=0.0)  # fmt: skip
+            if depth <= RESTING_DEPTH_M:
+                return
+            self.data.qpos[z_address] += depth
+            mujoco.mj_forward(self.model, self.data)
 
     def _simulated(self, obj: SceneObject) -> SceneObject:
         body = self.model.body(obj.name).id
