@@ -1,12 +1,13 @@
 # pkg_task_manager
 
-Starts XML missions on the mission runner, or lets the RAI agent call Georg's interfaces directly.
+Starts a predefined XML mission or lets the RAI agent choose tools for an instruction.
 
 Owner: Lenny Kossyk · Status: unit-tested only, not in sim (XML-only rebuild)
 
+- `missions` → `start_mission` → [XML runner](../pkg_mission_runner/README.md). `agent` → `instruct` → Ollama and RAI.
+- [Safety](../pkg_safety/README.md) monitors both processes’ heartbeats. `safety/motion_decisions` explains refused requests.
+
 ## Flow
-Question: where do we use the heartbeat all?
-Question: safety/motion_decisions meaning ?
 
 ```mermaid
 flowchart LR
@@ -22,6 +23,9 @@ flowchart LR
 ```
 
 ## Classes
+
+<details>
+<summary>Show class diagram</summary>
 
 <!-- diagram:start -->
 ```mermaid
@@ -237,6 +241,8 @@ classDiagram
 ```
 <!-- diagram:end -->
 
+</details>
+
 ## Interfaces
 
 | Name | Type | Direction | Content |
@@ -246,14 +252,14 @@ classDiagram
 | `places/get_pose` | `georg_task_manager_msgs/GetPlacePose` | service | goal and turn for a named place (DriveTo block) |
 | `mission_runner/run_tree` | `btcpp_ros2_interfaces/ExecuteTree` | client | runs one mission file |
 | `mission_status` | `georg_task_manager_msgs/MissionStatus` | out, latched | state, current step, outcome |
-| `task_manager/heartbeat` | `std_msgs/Empty` | out, 5 Hz | silent 0.5 s → pkg_safety stops the base |
+| `task_manager/heartbeat` | `std_msgs/Empty` | out, 5 Hz | silent 0.5 s → pkg_safety blocks Nav2 |
 | `safety/motion_decisions` | `georg_safety_msgs/MotionDecision` | in | last refusal = reason a drive stopped |
 | `speech/speak`, `audio/listen`, `pib_gestures_interface`, `navigate_to_pose`, `spin` | actions | client | agent tools |
 | `perception/detect`, `perception/locate_object`, `perception/list_objects` | `georg_perception_msgs` | client | agent tools |
 
 ## Parameters
 
-`config/params.yaml`. The node starts idle; nothing moves until `start_mission` or `instruct`.
+[params.yaml](task_manager/config/params.yaml) · Starts idle and waits for `start_mission` or `instruct`.
 
 | Name | Type | Default | Meaning |
 |---|---|---|---|
@@ -271,5 +277,5 @@ classDiagram
 ```bash
 ./projectctl.bash up sim
 docker exec task_manager /ros_entrypoint.sh ros2 service call /start_mission georg_task_manager_msgs/srv/StartMission '{mission_id: greeting}'
-docker run --rm task_manager -c "cd /ws/task_manager && python3 -m pytest -q task_manager"
+docker run --rm task_manager bash -c "cd /ws/task_manager && python3 -m pytest -q task_manager"
 ```

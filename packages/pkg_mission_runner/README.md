@@ -1,12 +1,13 @@
 # pkg_mission_runner
 
-Runs mounted BehaviorTree.CPP XML missions; its blocks call Georg's ROS interfaces directly.
+Executes BehaviorTree.CPP XML missions by calling ROS actions and services.
 
 Owner: Lenny Kossyk · Status: unit-tested only, not in sim (direct blocks)
 
+- [Task manager](../pkg_task_manager/README.md) selects the mission. The XML fixes the steps. In agent mode RAI chooses tools at runtime.
+- Read [greeting.xml](mission_runner/config/missions/greeting.xml) top to bottom. `Sequence` runs steps in order, `SubTree` reuses [blocks](mission_runner/config/georg_nodes.xml), `{person}` passes a value.
+
 ## Flow
-question könnten wir das nicht als sub unter taskmanger und rai auch als sub unter taskmanager ? gnerell wie arbeitet rai im vergleich zu mission runner ? 
-Question wird wo gut erklärt wie die xml aufgebaut sind und wie das alles fuktioniert und wie man welche startet  ? 
 
 ```mermaid
 flowchart LR
@@ -22,6 +23,8 @@ flowchart LR
 
 ## Classes
 
+[C++ blocks](mission_runner/src/) · [XML palette](mission_runner/config/georg_nodes.xml)
+
 <!-- diagram:start -->
 <!-- diagram:end -->
 
@@ -29,9 +32,9 @@ flowchart LR
 
 | Name | Type | Direction | Content |
 |---|---|---|---|
-| `mission_runner/run_tree` | `btcpp_ros2_interfaces/ExecuteTree` | in | mission id, payload `{run_id, request_id}` |
+| `mission_runner/run_tree` | `btcpp_ros2_interfaces/ExecuteTree` | action | mission id, payload `{run_id, request_id}` |
 | `task_manager/task_events` | `georg_task_manager_msgs/TaskEvent` | out | start and end of every block |
-| `mission_runner/heartbeat` | `std_msgs/Empty` | out, 5 Hz | silent 0.5 s → pkg_safety stops the base |
+| `mission_runner/heartbeat` | `std_msgs/Empty` | out, 5 Hz | silent 0.5 s → pkg_safety blocks Nav2 |
 | `speech/speak`, `audio/listen` | `georg_speech_msgs` actions | client | Speak, Listen |
 | `pib_gestures_interface` | `georg_gesture_msgs/PibGesturesInterface` | client | Gesture |
 | `navigate_to_pose`, `spin` | `nav2_msgs` actions | client | NavigateToPose, Spin (pkg_safety may cancel them) |
@@ -41,13 +44,15 @@ flowchart LR
 
 ## Parameters
 
-| Name | Type | Default | Meaning |
+| [params.yaml](mission_runner/config/params.yaml) | Type | Default | Meaning |
 |---|---|---|---|
-| `missions_dir` | string | `/missions` | mission XML files, mounted from `config/missions/` |
+| `missions_dir` | string | `/missions` | mission XML files, mounted from [missions](mission_runner/config/missions/) |
 | `palette_file` | string | `/georg_nodes.xml` | blocks and SubTrees, mounted from `config/georg_nodes.xml` |
 | `tick_period_s` | float | 0.02 | tree tick period in ROS seconds |
 
 ## Run
+
+After startup, [request `greeting` through the task manager](../pkg_task_manager/README.md#run). Follow `task_manager/task_events` for individual steps.
 
 ```bash
 ./projectctl.bash build sim

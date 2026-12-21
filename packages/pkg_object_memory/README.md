@@ -1,19 +1,25 @@
 # pkg_object_memory
 
-Perception for the brain: remembers every object Georg has seen, in the map frame, and lists them on request.
+Merges repeated detections into a list of objects with positions in the map.
 
-Owner: Lenny Kossyk · Status: sim (detections from pkg_sim), robot needs an OAK-YOLO adapter (REVIEW N23)
-Question: wo sehe ich das dann in der karte weil bloß liste bringt nichts er muss auch wissen wo und die frage ist mit rai braucht es das so ? ABer habe mir halt vorgestellt das er an tisch vorbei fährt und dann in der map ich sehe da ist eintisch dann auf tisch teller vase etc. ? 
+Owner: Lenny Kossyk · Status: sim, robot OAK adapter pending
+
+- [Detection](../pkg_object_detection/README.md) reports what is visible now. Memory keeps earlier observations for queries and Nav2.
+- In [Lichtblick](../pkg_viz/README.md#run), add `/perception/objects_cloud` to a 3D panel with frame `map`. Use `list_objects` for names.
+
 ## Flow
 
 ```mermaid
 flowchart LR
     D[/perception/detections: pkg_sim or pkg_object_detection/] --> N(object_memory)
-    B[brain: task manager] -->|perception/list_objects| N
+    B[Task manager] -->|perception/list_objects| N
     N --> C[/perception/objects_cloud: Nav2 costmap/]
 ```
 
 ## Classes
+
+<details>
+<summary>Show class diagram</summary>
 
 <!-- diagram:start -->
 ```mermaid
@@ -45,6 +51,8 @@ classDiagram
 ```
 <!-- diagram:end -->
 
+</details>
+
 ## Interfaces
 
 | Name | Type | Direction | Content |
@@ -56,7 +64,7 @@ classDiagram
 
 ## Parameters
 
-| Name | Type | Default | Meaning |
+| [params.yaml](object_memory/config/params.yaml) | Type | Default | Meaning |
 |---|---|---|---|
 | `merge_radius_m` | float | 0.3 | detections of one class closer than this are one object [m] |
 | `use_sim_time` | bool | false | launch argument; `true` in profile `sim` |
@@ -65,5 +73,5 @@ classDiagram
 
 ```bash
 ./projectctl.bash up sim   # starts object_memory next to the simulator
-cd object_memory && pytest object_memory
+pytest packages/pkg_object_memory/object_memory/object_memory
 ```

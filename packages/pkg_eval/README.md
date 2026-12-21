@@ -1,11 +1,13 @@
 # pkg_eval
 
-Evaluation rig: Georg's agent on rai_bench cases (fake world, several Ollama models) and on sim scenarios at night.
+Compares agent tool calls across Ollama models and tests complete tasks in simulation.
 
-Owner: Lenny Kossyk · Status: sim (rai_bench, night run); replay of failed runs: pkg_replay
+Owner: Lenny Kossyk · Status: sim and model benchmarks
+
+- **Model comparison** · Georg supplies a fake world and [test cases](evaluation/config/bench_cases.yaml). `rai_bench` runs and scores calls and displays results.
+- **Night run** · [night.bash](night.bash) repeats [scenarios](evaluation/config/scenarios.yaml) in the sim. [Replay](../pkg_replay/README.md) helps inspect failures.
 
 ## Flow
-Question: das ist nochmal erklären weil das soll ja mit dem RAI pln ja weg bzw. was nutzen wir davon wirklich von rai und was kann rai bench überhaupt und was ist custom von uns und alles ? Bräuchte man nicht vorallem sowas wie Misssions aber halt eben für die sim wie person kommt rein und alles (interessant wäre auch KI krierte bench_aufgaebn ) aber immer wieder sebe für vergleichbarkeit aber wäre ja interessant je nach wie roboter frägt antwortet man ja auch andrs so ? 
 
 ```mermaid
 flowchart LR
@@ -21,6 +23,9 @@ flowchart LR
 
 ## Classes
 
+<details>
+<summary>Show class diagram</summary>
+
 <!-- diagram:start -->
 ```mermaid
 classDiagram
@@ -35,10 +40,23 @@ classDiagram
     free : tuple[str, ...]
     tool : str
   }
-  class FakeTasks {
-    state : Any
+  class FakeGeorg {
+    state
     world
-    run(task: Any) bool
+    drive(pose: tuple[float, float, float]) bool
+    gesture(_gesture: str, _side: str, _mode: str) bool
+    listen(_wait_s: float) str
+    now_s() float
+    refusal_since(_start_s: float) str
+    speak(_text: str, _language: str) bool
+    spin(_angle_rad: float) bool
+    wait(_seconds: float) bool
+  }
+  class FakePerception {
+    world
+    detect() list[SeenObject]
+    list_objects(class_ids: tuple[str, ...]) list[SeenObject]
+    locate(class_id: str) SeenObject | None
   }
   class FakeWorld {
     looks : int
@@ -90,9 +108,12 @@ classDiagram
   }
   FakeWorld --> Thing : memory
   BenchCase --o GeorgTask : case
-  FakeWorld --o FakeTasks : world
+  FakeWorld --o FakeGeorg : world
+  FakeWorld --o FakePerception : world
 ```
 <!-- diagram:end -->
+
+</details>
 
 ## Interfaces
 
@@ -107,7 +128,7 @@ classDiagram
 
 ## Parameters
 
-| Name | Type | Default | Meaning |
+| [params.yaml](evaluation/config/params.yaml) | Type | Default | Meaning |
 |---|---|---|---|
 | `bench.models` | list | `["qwen3:8b", "llama3.1:8b"]` | Ollama models to compare (`--models`) |
 | `bench.repeats` | int | 3 | runs of all cases per model (`--repeats`) |
@@ -115,8 +136,10 @@ classDiagram
 
 ## Run
 
+The first two commands use sim domain 30 and a running Ollama host. The last starts the independent night run.
+
 ```bash
-docker compose -p georg -f compose.yaml --profile eval run --rm evaluation ros2 run evaluation bench_run --out /results/bench
-docker compose -p georg -f compose.yaml --profile eval up evaluation   # view on http://localhost:8501
-packages/pkg_eval/night.bash [results/<date>/night] [repeats]   # sim stack, ~1 h for 5 x 10
+ROS_DOMAIN_ID=30 PIB_BACKEND_DOMAIN_ID=30 GEORG_SIM_MODE=true docker compose -f compose.yaml --profile eval run --rm evaluation ros2 run evaluation bench_run --out /results/bench
+ROS_DOMAIN_ID=30 PIB_BACKEND_DOMAIN_ID=30 GEORG_SIM_MODE=true docker compose -f compose.yaml --profile eval up evaluation   # view on http://localhost:8501
+packages/pkg_eval/night.bash   # optional arguments: new output directory and repeat count (default 10)
 ```
