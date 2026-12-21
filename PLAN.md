@@ -189,10 +189,10 @@ Entfallen: `GEORG_CHEST_CAMERA`, Werte `sim2d`/`simmj`, `mujoco` (als Kamerawert
 ### 7: MuJoCo-Engine mit ganzem Georg
 **Dateien:** `sim_engine/mujoco/…/robot_mjcf.py`, `mujoco_world.py` (aus `mujoco_base.py`), `mujoco_node.py` (aus `simmj_node.py`), Tests
 **Liefert:** `robot_spec(urdf_path: str, mapping: dict, limits: dict[str, tuple[float, float]]) -> mujoco.MjSpec`; `MuJoCoWorld(robot: MjSpec, world: MjSpec)` mit `place`, `step`, `rays`, `reset`.
-- [ ] Wurzel `x`, `y`, `yaw` mit Velocity-Aktoren; **26 Position-Aktoren** für die Motoren aus `mapping.json` (Grenzen `pib_limits.yaml`), **20 gekoppelte Gelenke** als `equality joint` zum Knöchel (Faktor aus `mapping.json`), **2 passive** ohne Aktor; Lidar-Sites an `laser1_frame`/`laser2_frame`.
-- [ ] `/apply_joint_trajectory` fährt die Aktoren; `joint_states` gibt die gemessenen Motorwinkel aus; `fake_pib_motors` startet in der Sim nicht mehr.
-- [ ] Tests: 26 Aktoren, 20 Kopplungen; Masse = 14,41 kg + 30 kg (± 1 %); 2 s ohne Befehl → Basis < 1 cm; Arm gegen Kasten bleibt vor dem Ziel stehen (Review Focus 2).
-- [ ] Commit `feat(sim): MuJoCo engine simulates the whole Georg`.
+- [x] Wurzel `x`, `y`, `yaw` mit Velocity-Aktoren; **26 Position-Aktoren** für die Motoren aus `mapping.json` (Grenzen `pib_limits.yaml`), **20 gekoppelte Gelenke** als `equality joint` zum Knöchel (Faktor aus `mapping.json`), **2 passive** ohne Aktor; Lidar-Sites an `laser1_frame`/`laser2_frame`.
+- [x] `/apply_joint_trajectory` fährt die Aktoren; `joint_states` gibt die gemessenen Motorwinkel aus; `fake_pib_motors` startet in der Sim nicht mehr.
+- [x] Tests: 26 Aktoren, 20 Kopplungen; Masse = 14,41 kg + 30 kg (± 1 %); 2 s ohne Befehl → Basis < 1 cm; Arm gegen Kasten bleibt vor dem Ziel stehen (Review Focus 2).
+- [x] Commit `feat(sim): MuJoCo engine simulates the whole Georg`.
 
 ### 8: Wohnung aus SAGE-3D mit beweglichen Objekten
 **Dateien:** `sim_worlds/…/sage_world.py` + Test; `interiorgs_world.py` (`prepare` lädt `{id}_collision.usd`); `config/params.yaml`
