@@ -1,8 +1,10 @@
 # pkg_replay
 
-Replays a recording without its SLAM output, so the live stack (SLAM) runs on it like on the robot.
+Rebuilds a map from recorded sensors by running [SLAM](../pkg_slam/README.md) on the recording’s clock.
 
-Owner: Lenny Kossyk · Status: sim recordings (gate recordings with `/merged_scan`)
+Owner: Lenny Kossyk · Status: recordings with `/merged_scan`
+
+- To inspect the original map, open the MCAP in [Lichtblick](../pkg_viz/README.md#run). Replay filters out the old map and its transforms.
 
 ## Flow
 
@@ -17,10 +19,9 @@ flowchart LR
 
 ## Classes
 
+[raw_only](replay/replay/raw_only.py) filters the bag before playback.
+
 <!-- diagram:start -->
-```mermaid
-classDiagram
-```
 <!-- diagram:end -->
 
 ## Interfaces
@@ -40,8 +41,10 @@ classDiagram
 
 ## Run
 
+Use a bag directory relative to `results/`. The second command runs just the filter in a temporary container.
+
 ```bash
 GEORG_REPLAY_BAG=2026-12-10/p8_replay_source/bag ./projectctl.bash up replay
-docker run --rm -v $PWD/results:/results:ro replay ros2 run replay raw_only /results/<run>/bag /tmp/raw
-cd replay && pytest replay
+docker run --rm -v "$PWD/results:/results:ro" replay ros2 run replay raw_only /results/2026-12-10/p8_replay_source/bag /tmp/raw
+pytest packages/pkg_replay/replay/replay
 ```

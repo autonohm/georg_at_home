@@ -77,7 +77,9 @@ def insert_diagram(readme: Path, diagram: str) -> None:
     text = readme.read_text()
     if START not in text or END not in text:
         raise ValueError(f"Markers missing in {readme}")
-    block = f"{START}\n```mermaid\n{diagram}\n```\n{END}"
+    # Pyreverse emits only the header for modules without classes. Mermaid rejects it.
+    body = "" if diagram == "classDiagram" else f"```mermaid\n{diagram}\n```\n"
+    block = f"{START}\n{body}{END}"
     pattern = re.escape(START) + ".*?" + re.escape(END)
     readme.write_text(re.sub(pattern, lambda _: block, text, flags=re.DOTALL))
 

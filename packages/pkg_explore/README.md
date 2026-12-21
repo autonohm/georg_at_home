@@ -1,8 +1,11 @@
 # pkg_explore
 
-Autonomous exploration on Nav2: two frontier explorers (built from source, pinned), compared in the sim.
+Sends Nav2 to frontiers where mapped free space meets unknown space.
 
-Owner: Lenny Kossyk · Status: in progress (P9: comparison `frontier_exploration_ros2` vs `explore_lite`)
+Owner: Lenny Kossyk · Status: sim comparison in progress
+
+- [Frontier explorer](config/frontier.yaml) waits for a start command. [explore_lite](config/explore_lite.yaml) starts immediately.
+- Both versions are pinned in the [Dockerfile](Dockerfile). Compare coverage in the same simulated arena.
 
 ## Flow
 
@@ -16,10 +19,9 @@ flowchart LR
 
 ## Classes
 
+Two external ROS packages · [build and versions](Dockerfile)
+
 <!-- diagram:start -->
-```mermaid
-classDiagram
-```
 <!-- diagram:end -->
 
 ## Interfaces
@@ -28,7 +30,7 @@ classDiagram
 |---|---|---|---|
 | `/map` | `nav_msgs/OccupancyGrid` | in | SLAM map, frontiers are searched in it |
 | `/global_costmap/costmap` | `nav_msgs/OccupancyGrid` | in | filters frontiers the robot cannot reach |
-| `navigate_to_pose` | `nav2_msgs/NavigateToPose` | out | next frontier as goal |
+| `navigate_to_pose` | `nav2_msgs/NavigateToPose` | client | next frontier as goal |
 | `/control_exploration` | `frontier_exploration_ros2/ControlExploration` | in | start (1) / stop (2), frontier explorer only |
 | `/exploration_complete` | `std_msgs/Empty` | out | nothing left to explore, frontier explorer only |
 
@@ -41,7 +43,9 @@ classDiagram
 
 ## Run
 
+Choose a comparison run (`frontier` or `lite`, fresh output directory) or launch the standalone explorer on the default sim domain.
+
 ```bash
-packages/pkg_explore/validate/check_explore.bash results/<date>/p9_explore_frontier frontier   # sim, ~15 min
-docker compose -p georg -f packages/pkg_explore/docker-compose.yaml --profile explore_frontier up explore_frontier
+packages/pkg_explore/validate/check_explore.bash results/$(date +%F)/p9_explore_frontier frontier   # sim, ~15 min
+ROS_DOMAIN_ID=30 GEORG_SIM_MODE=true docker compose -p georg -f packages/pkg_explore/docker-compose.yaml --profile explore_frontier up explore_frontier
 ```
