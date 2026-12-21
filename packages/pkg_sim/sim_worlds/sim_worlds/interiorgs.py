@@ -2,7 +2,8 @@
 
 No ROS and no files in here: the parsed dataset files come in as dicts and arrays.
 
-- scene_objects: graspable things of labels.json for the simulated perception
+- scene_objects: graspable things of labels.json for the simulated perception, with the box
+  the camera cuts out of the splat when other labels stand in them (flowers in a vase)
 - world_doc: map YAML with rooms, room and furniture places, objects and the splat
 """
 
@@ -30,6 +31,10 @@ GRASPABLE = {
     "vase": "vase",
     "red_wine_glass": "wine_glass",
 }
+# flowers standing in a vase (same foot within SAME_STAND_M, reaching above it) belong to it;
+# other labels never join an object (a bowl, a shelf, a tray)
+ATTACHED_LABELS = {"plant"}
+SAME_STAND_M = 0.03
 # mass of the classes that are loose bodies in the physics world, the others stay fixed
 LOOSE_MASS_KG = {
     "vase": 0.8,
@@ -59,13 +64,32 @@ def scene_objects(found: list[Item]) -> dict:
         counts[category] = counts.get(category, 0) + 1
         corners = np.asarray(item.footprint)
         size = (*(corners.max(axis=0) - corners.min(axis=0)), item.z[1] - item.z[0])
-        objects[f"{category}_{counts[category]}"] = {
+        entry = {
             "category": category,
             "frame": "map",
             "position": [round(v, 3) for v in (*item.centre, (item.z[0] + item.z[1]) / 2)],
             "dimensions_m": [round(float(v), 3) for v in size],
         }
+        standing = [other for other in found if _stands_in(other, item)]
+        if standing:  # the camera cuts these out of the splat together with the object
+            entry["cut_box_m"] = _box_around([item, *standing])
+        objects[f"{category}_{counts[category]}"] = entry
     return objects
+
+
+def _stands_in(other: Item, item: Item) -> bool:
+    lo, hi = np.min(other.footprint, axis=0), np.max(other.footprint, axis=0)
+    inside = bool(np.all(np.asarray(item.centre) > lo) and np.all(np.asarray(item.centre) < hi))
+    above = other.z[1] > item.z[1]  # flowers stick out of their vase, a tray under a cup does not
+    same_foot = abs(other.z[0] - item.z[0]) < SAME_STAND_M
+    return other.label in ATTACHED_LABELS and inside and above and same_foot
+
+
+def _box_around(found: list[Item]) -> list[list[float]]:
+    corners = np.array([p for item in found for p in item.footprint])
+    lo = [*corners.min(axis=0), min(item.z[0] for item in found)]
+    hi = [*corners.max(axis=0), max(item.z[1] for item in found)]
+    return [[round(float(v), 3) for v in lo], [round(float(v), 3) for v in hi]]
 
 
 def world_doc(

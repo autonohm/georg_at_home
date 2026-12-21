@@ -10,6 +10,7 @@ import numpy as np
 import mujoco
 from sim_cameras.camera_scene import add_meshes, add_visuals, free_camera, is_full_model
 from sim_worlds.mjcf import build_mjcf
+from sim_worlds.scene_object import SceneObject
 from sim_worlds.world import World
 
 
@@ -68,6 +69,17 @@ class MujocoScene:
         depth = self._renderer.render()
         self._renderer.disable_depth_rendering()
         return pixels, depth
+
+    def set_objects(self, objects: list[SceneObject]) -> set[str]:
+        """Draw no objects: the MuJoCo scene is the map alone, the overlay draws them.
+
+        Args:
+            objects: Objects of the world.
+        Returns:
+            The empty set.
+        """
+        del objects
+        return set()
 
     def close(self) -> None:
         """Release the OpenGL context."""

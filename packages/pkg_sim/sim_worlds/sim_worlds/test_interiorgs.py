@@ -31,6 +31,31 @@ def test_scene_objects_keep_graspable_things_with_position_and_size():
     assert objects["cup_1"]["dimensions_m"] == pytest.approx([0.1, 0.1, 0.1])
 
 
+def test_flowers_standing_in_a_vase_widen_its_cut_box():
+    vase = _label("vase", (1.0, 2.0, 1.2, 2.2), (0.45, 0.7))
+    flowers = _label("plant", (0.9, 1.9, 1.3, 2.3), (0.46, 1.0))  # stands at the vase's foot
+    table = _label("table", (0.5, 1.5, 1.5, 2.5), (0.0, 0.45))
+    objects = interiorgs.scene_objects(items([vase, flowers, table]))
+    assert objects["vase_1"]["dimensions_m"] == pytest.approx([0.2, 0.2, 0.25])  # the vase alone
+    assert np.ravel(objects["vase_1"]["cut_box_m"]) == pytest.approx(
+        [0.9, 1.9, 0.45, 1.3, 2.3, 1.0]
+    )
+
+
+def test_a_shelf_or_a_bowl_does_not_join_what_stands_in_it():
+    apple = _label("apple", (1.0, 2.0, 1.1, 2.1), (0.46, 0.54))
+    bowl = _label("bowl", (0.9, 1.9, 1.2, 2.2), (0.45, 0.6))  # an object of its own
+    shelf = _label("cabinet", (0.0, 1.0, 2.0, 3.0), (0.45, 2.0))  # same foot, much higher
+    objects = interiorgs.scene_objects(items([apple, bowl, shelf]))
+    assert "cut_box_m" not in objects["apple_1"]
+
+
+def test_a_tray_under_a_cup_stays_apart():
+    cup = _label("cup", (1.0, 2.0, 1.1, 2.1), (0.46, 0.56))
+    tray = _label("tray", (0.8, 1.8, 1.4, 2.4), (0.45, 0.48))  # same foot, but lower than the cup
+    assert "cut_box_m" not in interiorgs.scene_objects(items([cup, tray]))["cup_1"]
+
+
 def test_world_doc_has_rooms_places_furniture_objects_and_the_splat(tmp_path):
     occupancy = np.full((40, 60), 255, dtype=np.uint8)
     occupancy[[0, -1], :] = 0

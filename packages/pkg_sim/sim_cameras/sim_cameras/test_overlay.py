@@ -76,3 +76,20 @@ def test_an_object_in_front_of_the_camera_is_drawn_with_its_depth(tmp_path):
     assert depth[24, 32] == pytest.approx(0.9, abs=0.02)  # front face of the box at x = 0.9 m
     assert np.isinf(depth[0, 0])
     assert rgb[24, 32, 0] > rgb[24, 32, 2]  # red texture
+
+
+def test_moved_objects_are_moved_not_rebuilt_and_turn(tmp_path):
+    pytest.importorskip("mujoco")
+    from sim_cameras.overlay import ObjectOverlay  # pylint: disable=import-outside-toplevel
+
+    _cube_model(tmp_path / "box")
+    overlay = ObjectOverlay(str(tmp_path), {"cup": "box"}, (64, 48), 45.0)
+    cup = SceneObject("cup_1", "cup", 1.0, 0.0, 0.1, (0.2, 0.2, 0.2))
+    overlay.set_objects([cup])
+    renderer = overlay._renderer  # pylint: disable=protected-access
+    lying = (0.7071, 0.0, 0.0, 0.7071)  # turned 90 deg about x
+    overlay.set_objects([SceneObject("cup_1", "cup", 2.0, 0.0, 0.1, (0.2, 0.2, 0.2), lying)])
+    assert overlay._renderer is renderer  # pylint: disable=protected-access
+    _, depth = overlay.render(np.array([0.0, 0.0, 0.1]), LOOK_ALONG_X)
+    overlay.close()
+    assert depth[24, 32] == pytest.approx(1.9, abs=0.02)  # front face of the box at x = 1.9 m

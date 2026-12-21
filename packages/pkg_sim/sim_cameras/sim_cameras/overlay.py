@@ -3,7 +3,8 @@
 The splat scene is a recording: objects put into the sim are not in it. MuJoCo renders them
 (3D scans of Google Scanned Objects) from the same camera; a depth test merges both images.
 
-- ObjectOverlay: MuJoCo scene of the objects; render(position, rotation) gives RGB and depth
+- ObjectOverlay: MuJoCo scene of the objects, moved to their pose without a rebuild;
+  render(position, rotation) gives RGB and depth
 - composite: an image where the rendered objects are nearer than the scene
 """
 
@@ -34,23 +35,31 @@ class ObjectOverlay:
         self._size, self._vfov = size, vfov_deg
         self._renderer: mujoco.Renderer | None = None
         self._data: mujoco.MjData | None = None
+        self._shown: list[tuple[str, str]] = []  # name and class of the drawn objects
         self._camera = mujoco.MjvCamera()
         self._camera.type = mujoco.mjtCamera.mjCAMERA_FREE
 
     def set_objects(self, objects: list[SceneObject]) -> None:
-        """Build the scene of the objects that have a model.
+        """Draw the objects that have a model at their pose; a new set rebuilds the scene.
 
         Args:
             objects: Objects in the map frame; z is the centre of their box.
         """
-        self.close()
         shown = [o for o in objects if o.category in self._models]
-        if not shown:
-            return
-        model = self._spec(shown).compile()
-        self._data = mujoco.MjData(model)
-        mujoco.mj_forward(model, self._data)
-        self._renderer = mujoco.Renderer(model, self._size[1], self._size[0])
+        if [(o.name, o.category) for o in shown] != self._shown:
+            self.close()
+            self._shown = [(o.name, o.category) for o in shown]
+            if not shown:
+                return
+            model = self._spec(shown).compile()
+            self._data = mujoco.MjData(model)
+            self._renderer = mujoco.Renderer(model, self._size[1], self._size[0])
+        for i, obj in enumerate(shown):  # the bodies are mocap bodies in this order
+            self._data.mocap_pos[i] = (obj.x, obj.y, obj.z)
+            x, y, z, w = obj.orientation
+            self._data.mocap_quat[i] = (w, x, y, z)
+        if shown:
+            mujoco.mj_forward(self._renderer.model, self._data)
 
     def render(
         self, position: np.ndarray, rotation: np.ndarray
@@ -82,6 +91,7 @@ class ObjectOverlay:
         if self._renderer is not None:
             self._renderer.close()
         self._renderer = None
+        self._shown = []
 
     def _spec(self, objects: list[SceneObject]) -> mujoco.MjSpec:
         spec = mujoco.MjSpec()
@@ -99,9 +109,14 @@ class ObjectOverlay:
             spec.add_mesh(name=folder, file=f"{path}/model.obj")
         for obj in objects:
             folder = self._models[obj.category]
-            # the scans stand on z = 0 with their centre on the z axis
-            body = spec.worldbody.add_body(pos=[obj.x, obj.y, obj.z - obj.size[2] / 2])
-            body.add_geom(type=mujoco.mjtGeom.mjGEOM_MESH, meshname=folder, material=folder)
+            # the scans stand on z = 0 with their centre on the z axis; the body is the box centre
+            body = spec.worldbody.add_body(mocap=True)
+            body.add_geom(
+                type=mujoco.mjtGeom.mjGEOM_MESH,
+                meshname=folder,
+                material=folder,
+                pos=[0.0, 0.0, -obj.size[2] / 2],
+            )
         return spec
 
 

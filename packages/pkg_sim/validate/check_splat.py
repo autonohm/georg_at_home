@@ -21,7 +21,7 @@ from PIL import Image
 
 from sim_cameras.splat import SplatScene
 
-SIZE = (640, 360)  # head camera, config/params.yaml sim_camera
+SIZE = (640, 360)  # head camera, config/params.yaml sim_head_camera
 HFOV_DEG = 69.0
 HEAD_HEIGHT_M = 1.3  # optical centre above the floor
 # optical axes (x right, y down, z forward) of a level camera looking along the base x axis

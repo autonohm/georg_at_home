@@ -14,12 +14,12 @@ import trimesh
 from pxr import Usd, UsdGeom
 from scipy.spatial import ConvexHull, QhullError
 
+from sim_worlds.interiorgs import ATTACHED_LABELS, SAME_STAND_M
 from sim_worlds.mjcf import OBJECT_COLLISION, scene_mjcf
 from sim_worlds.sage_walls import Box, wall_boxes
 
 FLOOR_PLAN = "SM_floorplan"  # floor, walls and ceiling in one mesh: walls come from structure.json
 BOX_MARGIN_M = 0.01  # label boxes are tight, piece centres may lie just outside
-SAME_STAND_M = 0.03  # a label standing this close under an object's foot belongs to it (flowers)
 MIN_VOLUME_M3 = 1e-7
 
 Bounds = tuple[np.ndarray, np.ndarray]
@@ -91,7 +91,10 @@ def world_mjcf(
         if "bounding_box" in entry
     }
     loose = {name: obj for name, obj in objects.items() if obj["category"] in mass_kg}
-    body_of = _bodies(boxes, loose)
+    attached = {
+        e["ins_id"] for e in labels if e["label"] in ATTACHED_LABELS and e["ins_id"] in boxes
+    }
+    body_of = _bodies(boxes, attached, loose)
     static, parts = [], {name: [] for name in loose}
     for mesh in usd_meshes(usd_path):
         for piece in mesh.split(only_watertight=False):
@@ -123,16 +126,16 @@ def _foot(obj: dict) -> np.ndarray:
     return np.array(obj["position"], dtype=float) - [0.0, 0.0, obj["dimensions_m"][2] / 2]
 
 
-def _bodies(boxes: dict[str, Bounds], loose: dict) -> dict[str, str]:
-    """Label id -> loose object it belongs to: its own box and labels standing at its foot."""
+def _bodies(boxes: dict[str, Bounds], attached: set[str], loose: dict) -> dict[str, str]:
+    """Label id -> loose object it belongs to: its own box and labels standing in it (flowers)."""
     body_of = {}
     for name, obj in loose.items():
         centre = np.array(obj["position"], dtype=float)
-        foot = _foot(obj)[2]
+        foot, top = _foot(obj)[2], centre[2] + obj["dimensions_m"][2] / 2
         for label, (lo, hi) in boxes.items():
             own = np.allclose((lo + hi) / 2, centre, atol=0.02)
-            stands = np.all(centre[:2] > lo[:2]) and np.all(centre[:2] < hi[:2])
-            if own or (stands and abs(lo[2] - foot) < SAME_STAND_M):
+            stands = np.all(centre[:2] > lo[:2]) and np.all(centre[:2] < hi[:2]) and hi[2] > top
+            if own or (label in attached and stands and abs(lo[2] - foot) < SAME_STAND_M):
                 body_of[label] = name
     return body_of
 

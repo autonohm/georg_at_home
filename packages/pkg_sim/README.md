@@ -13,10 +13,10 @@ flowchart LR
     base -->|lidar1/2/scan, odom/wheel, clock| stack[ROS stack]
     stack -->|apply_joint_trajectory| base
     base -->|joint_states: mujoco| stack
-    base -->|sim/ground_truth| camera[sim_camera]
+    base -->|sim/ground_truth, sim/objects| camera[sim_head_camera]
     model[robot_state_publisher] -->|tf| camera
     camera -->|compressed image| vision[Perception]
-    base -->|sim/ground_truth| chest[sim_chest_camera]
+    base -->|sim/ground_truth, sim/objects| chest[sim_chest_camera]
     chest -->|colour, depth, camera_info| vision
     base -->|sim/ground_truth| perception[sim_perception]
     base -->|sim/objects: mujoco, else sim_objects| perception
@@ -273,8 +273,8 @@ classDiagram
 | `sim/set_pose` | geometry_msgs/PoseWithCovarianceStamped | in: put Georg there (Lichtblick pose estimate) |
 | `sim/set_object`, `sim/objects` | georg_sim_msgs/srv/SetObject, vision_msgs/Detection3DArray | service: put/move/remove an object (cup on a table); out latched: all objects, mujoco with simulated pose |
 | `oak/rgb/image_raw/compressed` | sensor_msgs/CompressedImage | out |
-| `chest_camera/color/image_raw/compressed`, `…/color/camera_info` | CompressedImage, CameraInfo | out, opt-in |
-| `chest_camera/depth/image_raw` | sensor_msgs/Image 16UC1 [mm] | out, opt-in |
+| `chest_camera/color/image_raw/compressed`, `…/color/camera_info` | CompressedImage, CameraInfo | out |
+| `chest_camera/depth/image_raw` | sensor_msgs/Image 16UC1 [mm] | out |
 | `perception/detect` | georg_perception_msgs/srv/Detect | service: scene objects in view |
 | `perception/locate_object` | georg_perception_msgs/action/LocateObject | action |
 | `perception/detections` | vision_msgs/msg/Detection3DArray | out, 2 Hz: scene objects in view (map) |
@@ -289,10 +289,10 @@ classDiagram
 | `GEORG_SIMULATOR`; `robot_model_dir`, `start_pose` | sim2d; volume `georg_robot_model`, fahren | `mujoco`: the whole Georg (pkg_pib_model), motors start in this pose |
 | `cmd_timeout_s`, `cmd_latency_s` | 0.5, 0 | Simulated controller timing |
 | `odom_noise`, `lidar_noise_m`, `random_seed` | 0, 0.02, 7 | Repeatable sensor noise |
-| `width`, `height`, `hfov_deg`, `rate_hz`; `image_topic`, `depth_topic`, `info_topic` | 640, 360, 69, 10; head: OAK topic, off, off | Head camera settings and outputs |
+| `GEORG_CAMERAS`, `GEORG_CAMERA`; `width`, `height`, `hfov_deg`, `rate_hz`, `*_topic` | head,chest, splat; per camera in params.yaml | Camera list (sections `sim_<name>_camera`, topics like the drivers); image `splat` (GPU), `engine` (MuJoCo) or `off` |
 | `mount_frames`, `mount_xyz`, `mount_rpy` | chest: base_link, 1.15 m, 29° down | Camera mount (TF) |
 | `object_models` | cup, bowl, cornflakes, sponge | 3D scans the cameras draw objects with (Google Scanned Objects, CC-BY 4.0, Google LLC) |
-| `camera_splat` (map YAML key) | none | Splat scene for the cameras, in volume `georg_worlds` (`worlds/<name>/splat.ply`); `sim_worlds` stops the start when it is missing; off with `GEORG_CAMERA=mujoco` |
+| `camera_splat` (map YAML key) | none | Splat scene for the cameras, in volume `georg_worlds` (`worlds/<name>/splat.ply`); `sim_worlds` stops the start when it is missing; its objects are cut out and move |
 | `GEORG_MAP=interiorgs/<scene>.yaml`, `HF_TOKEN` | none | InteriorGS apartment with named rooms and its SAGE-3D `physics.xml` (furniture, loose objects), fetched and built by `sim_worlds` (non-commercial research only, never passed on) |
 | `range_m`, `occlusion_margin_m`, `stream_period_s` | 4.0, 0.8, 0.5 | What sim_perception detects, period of perception/detections [s] |
 | `listen_replies` | see params.yaml | Scripted answers of the fake pib-backend |
@@ -300,5 +300,5 @@ classDiagram
 ## Run
 
 ```bash
-./projectctl.bash up sim  # splat world and cameras (NVIDIA GPU); GEORG_CAMERA=mujoco without GPU; GEORG_MAP=interiorgs/0744_841599.yaml: apartment
+./projectctl.bash up sim  # splat world and cameras (NVIDIA GPU); GEORG_CAMERA=engine without GPU; GEORG_MAP=interiorgs/0744_841599.yaml: apartment
 ```

@@ -124,3 +124,21 @@ def test_objects_in_a_bowl_stay_in_it(tmp_path):
     mujoco.mj_step(model, data, nstep=500)
     foot = data.xpos[model.body("apple_1").id]
     assert foot == pytest.approx([0.23, 0.02, 0.41], abs=0.03)  # not pushed out of the bowl
+
+
+def test_a_tray_under_a_cup_stays_with_the_table(tmp_path):
+    tray = ((0.15, -0.15, 0.4), (0.49, 0.15, 0.42))  # centre beside the cup
+    cup = ((0.2, -0.05, 0.4), (0.3, 0.05, 0.5))
+    usd = _usda(tmp_path / "collision.usda", [TABLE, tray, cup])
+    labels = [
+        {"ins_id": "1", "label": "table", "bounding_box": _corners(*TABLE)},
+        {"ins_id": "2", "label": "tray", "bounding_box": _corners(*tray)},
+        {"ins_id": "3", "label": "cup", "bounding_box": _corners(*cup)},
+    ]
+    objects = {
+        "cup_1": {"category": "cup", "position": [0.25, 0.0, 0.45], "dimensions_m": [0.1, 0.1, 0.1]}
+    }
+    model = mujoco.MjModel.from_xml_string(
+        world_mjcf(usd, {"walls": []}, labels, objects, {"cup": 0.3})
+    )
+    assert model.body_geomnum[model.body("cup_1").id] == 1  # the cup's own piece, not the tray

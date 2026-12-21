@@ -1,4 +1,6 @@
-sim_camera:
+# camera list: one section sim_<name>_camera per camera, GEORG_CAMERAS picks them (head,chest);
+# topics, frames and rates like the real drivers
+sim_head_camera:
   ros__parameters:
     use_sim_time: true
     map_file: /root/georg_maps/Arena.yaml
@@ -29,7 +31,7 @@ sim_chest_camera:
     mount_frames: [base_link, chest_camera_link]
     mount_xyz: [0.12, 0.0, 1.15]  # assumed chest position until the camera is on the robot
     mount_rpy: [0.0, 0.5, 0.0]    # 29 deg down: tables and the floor in front of Georg
-# both cameras: objects put into the sim are drawn with these 3D scans (Google Scanned Objects,
+# all cameras: objects put into the sim are drawn with these 3D scans (Google Scanned Objects,
 # CC-BY 4.0, in the image under /root/objects); class ids as Georg's YOLO model names them
 /**:
   ros__parameters:

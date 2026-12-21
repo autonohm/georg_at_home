@@ -116,7 +116,7 @@ services:
     command: >-
       ros2 launch sim_cameras sim_cameras.launch.py
       map_file:=/root/georg_maps/${GEORG_MAP:-Splat_library.yaml}
-      chest_camera:=${GEORG_CHEST_CAMERA:-false}
+      cameras:=${GEORG_CAMERAS:-head,chest} camera:=${GEORG_CAMERA:-splat}
 
   # GEORG_PERCEPTION=sim_coordinates (projectctl turns this profile on): perception from sim/objects
   sim_perception:

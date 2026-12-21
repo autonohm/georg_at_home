@@ -43,6 +43,9 @@ RUN --mount=type=cache,target=/root/.cache/pip python3 -m pip install --break-sy
     && python3 -m pip install --break-system-packages /tmp/wheels/gsplat-*.whl \
         gaussian_renderer==0.2.0 jaxtyping==0.3.11 plyfile==1.1.2 scipy==1.15.3 trimesh==5.2.4 \
     && rm -rf /tmp/wheels
+# gaussian_renderer moves objects with torch.compile; Triton does not run on GPUs older than
+# compute capability 7.0 (GTX 1080 Ti), plain PyTorch does
+ENV TORCHDYNAMO_DISABLE=1
 
 FROM ${CAMERA_DEPS} AS sim_cameras
 # 3D scans the cameras draw objects with (sim_cameras.overlay): Google Scanned Objects (CC-BY 4.0,
