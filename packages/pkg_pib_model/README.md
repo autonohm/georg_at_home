@@ -5,6 +5,9 @@ Publishes Georg's whole model: the base from [georg_description](https://github.
 
 Owner: Lenny Kossyk · Status: in progress
 
+Question: klar mahen das george_description ein repo ist und generell sollten wir aufdauer unser gesamtes modell eben das descrition ersetzen 
+Question: warum dieser name georg_full/robot_description können wir da nen besseren finden
+Question: was ist das pib/robot_state_pu und was ist pib frames explain.
 ## Flow
 
 ```mermaid

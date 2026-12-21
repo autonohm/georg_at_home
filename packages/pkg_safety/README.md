@@ -5,6 +5,8 @@ Motion gate: base and arms move only while the operator holds enable; refusals a
 Owner: Lenny Kossyk · Status: sim (auto approval), robot: enable device still open
 
 ## Flow
+question: velocity_lock guter name oder wäre ein andere besser ? 
+question bei arm movement safety passend ? weil wie oder was prüft es ?
 
 ```mermaid
 flowchart LR

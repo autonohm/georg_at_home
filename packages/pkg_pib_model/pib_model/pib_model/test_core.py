@@ -12,6 +12,7 @@ from pib_model.description import Mount, combine
 from pib_model.mapping import MotorMapping, MotorPositions, MotorTargets
 from pib_model.mesh_geometry import zero_pose_link_transforms
 
+#Question: What is the purpose of the `test_core.py` file in the `pib_model` package? because thers no. core ? 
 MODEL = {
     "links": [
         {"name": "root", "mesh": "meshes/root.glb"},

@@ -3,7 +3,7 @@
 Perception for the brain: remembers every object Georg has seen, in the map frame, and lists them on request.
 
 Owner: Lenny Kossyk · Status: sim (detections from pkg_sim), robot needs an OAK-YOLO adapter (REVIEW N23)
-
+Question: wo sehe ich das dann in der karte weil bloß liste bringt nichts er muss auch wissen wo und die frage ist mit rai braucht es das so ? ABer habe mir halt vorgestellt das er an tisch vorbei fährt und dann in der map ich sehe da ist eintisch dann auf tisch teller vase etc. ? 
 ## Flow
 
 ```mermaid

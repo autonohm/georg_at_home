@@ -6,6 +6,9 @@ inverse kinematics of the pib-sdk and pib's motor limits. In the sim the Nav2 fo
 Owner: Lenny Kossyk · Status: sim (fake motors of pkg_pib_model); robot needs a path through pkg_pib_bridge
 
 ## Flow
+question: was meinst du mit pib-3d wir nutzen schon pib-modl pkg oder ? 
+question: was ist diese brain ? 
+question: wir haben k aber kein moveit2 oder curobo ??? hä
 
 ```mermaid
 flowchart LR

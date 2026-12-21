@@ -24,3 +24,5 @@
   ros__parameters:
     base_mass_kg: 22.0    # EduArt base without pib (estimate, PLAN Q1)
     column_mass_kg: 8.0   # column up to the waist (estimate, PLAN Q1)
+
+# question: do we need this here or is this double with the params.yaml in the sim_camera package explain?

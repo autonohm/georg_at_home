@@ -5,6 +5,7 @@ Evaluation rig: Georg's agent on rai_bench cases (fake world, several Ollama mod
 Owner: Lenny Kossyk · Status: sim (rai_bench, night run); replay of failed runs: pkg_replay
 
 ## Flow
+Question: das ist nochmal erklären weil das soll ja mit dem RAI pln ja weg bzw. was nutzen wir davon wirklich von rai und was kann rai bench überhaupt und was ist custom von uns und alles ? Bräuchte man nicht vorallem sowas wie Misssions aber halt eben für die sim wie person kommt rein und alles (interessant wäre auch KI krierte bench_aufgaebn ) aber immer wieder sebe für vergleichbarkeit aber wäre ja interessant je nach wie roboter frägt antwortet man ja auch andrs so ? 
 
 ```mermaid
 flowchart LR

@@ -5,6 +5,8 @@ Starts XML missions on the mission runner, or lets the RAI agent call Georg's in
 Owner: Lenny Kossyk · Status: unit-tested only, not in sim (XML-only rebuild)
 
 ## Flow
+Question: where do we use the heartbeat all?
+Question: safety/motion_decisions meaning ?
 
 ```mermaid
 flowchart LR

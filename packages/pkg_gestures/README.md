@@ -5,6 +5,9 @@ Gestures (point, greet, look at, hands) and face follow of pib as their own cont
 Owner: Lenny Kossyk (gesture code by earlier students, authors unknown) · Status: robot only (no motors in sim)
 
 ## Flow
+Question: sollte das nicht wenedern auch per pkg_bridge laufen bzw. ist das pkg nicht generell durch cuRobo und IK unnötig ???
+Question: zudem wieso ist safety da nicht irgendwo involviert zum blocken oder kp weiterleiten als gate wobei am besten safety immer ganz am ende interception sollte ?  
+Question: generell verstehe den aufbau des packages nicht auch mit face follow das so ne frage auch gehört das hier her oder wo hin eigentlich maybe unter sonstiges wie doorbell oder so was richtung interactions und sowas würde posen dann auc passen ?  JA voralle warum pkg_face_follow und dann noch die ordner hier hä wieso ??? 
 
 ```mermaid
 flowchart LR

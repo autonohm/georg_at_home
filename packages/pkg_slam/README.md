@@ -1,4 +1,8 @@
 # slam
+question: is the maps folder a docker volume how it should be ? 
+question: is the readme from us ?
+question: why dont we put it into our new strukture we want fr the packages ?
+
 
 Simultaneous localisaton and mapping + lidar interface
 
