@@ -1,11 +1,18 @@
+from importlib import import_module
+
 import numpy as np
 import pytest
 
-mujoco = pytest.importorskip("mujoco")
-world_mjcf = pytest.importorskip("sim_worlds.sage_world").world_mjcf  # usd-core: sim_worlds image
+import mujoco
 
 TABLE = ((0.0, -0.25, 0.0), (0.5, 0.25, 0.4))
 CUP = ((0.43, -0.05, 0.4), (0.63, 0.05, 0.6))  # stands over the table edge, so it falls
+
+
+def world_mjcf(*args):
+    # skipped here, not for the module: a module-level skip hides every test of the folder
+    pytest.importorskip("pxr")  # usd-core: sim_worlds image
+    return import_module("sim_worlds.sage_world").world_mjcf(*args)
 
 
 def _corners(lo, hi):
