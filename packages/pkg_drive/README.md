@@ -1,11 +1,11 @@
-# drive
+# pkg_drive
 
-Drives Georg's wheels: joystick and Nav2 → `twist_mux` → `twist_limiter` → EduArt motor driver.
-Uses [edu_robot](https://github.com/EduArt-Robotik/edu_robot) and
-[edu_robot_control](https://github.com/EduArt-Robotik/edu_robot_control) (EduArt, pinned in the
-`Dockerfile`), `joy_linux` and `twist_mux`.
+Selects joystick or Nav2 commands and limits wheel speed and acceleration.
 
-Owner: Lenny Kossyk · Status: robot; sim runs everything except the motor driver
+Owner: Lenny Kossyk · Status: sim / robot
+
+- `joy_linux` → joystick (100) takes priority over Nav2 (10). The [safety lock](../pkg_safety/README.md) (50) blocks Nav2 only.
+- Robot drivers · [edu_robot](https://github.com/EduArt-Robotik/edu_robot) and [edu_robot_control](https://github.com/EduArt-Robotik/edu_robot_control), pinned in the [Dockerfile](Dockerfile).
 
 ## Flow
 
@@ -18,33 +18,57 @@ flowchart LR
     S[/safety/velocity_lock/] -->|lock, priority 50| M
     M -->|cmd_vel/limiter| T(twist_limiter)
     T --> C[/cmd_vel/]
-    C --> D(edu_robot)
+    C -->|robot| D(edu_robot)
+    C -->|sim| E[sim_engine_mujoco]
     D --> O[/odom/wheel/]
 ```
 
 ## Classes
 
+<details>
+<summary>Show class diagram</summary>
+
 <!-- diagram:start -->
 ```mermaid
 classDiagram
-  class TwistLimiter {
-    last_input
-    max_steps : tuple
-    maximums : tuple
-    output : tuple
-    publisher
-    target : tuple
-    timeout_s
-    on_command(msg: Twist) None
-    on_tick() None
-  }
   class JoyIdleFilter {
     last : tuple
     publisher
     on_command(msg: Twist) None
   }
+  class Limits {
+    hold_s : float
+    input_timeout_s : float
+    max_steps : tuple
+    maximums : tuple
+  }
+  class MotorGuard {
+    sending : bool
+    user_disabled : bool
+    waking : bool
+    on_send() bool
+    on_silent() None
+    on_status(motors_on: bool) None
+  }
+  class TwistLimiter {
+    guard
+    last_input
+    last_motion
+    limits
+    output : tuple
+    publisher
+    set_mode
+    target : tuple
+    on_command(msg: Twist) None
+    on_status(msg: RobotStatusReport) None
+    on_tick() None
+  }
+  MotorGuard --* TwistLimiter : guard
+  Limits --* TwistLimiter : limits
 ```
 <!-- diagram:end -->
+
+</details>
 
 ## Interfaces
 
@@ -59,7 +83,7 @@ classDiagram
 
 ## Parameters
 
-| Name | Type | Default | Meaning |
+| [params.yaml](drive/config/params.yaml) | Type | Default | Meaning |
 |---|---|---|---|
 | `maximum.linear.x`, `.y` | float | 0.47 | top speed [m/s] |
 | `maximum.angular.z` | float | 1.55 | top turn rate [rad/s] |
