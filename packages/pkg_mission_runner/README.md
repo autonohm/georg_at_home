@@ -5,6 +5,8 @@ Runs mounted BehaviorTree.CPP XML missions; its blocks call Georg's ROS interfac
 Owner: Lenny Kossyk · Status: unit-tested only, not in sim (direct blocks)
 
 ## Flow
+question könnten wir das nicht als sub unter taskmanger und rai auch als sub unter taskmanager ? gnerell wie arbeitet rai im vergleich zu mission runner ? 
+Question wird wo gut erklärt wie die xml aufgebaut sind und wie das alles fuktioniert und wie man welche startet  ? 
 
 ```mermaid
 flowchart LR

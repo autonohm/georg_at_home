@@ -5,6 +5,8 @@ Face display for Georg: draws the pib eyes and shows simple on-screen dialogs.
 Runs `pib_ui_rs` (Rust, Bevy + r2r) from [georg_face/](./georg_face/).
 See its [README](./georg_face/README.md) for full interface details.
 
+Question: wo das diagramm und alles wie es bei jedem package verpflichtend ist ?
+
 ## ROS interface
 
 | Name             | Type                                        | Purpose                                              |

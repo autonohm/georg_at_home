@@ -4,6 +4,7 @@
 - WaitResult / wait_for: waits for a future with a timeout, stops early on cancel
 - finish / cancel_requested / accept_cancel: small helpers for the action servers
 """
+#question: backend a bit verwirrend generell zudem wir haben für die sm ja das pib fake backend wie ist das aber das repo ist doch öffentlich ergo könten wir ds dann nicht wirklich gleich immer das richtige ansprechen und so auch für die sim testen idee wieder wir gaukeln ja wirklich vor ergo halt sim world auch wieder ins pib_backend ?
 
 import threading
 from enum import Enum

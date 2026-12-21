@@ -7,6 +7,8 @@ Georg's perception interfaces with their 3D positions in the map frame. Also hol
 Owner: Lenny Kossyk · Status: sim (chest camera of pkg_sim); robot needs the chest camera driver
 
 ## Flow
+Question: was mit den vlm capabilitys von rai zum nochmal prüfen ob die yolo richti sieht bsp. zudem genauerer name fürs yolo modell und noch frage eher wegen memory macht es sinn RAI eine aufnahme zugeben das es nochmal was nachschauen kann. BSp prüfung ob object memeory das yolo erkannte object wirklich das ist laut vlm da generell auch wie kann das vlm genutzt werden oder noch andere modelle für perception ?  AUch bei memeor yscores und box und alles das man das mit abspeichert ? 
+Question: was ist brain ? 
 
 ```mermaid
 flowchart LR

@@ -10,7 +10,7 @@ import math
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-
+#Question: merkt er sich auch größe farbe und etc. weil das wäre auch nicht unwichtig ? Und wie gut passt das zu RAI ?
 @dataclass(frozen=True)
 class Observation:
     """One detection.

@@ -8,3 +8,4 @@ default_max: 1.5708
 motors:
   turn_head_motor: [-1.0, 1.0]
   tilt_forward_motor: [-0.5, 0.5]
+  # Question: What is the purpose of this file in the `pib_model` package? Ist das  teil von pib_gestures ? 

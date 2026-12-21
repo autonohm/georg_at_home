@@ -1,5 +1,5 @@
 """Attach the movable pib to Georg's combined URDF for display."""
-
+# Question was meinst du damit movable pib?
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 

@@ -19,6 +19,7 @@ poses:
   # Arms folded in front of the chest for driving: Georg 0.57 m wide instead of 0.82 m (ruhe)
   # or 1.27 m (all motors 0). From the pib-sdk IK (palms 0.20 m ahead, 0.07 m beside the
   # centre, 1.18 m above base_footprint), measured on the TF frames + 0.04 m for the shells.
+  # Question: What is the purpose of the `pib_poses.yaml` file in the `pib_model` package? Ist das  teil von pib_gestures ? 
   fahren:
     shoulder_vertical_left: -1.434
     shoulder_horizontal_left: 1.419

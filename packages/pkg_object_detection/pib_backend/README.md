@@ -1,5 +1,5 @@
 # Own YOLO model in the pib-backend camera
-
+Question: anderer Name ? bissl verwirred auch. Same idee wie in ndr anderen frage angestellt echtes backend so ? 
 Runs our YOLOv8n (26 household classes, `../Modell/Konvertiertes_Model/best.rvc2.tar.xz`)
 on the OAK-D Lite through pib-backend's `ros-camera`, next to pib's stock models.
 

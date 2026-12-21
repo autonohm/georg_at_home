@@ -4,6 +4,7 @@ Bridge between Georg's stack and [pib-backend](https://github.com/pib-rocks/pib-
 
 Owner: Lenny Kossyk · Status: sim (fake pib-backend of `pkg_sim`), robot untested
 
+Question: why speech/speak why not pib_backend_bridge/speak or  pib_backend_bridge/listen und was macht pib/pose wichtig für gestures ? oder den echten roboter ? genrell in blick auf Inversekinematiks und cuRobo und all das wie vile sinn amcht das noch für die zukunft ? (Check elenas branch / repo 
 ## Flow
 
 ```mermaid
@@ -80,6 +81,8 @@ classDiagram
 One process, two ROS domains (stack `ROS_DOMAIN_ID`, pib-backend `backend_domain_id`). No drive commands, no sensor data cross.
 
 ## Parameters
+
+Question:  ja da es gibt auf meinem mac oder so eben da eigentlich schon so gut wie fertig da eher die frage gehört das wirklich in die bridge oder in eine eigenes package maybe über package mässig richtung sonstiges weil pkg_oorbell als eigenes bissl weird.
 
 | Name | Type | Default | Meaning |
 |---|---|---|---|

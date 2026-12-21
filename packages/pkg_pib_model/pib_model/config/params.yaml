@@ -18,3 +18,5 @@
     poses_file: ""
     start_pose: fahren  # pose of pib_poses.yaml the fake motors start in
     use_sim_time: false
+
+# question: do we need this here or is this double with the params.yaml in the sim_camera package explain?

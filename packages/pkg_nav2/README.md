@@ -10,4 +10,6 @@ Nodes:
 - [laser_scan_merger](https://github.com/BruceChanJianLe/laser_scan_merger.git) - 2 laser scans zu einem mergen
 
 > [!TIP]
-> Visualize slam with `rviz2 -d georg_slam.rviz`
+> Visualize slam with `rviz2 -d georg_slam.rviz
+
+question why the readme not how it should be und auch hier pkg struture not applyed ?

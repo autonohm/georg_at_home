@@ -3,6 +3,7 @@
 Visualisation package (RVIZ + RQT)
 
 ## update rviz config
+Question: why is this readme so plainand not relay detailed about lichtblcik and the new visualisation ways ?
 
 mount the config as read-write
 ```diff
