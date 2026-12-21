@@ -21,6 +21,8 @@ def generate_launch_description() -> LaunchDescription:
     params = str(share / "config/params.yaml")
     base = Path(get_package_share_directory("georg_description")) / "launch/publish_urdf.launch.py"
     simulated = os.environ.get("GEORG_PROFILE") == "sim"
+    # the MuJoCo engine simulates the motors itself, like pib-backend on the robot
+    fake_motors = simulated and os.environ.get("GEORG_SIMULATOR", "sim2d") != "mujoco"
     clock = {"use_sim_time": simulated}
     actions = [
         # Georg's base (Sam's georg_description): robot_description and TF of the base
@@ -42,7 +44,7 @@ def generate_launch_description() -> LaunchDescription:
             output="screen",
         ),
     ]
-    if simulated:
+    if fake_motors:
         actions.append(
             Node(
                 package="pib_model",

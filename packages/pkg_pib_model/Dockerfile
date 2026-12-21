@@ -45,6 +45,7 @@ RUN source /ws/install/setup.bash && colcon build --packages-select georg_descri
 RUN source /ws/install/setup.bash && cd /ws/pib_model \
     && xacro /ws/install/georg_description/share/georg_description/urdf/tortenguss.urdf.xacro > /tmp/georg.urdf \
     && python3 -m pib_model.physics /tmp/georg.urdf /tmp/pib3d config/params.yaml /ws/georg_robot_model \
+    && cp model/mapping.json config/pib_limits.yaml config/pib_poses.yaml /ws/georg_robot_model/ \
     && PIB_3D_DIR=/tmp/pib3d PIB_MODEL_DIR=/ws/pib_model/model python3 -m pytest -q pib_model/test_physics.py
 
 ENTRYPOINT ["/ros_entrypoint.sh"]

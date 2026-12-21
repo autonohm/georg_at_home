@@ -4,6 +4,7 @@ services:
     environment:
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:?set ROS_DOMAIN_ID}
       - GEORG_PROFILE=${GEORG_PROFILE:-}
+      - GEORG_SIMULATOR=${GEORG_SIMULATOR:-sim2d}
     container_name: pib_model
     profiles: [sim, real]
     build:
