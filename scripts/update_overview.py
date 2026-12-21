@@ -14,6 +14,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import yaml
+from check_readme import package_text
 
 START = "<!-- overview:start -->"
 END = "<!-- overview:end -->"
@@ -22,19 +23,17 @@ MAX_LABEL_NAMES = 3
 
 
 def parse_interfaces(readme: str) -> list[tuple[str, str]]:
-    """Reads the ROS names of the Interfaces table of a README.
+    """Reads the ROS names of the Interfaces tables of a README (one per part, AGENTS §4).
 
     Args:
-        readme: Text of a package README.
+        readme: Text of a package README, with the READMEs of its parts.
 
     Returns:
         (name without leading slash, role) with role pub, sub, server or client, in table order.
     """
-    section = re.search(r"^## Interfaces\n(.*?)(?=^## |\Z)", readme, re.MULTILINE | re.DOTALL)
-    if not section:
-        return []
+    sections = re.findall(r"^## Interfaces\n(.*?)(?=^## |\Z)", readme, re.MULTILINE | re.DOTALL)
     found = []
-    for row in re.findall(r"^\|(.*)\|\s*$", section.group(1), re.MULTILINE):
+    for row in re.findall(r"^\|(.*)\|\s*$", "".join(sections), re.MULTILINE):
         cells = [c.strip() for c in row.split("|")]
         if len(cells) < 3:
             continue
@@ -181,7 +180,7 @@ def main() -> None:
     if missing:
         raise SystemExit(f"packages without an area in scripts/overview.yaml: {missing}")
     paths = {p: repo / "packages" / p / "README.md" for p in listed}
-    readmes = {p: f.read_text(encoding="utf-8") if f.exists() else "" for p, f in paths.items()}
+    readmes = {p: package_text(f) for p, f in paths.items()}
     interfaces = {p: parse_interfaces(text) for p, text in readmes.items()}
     for key, rows in config["interfaces"].items():
         interfaces.setdefault(key, [])

@@ -21,7 +21,7 @@ repos:
         name: README structure and length
         entry: python3 scripts/check_readme.py
         language: system
-        files: ^packages/[^/]+/README\.md$
+        files: ^packages/[^/]+/(.+/)?README\.md$  # part READMEs too; the check skips others
         exclude: ^packages/pkg_interfaces/
       - id: pylint-tests
         name: pylint for tests (no docstring requirement)

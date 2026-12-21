@@ -39,6 +39,11 @@ def test_words_after_a_colon_are_no_direction():
     assert ov.parse_interfaces(row) == [("perception/detections", "pub")]
 
 
+def test_every_part_readme_adds_its_interfaces_table():
+    part = "# part\n\n## Interfaces\n\n| Name | Type | Direction |\n|---|---|---|\n| `cmd_vel` | Twist | in |\n"
+    assert ov.parse_interfaces(README + part)[-1] == ("cmd_vel", "sub")
+
+
 def test_readme_without_interfaces_table_has_none():
     assert not ov.parse_interfaces("# pkg_old\n\nNo table here.\n")
 
