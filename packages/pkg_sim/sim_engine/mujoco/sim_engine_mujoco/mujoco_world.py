@@ -26,15 +26,13 @@ class MuJoCoWorld:
     def __init__(
         self, robot: mujoco.MjSpec, world: mujoco.MjSpec, start: Pose, mapping: MotorMapping
     ) -> None:
-        """Attach the robot to the world, compile and put the base at the start.
+        """Attach the robot to the world, compile and put the base at the start (see hold).
 
         Args:
             robot: Georg (robot_mjcf.robot_spec).
             world: World scene (walls, furniture); its options (timestep, integrator) apply.
             start: Map pose of base_footprint.
             mapping: Motor <-> joint conversion of pib.
-        Raises:
-            ValueError: Georg would overlap the world at the start.
         """
         world.attach(robot, prefix="", frame=world.worldbody.add_frame())
         self.model = world.compile()
@@ -43,8 +41,8 @@ class MuJoCoWorld:
         self.base_qpos = [self.model.joint(name).qposadr[0] for name in ("x", "y", "yaw")]
         self.base_ctrl = [self.model.actuator(name).id for name in BASE_ACTUATORS]
         self.laser_body = self.model.body("laser1_frame").id
-        if not self.place(start):
-            raise ValueError(f"Georg overlaps the world at the start {start}")
+        self.data.qpos[self.base_qpos] = start
+        mujoco.mj_forward(self.model, self.data)
         self.initial = (self.data.qpos.copy(), self.data.ctrl.copy())
 
     @property
@@ -80,6 +78,8 @@ class MuJoCoWorld:
 
         Args:
             targets: Motor angle in radians per motor name (pib-backend units).
+        Raises:
+            ValueError: Georg in this posture overlaps the world at his pose.
         """
         self.set_motors(targets.items())
         for motor in targets:
@@ -87,7 +87,8 @@ class MuJoCoWorld:
             self.data.qpos[self.model.jnt_qposadr[joint]] = self.data.ctrl[
                 self.model.actuator(motor).id
             ]
-        mujoco.mj_forward(self.model, self.data)
+        if not self.place(self.pose):
+            raise ValueError(f"Georg overlaps the world at {self.pose} in this posture")
         self.initial = (self.data.qpos.copy(), self.data.ctrl.copy())
 
     def reset(self) -> None:
@@ -167,4 +168,4 @@ class MuJoCoWorld:
 
     def _touches_world(self, contact: mujoco.MjContact) -> bool:
         groups = {self.model.geom_group[contact.geom1], self.model.geom_group[contact.geom2]}
-        return groups != {ROBOT_GROUP}
+        return ROBOT_GROUP in groups and len(groups) == 2  # a vase on a table is not Georg

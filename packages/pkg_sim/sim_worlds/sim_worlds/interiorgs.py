@@ -30,6 +30,17 @@ GRASPABLE = {
     "vase": "vase",
     "red_wine_glass": "wine_glass",
 }
+# mass of the classes that are loose bodies in the physics world, the others stay fixed
+LOOSE_MASS_KG = {
+    "vase": 0.8,
+    "cup": 0.3,
+    "bowl": 0.3,
+    "bottle": 0.4,
+    "apple": 0.2,
+    "orange": 0.2,
+    "banana": 0.15,
+    "wine_glass": 0.2,
+}
 
 
 def scene_objects(found: list[Item]) -> dict:

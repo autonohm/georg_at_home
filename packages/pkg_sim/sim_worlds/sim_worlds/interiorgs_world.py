@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
-"""Fetch an InteriorGS apartment and turn it into a world of the simulation (P6b).
+"""Fetch an InteriorGS apartment with its SAGE-3D collision mesh and make it a world of the sim.
 
     python3 -m sim_worlds.interiorgs_world prepare <worlds> <maps> interiorgs/0744_841599.yaml
     python3 -m sim_worlds.interiorgs_world prepare-all <worlds> <maps>
 
-InteriorGS (SpatialVerse) is for non-commercial research only and must not be passed on:
-its files and the maps made from them stay on this machine, never in git or an image.
+InteriorGS and SAGE-3D (SpatialVerse, CC-BY-NC-4.0) are for non-commercial research only and
+must not be passed on: their files and what is made from them stay on this machine, never in
+git or an image.
 
 - fetch: downloads the files of one scene into <worlds>/<scene>/ (HF_TOKEN, terms accepted)
-- build: map YAML and check image of the rooms in <maps>/interiorgs/
+- build: map YAML and check image of the rooms in <maps>/interiorgs/, physics.xml in the scene
 - prepare: fetch and build the scene a GEORG_MAP names; other maps need nothing
 """
 
 import argparse
 import json
 import os
+from importlib import import_module
 from pathlib import Path
 
 import numpy as np
@@ -24,11 +26,11 @@ from huggingface_hub import hf_hub_download
 from PIL import Image, ImageDraw
 
 from sim_worlds.footprint import centroid
-from sim_worlds.interiorgs import world_doc
+from sim_worlds.interiorgs import LOOSE_MASS_KG, world_doc
 from sim_worlds.map_yaml import dump_map
 
-REPO = "spatialverse/InteriorGS"
-REVISION = "334dfeea4e0241033b4e5de97c01bc7c9c080530"  # dataset as of 2026-12-14
+INTERIORGS = ("spatialverse/InteriorGS", "334dfeea4e0241033b4e5de97c01bc7c9c080530")  # 2026-12-14
+SAGE = ("spatialverse/SAGE-3D_Collision_Mesh", "3ba75cc7887b62bf84211d5db08adfa64d691597")  # 12-21
 # file in the dataset -> name in the world folder (every world keeps its splat as splat.ply)
 FILES = {
     "structure.json": "structure.json",
@@ -37,6 +39,7 @@ FILES = {
     "occupancy.json": "occupancy.json",
     "3dgs_compressed.ply": "splat.ply",
 }
+COLLISION = "collision.usd"
 PREFIX = "interiorgs/"  # GEORG_MAP of an InteriorGS world: interiorgs/<scene>.yaml
 PX_PER_M = 50
 COLOURS = ((31, 119, 180), (214, 39, 40), (44, 160, 44), (148, 103, 189), (255, 127, 14))
@@ -46,32 +49,30 @@ def fetch(data: Path, scene: str, token: str | None) -> None:
     """Download the files of a scene that are not there yet.
 
     Args:
-        data: World directory; the files land in ``<data>/<scene>/`` under their FILES name.
-        scene: Scene folder of the dataset, e.g. ``0744_841599``.
-        token: Hugging Face token of an account that accepted the terms of InteriorGS.
+        data: World directory; the files land in ``<data>/<scene>/`` under their local name.
+        scene: Scene folder of InteriorGS, e.g. ``0744_841599`` (SAGE-3D names it ``841599``).
+        token: Hugging Face token of an account that accepted the terms of both datasets.
     Raises:
         SystemExit: Files are missing and there is no token.
     """
-    missing = [name for name, local in FILES.items() if not (data / scene / local).exists()]
+    sage_id = scene.split("_")[1]
+    sources = [(INTERIORGS, f"{scene}/{name}", local) for name, local in FILES.items()]
+    sources.append((SAGE, f"Collision_Mesh/{sage_id}/{sage_id}_collision.usd", COLLISION))
+    missing = [source for source in sources if not (data / scene / source[2]).exists()]
     if missing and not token:
         raise SystemExit(
             "HF_TOKEN is not set: put a Hugging Face read token into .env and accept the terms "
-            f"on huggingface.co/datasets/{REPO}"
+            f"on huggingface.co/datasets/{INTERIORGS[0]} and {SAGE[0]}"
         )
-    for name in missing:
+    for (repo, revision), remote, local in missing:
         path = hf_hub_download(
-            REPO,
-            f"{scene}/{name}",
-            repo_type="dataset",
-            revision=REVISION,
-            local_dir=data,
-            token=token,
+            repo, remote, repo_type="dataset", revision=revision, local_dir=data, token=token
         )
-        os.replace(path, data / scene / FILES[name])
+        os.replace(path, data / scene / local)
 
 
 def build(data: Path, maps: Path, scene: str, container_data: str) -> Path:
-    """Write the map YAML and the check image of the rooms of a fetched scene.
+    """Write the map YAML, the check image of the rooms and the physics world of a fetched scene.
 
     Args:
         data: World directory with ``<scene>/``.
@@ -89,6 +90,8 @@ def build(data: Path, maps: Path, scene: str, container_data: str) -> Path:
         json.loads((folder / "occupancy.json").read_text(encoding="utf-8")),
         f"{container_data}/{scene}/splat.ply",
     )
+    doc["physics_mjcf"] = f"{container_data}/{scene}/physics.xml"
+    (folder / "physics.xml").write_text(_physics(folder, doc["scene_objects"]), encoding="utf-8")
     out = maps / "interiorgs" / f"{scene}.yaml"
     out.parent.mkdir(parents=True, exist_ok=True)
     header = (
@@ -98,6 +101,17 @@ def build(data: Path, maps: Path, scene: str, container_data: str) -> Path:
     out.write_text(header + dump_map(doc), encoding="utf-8")
     draw_rooms(doc, out.with_name(f"{scene}_rooms.png"))
     return out
+
+
+def _physics(folder: Path, objects: dict) -> str:
+    # imported here: usd-core is only in the sim_worlds image, the other parts import this module
+    return import_module("sim_worlds.sage_world").world_mjcf(
+        str(folder / COLLISION),
+        json.loads((folder / "structure.json").read_text(encoding="utf-8")),
+        json.loads((folder / "labels.json").read_text(encoding="utf-8")),
+        objects,
+        LOOSE_MASS_KG,
+    )
 
 
 def draw_rooms(doc: dict, path: Path) -> None:

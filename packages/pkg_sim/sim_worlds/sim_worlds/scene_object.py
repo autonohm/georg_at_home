@@ -1,6 +1,6 @@
 """Objects placed in a simulated world, read from the map's ``scene_objects``. No ROS in here.
 
-- SceneObject: category, position and size of one object in the map frame
+- SceneObject: category, pose and size of one object in the map frame
 - scene_objects: reads the scene objects of a parsed map
 """
 
@@ -17,6 +17,7 @@ class SceneObject:
     y: float
     z: float
     size: tuple[float, float, float]  # bounding box in metres
+    orientation: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 1.0)  # quaternion x, y, z, w
 
 
 def scene_objects(data: dict) -> list[SceneObject]:

@@ -39,9 +39,10 @@ def from_detections(array: Detection3DArray) -> list[SceneObject]:
     """
     objects = []
     for det in array.detections:
-        p, size = det.bbox.center.position, det.bbox.size
+        p, q, size = det.bbox.center.position, det.bbox.center.orientation, det.bbox.size
         category = det.results[0].hypothesis.class_id
-        objects.append(SceneObject(det.id, category, p.x, p.y, p.z, (size.x, size.y, size.z)))
+        box = (size.x, size.y, size.z)
+        objects.append(SceneObject(det.id, category, p.x, p.y, p.z, box, (q.x, q.y, q.z, q.w)))
     return objects
 
 
@@ -56,7 +57,8 @@ def _detection(obj: SceneObject, frame: str, stamp: Time | None) -> Detection3D:
     hypothesis.hypothesis.score = 1.0
     position = hypothesis.pose.pose.position
     position.x, position.y, position.z = obj.x, obj.y, obj.z
-    hypothesis.pose.pose.orientation.w = 1.0
+    q = hypothesis.pose.pose.orientation
+    q.x, q.y, q.z, q.w = obj.orientation
     detection.results = [hypothesis]
     detection.bbox.center = hypothesis.pose.pose
     detection.bbox.size.x, detection.bbox.size.y, detection.bbox.size.z = obj.size

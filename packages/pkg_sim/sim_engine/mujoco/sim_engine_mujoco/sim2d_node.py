@@ -62,7 +62,7 @@ class Sim2D(Node):
         )
         rng = Random(param("random_seed", 7).value)
         self.world = World.from_yaml(self.path)
-        self.base = self._make_base(self.world, self.start)
+        self.base = self._make_base(self.path, self.world, self.start)
         self.odom = OdometryPublisher(self, rng, self.start)
         self.lidar = LidarPublisher(self, rng)
         if param("publish_base_link_tf", True).value:
@@ -92,7 +92,7 @@ class Sim2D(Node):
         self.world_pub.publish(String(data=worlds.name_of(str(self.path), self.maps_dir)))
         self.worlds_pub.publish(String(data=worlds.worlds_json(self.maps_dir)))
 
-    def _make_base(self, world: World, start: Pose) -> PlanarBase:
+    def _make_base(self, _path: Path, world: World, start: Pose) -> PlanarBase:
         return PlanarBase(world, start, self.radius)
 
     def _now(self) -> float:
@@ -124,7 +124,7 @@ class Sim2D(Node):
             return
         try:
             world, start = World.from_yaml(path), _start(Path(path))
-            base = self._make_base(world, start)
+            base = self._make_base(Path(path), world, start)
         except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as exc:
             self.get_logger().error(f"Cannot load {path}: {exc}")
             return

@@ -3,13 +3,16 @@
 
 - SimObjects: serves sim/set_object, publishes all objects latched on sim/objects
   (read by the simulated perception and the camera)
+- answer_set_object: carries out a sim/set_object request (also for the MuJoCo engine)
 - main: starts the node
 """
 
+from collections.abc import Callable
 from pathlib import Path
 
 import yaml
 from georg_sim_msgs.srv import SetObject
+from rclpy.impl.rcutils_logger import RcutilsLogger
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from std_msgs.msg import String
@@ -65,23 +68,44 @@ class SimObjects(Node):
         Returns:
             success, or the reason it was refused.
         """
-        p = request.position
-        wanted = ObjectRequest(request.name, request.class_id, request.on, p.x, p.y, p.z)
-        try:
-            self.objects = place_object(self.objects, wanted, self.tops)
-        except ValueError as refused:  # outside input
-            response.message = str(refused)
-            self.get_logger().warn(f"set_object refused: {refused}")
-            return response
+        return answer_set_object(request, response, self._apply, self.get_logger())
+
+    def _apply(self, wanted: ObjectRequest) -> None:
+        self.objects = place_object(self.objects, wanted, self.tops)
         self._publish()
-        response.success = True
-        response.message = "removed" if not request.class_id else "placed"
-        self.get_logger().info(f"{request.name}: {response.message}")
-        return response
 
     def _publish(self) -> None:
         stamp = self.get_clock().now().to_msg()
         self.objects_pub.publish(to_detections(self.objects, FRAME, stamp))
+
+
+def answer_set_object(
+    request: SetObject.Request,
+    response: SetObject.Response,
+    apply: Callable[[ObjectRequest], None],
+    logger: RcutilsLogger,
+) -> SetObject.Response:
+    """Carry out a sim/set_object request, shared by the object keepers of all engines.
+
+    Args:
+        request: Name, class (empty removes), furniture and position.
+        response: Response to fill.
+        apply: Changes the objects; raises ValueError to refuse.
+        logger: Logs what happened.
+    Returns:
+        success, or the reason it was refused.
+    """
+    p = request.position
+    try:
+        apply(ObjectRequest(request.name, request.class_id, request.on, p.x, p.y, p.z))
+    except ValueError as refused:  # outside input
+        response.message = str(refused)
+        logger.warn(f"set_object refused: {refused}")
+        return response
+    response.success = True
+    response.message = "removed" if not request.class_id else "placed"
+    logger.info(f"{request.name}: {response.message}")
+    return response
 
 
 def _load(path: Path) -> tuple[list, dict]:

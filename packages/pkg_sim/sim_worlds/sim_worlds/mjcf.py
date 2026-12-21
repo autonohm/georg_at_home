@@ -5,8 +5,9 @@ No MuJoCo import in here, so the XML can be checked without MuJoCo installed.
 - every wall segment of the map becomes a box (0.05 m thick, 0.5 m high)
 - the robot is a cylinder that moves in the plane: slide joints x/y and a hinge for yaw,
   each driven by a velocity actuator (a simple stand-in for the mecanum wheels)
-- the floor does not collide with anything (the robot has no z joint)
+- the floor only holds loose objects (the robot has no z joint)
 
+- scene_mjcf: options and floor around the parts of any world
 - world_mjcf: the world alone, the whole Georg (sim_engine_mujoco robot_mjcf) is attached to it
 - build_mjcf: the world with the planar cylinder robot (sim2d, MuJoCo cameras)
 """
@@ -19,6 +20,9 @@ from sim_worlds.world import Segment, World
 
 WALL_THICKNESS = 0.05
 WALL_HEIGHT = 0.5
+OBJECT_COLLISION = (
+    'contype="2" conaffinity="1"'  # loose objects: hit walls, furniture, Georg, not each other
+)
 
 
 def _wall(i: int, seg: Segment) -> str:
@@ -35,6 +39,38 @@ def _wall(i: int, seg: Segment) -> str:
     )
 
 
+def scene_mjcf(static: str, bodies: str = "", assets: str = "", sections: str = "") -> str:
+    """Wrap world parts into the MJCF frame every world shares: options and floor.
+
+    The floor holds up loose objects only: Georg moves in the plane (contype 1), objects have
+    contype 2 (OBJECT_COLLISION), the floor 2.
+
+    Args:
+        static: Geoms fixed to the world (walls, furniture).
+        bodies: Moving bodies.
+        assets: Content of the asset section (meshes).
+        sections: Sections after the worldbody (actuators, keyframes).
+    Returns:
+        MJCF XML.
+    """
+    name = quoteattr("georg")
+    return f"""<mujoco model={name}>
+  <compiler angle="radian"/>
+  <!-- implicitfast: stiff velocity actuators on light dofs (Georg's yaw) stay stable at 2 ms -->
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast"/>
+  <default>
+    <geom friction="0.5 0.005 0.0001"/>
+  </default>
+  <asset>{assets}</asset>
+  <worldbody>
+    <geom name="floor" type="plane" size="20 20 0.1" contype="2" conaffinity="2"
+          rgba="0.9 0.9 0.9 1"/>
+    {static}
+{bodies}  </worldbody>{sections}
+</mujoco>
+"""
+
+
 def world_mjcf(world: World, segments: Iterable[Segment] | None = None, robot: str = "") -> str:
     """Build the MJCF scene of a world: floor and one box per wall segment.
 
@@ -48,21 +84,7 @@ def world_mjcf(world: World, segments: Iterable[Segment] | None = None, robot: s
     boxes = (_wall(i, s) for i, s in enumerate(segments or world.segments))
     walls = "\n    ".join(w for w in boxes if w)
     bodies, _, sections = robot.partition("</worldbody>")
-    name = quoteattr("georg")
-    return f"""<mujoco model={name}>
-  <compiler angle="radian"/>
-  <!-- implicitfast: stiff velocity actuators on light dofs (Georg's yaw) stay stable at 2 ms -->
-  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast"/>
-  <default>
-    <geom friction="0.5 0.005 0.0001"/>
-  </default>
-  <worldbody>
-    <geom name="floor" type="plane" size="20 20 0.1" contype="0" conaffinity="0"
-          rgba="0.9 0.9 0.9 1"/>
-    {walls}
-{bodies}  </worldbody>{sections}
-</mujoco>
-"""
+    return scene_mjcf(walls, bodies, sections=sections)
 
 
 def build_mjcf(

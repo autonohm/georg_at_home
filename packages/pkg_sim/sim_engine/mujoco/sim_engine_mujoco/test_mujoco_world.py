@@ -6,7 +6,7 @@ from importlib import import_module
 import pytest
 import yaml
 
-from sim_worlds.mjcf import build_mjcf, world_mjcf
+from sim_worlds.mjcf import OBJECT_COLLISION, build_mjcf, scene_mjcf, world_mjcf
 from sim_worlds.pose import Pose
 from sim_worlds.world import World
 
@@ -65,7 +65,7 @@ def test_mujoco_laser_matches_the_2d_laser(model_and_data):
         assert mj == pytest.approx(flat, abs=0.03)  # walls are 5 cm thick boxes
 
 
-def _georg(world: World, start: Pose, box: tuple | None = None):
+def _georg(world: World, start: Pose, box: tuple | None = None, scene: str = ""):
     # imported here: pib_model is only in the engine image, the tests above run without it
     motor_mapping = import_module("pib_model.mapping").MotorMapping
     world_class = import_module("sim_engine_mujoco.mujoco_world").MuJoCoWorld
@@ -74,7 +74,7 @@ def _georg(world: World, start: Pose, box: tuple | None = None):
         mapping = json.load(stream)
     with open(os.path.join(ROBOT, "pib_limits.yaml"), encoding="utf-8") as stream:
         limits = robot.motor_limits(yaml.safe_load(stream), motor_mapping(mapping).motor_names)
-    scene = mujoco.MjSpec.from_string(world_mjcf(world))
+    scene = mujoco.MjSpec.from_string(scene or world_mjcf(world))
     if box:
         scene.worldbody.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, size=box[0], pos=box[1])
     georg = robot.robot_spec(os.path.join(ROBOT, "georg_physics.urdf"), mapping, limits)
@@ -156,5 +156,33 @@ def test_georg_is_not_placed_into_a_wall_and_must_start_free():
     assert georg.pose == pytest.approx(target, abs=1e-6)
     assert not georg.place(Pose(1.0, 1.44, 0.0))  # TV wall at y = 1.44
     assert georg.pose == pytest.approx(target, abs=1e-3)
+    blocked = _georg(world, Pose(1.0, 1.44, 0.0))  # the start is checked in the start posture
     with pytest.raises(ValueError):
-        _georg(world, Pose(1.0, 1.44, 0.0))
+        blocked.hold({})
+
+
+@need_robot
+def test_the_start_is_checked_in_the_posture_georg_holds():
+    lamp = ((0.1, 0.1, 0.02), (0.0, -0.58, 1.78))  # over the right hand raised in the zero pose
+    georg = _georg(EMPTY, Pose(0.0, 0.0, 0.0), lamp)
+    georg.hold({"shoulder_vertical_right": -1.4})  # arm down: free
+
+
+VASE_ON_TABLE = (
+    '<geom type="box" pos="1.5 0 0.2" size="0.3 0.3 0.2"/>',
+    '<body name="vase_1" pos="1.5 0 0.4"><freejoint name="vase_1"/><geom type="box" '
+    f'pos="0 0 0.1" size="0.05 0.05 0.1" mass="0.8" {OBJECT_COLLISION}/></body>',
+)
+
+
+@need_robot
+def test_georg_starts_beside_a_vase_on_a_table_and_reset_puts_it_back():
+    georg = _georg(EMPTY, Pose(0.0, 0.0, 0.0), scene=scene_mjcf(*VASE_ON_TABLE))
+    assert georg.place(Pose(0.2, 0.0, 0.0))  # the vase touches the table, not Georg
+    vase = georg.model.body("vase_1").id
+    start = georg.data.xpos[vase].copy()
+    georg.data.qvel[georg.model.joint("vase_1").dofadr[0]] = 2.0  # knocked off the table
+    _run(georg, 1.0)
+    assert georg.data.xpos[vase][2] < 0.2
+    georg.reset()
+    assert georg.data.xpos[vase] == pytest.approx(start, abs=1e-6)

@@ -11,9 +11,10 @@ x-ros: &ros
   stop_grace_period: 5s
 
 services:
-  # Owns the volume georg_worlds (worlds/<name>/: splat.ply, collision.usd, sources). An InteriorGS
-  # apartment a GEORG_MAP names (interiorgs/<scene>.yaml) is fetched once into it, its map built into
-  # pkg_slam/maps/interiorgs/. Then it checks that the chosen world has all its files.
+  # Owns the volume georg_worlds (worlds/<name>/: splat.ply, collision.usd, physics.xml, sources). An
+  # InteriorGS apartment a GEORG_MAP names (interiorgs/<scene>.yaml) is fetched once into it with its
+  # SAGE-3D collision mesh, its map built into pkg_slam/maps/interiorgs/ and its physics.xml next to
+  # the files. Then it checks that the chosen world has all its files.
   sim_worlds:
     image: sim_worlds
     container_name: sim_worlds
@@ -52,6 +53,8 @@ services:
       - ${GEORG_SIM_WORLDS_DIR:-../pkg_slam/maps}:/root/georg_maps:ro
       # the whole Georg for GEORG_SIMULATOR=mujoco, written by the pib_model container
       - georg_robot_model:/root/georg_robot_model:ro
+      # physics.xml of a SAGE-3D apartment, made by sim_worlds (non-commercial, never in an image)
+      - georg_worlds:/root/georg_worlds:ro
     # ./projectctl.bash watch sim: changed code and config reach the running container without a build
     develop:
       watch:

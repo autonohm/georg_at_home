@@ -19,7 +19,7 @@ flowchart LR
     base -->|sim/ground_truth| chest[sim_chest_camera]
     chest -->|colour, depth, camera_info| vision
     base -->|sim/ground_truth| perception[sim_perception]
-    objects[sim_objects] -->|sim/objects| perception
+    base -->|sim/objects: mujoco, else sim_objects| perception
     perception -->|perception/detect, locate_object| stack
     bridge[pib_bridge] -->|domain +1: speech| fake[fake_pib_backend]
 ```
@@ -29,6 +29,11 @@ flowchart LR
 <!-- diagram:start -->
 ```mermaid
 classDiagram
+  class Box {
+    centre : tuple[float, float, float]
+    half : tuple[float, float, float]
+    yaw : float
+  }
   class Item {
     centre : tuple
     footprint : list[Point]
@@ -44,6 +49,7 @@ classDiagram
   class SceneObject {
     category : str
     name : str
+    orientation : tuple[float, float, float, float]
     size : tuple[float, float, float]
     x : float
     y : float
@@ -77,8 +83,11 @@ classDiagram
   }
   class GeorgMuJoCo {
     joint_pub
+    objects
+    objects_pub
     robot : dict
     on_apply(request: ApplyJointTrajectory.Request, response: ApplyJointTrajectory.Response) ApplyJointTrajectory.Response
+    on_set_object(request: SetObject.Request, response: SetObject.Response) SetObject.Response
   }
   class LidarPublisher {
     angles
@@ -88,6 +97,15 @@ classDiagram
     range_max
     rng : Random
     publish(pose: Pose, rays: Raycast, stamp: Time, period: float) None
+  }
+  class LooseObjects {
+    data
+    model
+    objects
+    sizes
+    tops
+    current() list[SceneObject]
+    request(request: ObjectRequest) None
   }
   class MuJoCoWorld {
     base_ctrl
@@ -166,6 +184,7 @@ classDiagram
   CommandBuffer --* Sim2D : commands
   PlanarBase --* Sim2D : base
   LidarPublisher --* Sim2D : lidar
+  LooseObjects --* GeorgMuJoCo : objects
   OdometryPublisher --* Sim2D : odom
   class MujocoScene {
     close() None
@@ -252,7 +271,7 @@ classDiagram
 | `sim/reset` | georg_sim_msgs/action/ResetSim | action |
 | `sim/set_world`, `sim/world`, `sim/worlds` | std_msgs/String | in, out, out |
 | `sim/set_pose` | geometry_msgs/PoseWithCovarianceStamped | in: put Georg there (Lichtblick pose estimate) |
-| `sim/set_object`, `sim/objects` | georg_sim_msgs/srv/SetObject, vision_msgs/Detection3DArray | service: put/move/remove an object (cup on a table); out latched: all objects |
+| `sim/set_object`, `sim/objects` | georg_sim_msgs/srv/SetObject, vision_msgs/Detection3DArray | service: put/move/remove an object (cup on a table); out latched: all objects, mujoco with simulated pose |
 | `oak/rgb/image_raw/compressed` | sensor_msgs/CompressedImage | out |
 | `chest_camera/color/image_raw/compressed`, `…/color/camera_info` | CompressedImage, CameraInfo | out, opt-in |
 | `chest_camera/depth/image_raw` | sensor_msgs/Image 16UC1 [mm] | out, opt-in |
@@ -274,7 +293,7 @@ classDiagram
 | `mount_frames`, `mount_xyz`, `mount_rpy` | chest: base_link, 1.15 m, 29° down | Camera mount (TF) |
 | `object_models` | cup, bowl, cornflakes, sponge | 3D scans the cameras draw objects with (Google Scanned Objects, CC-BY 4.0, Google LLC) |
 | `camera_splat` (map YAML key) | none | Splat scene for the cameras, in volume `georg_worlds` (`worlds/<name>/splat.ply`); `sim_worlds` stops the start when it is missing; off with `GEORG_CAMERA=mujoco` |
-| `GEORG_MAP=interiorgs/<scene>.yaml`, `HF_TOKEN` | none | InteriorGS apartment with named rooms, fetched and built by `sim_worlds` (non-commercial research only, never passed on) |
+| `GEORG_MAP=interiorgs/<scene>.yaml`, `HF_TOKEN` | none | InteriorGS apartment with named rooms and its SAGE-3D `physics.xml` (furniture, loose objects), fetched and built by `sim_worlds` (non-commercial research only, never passed on) |
 | `range_m`, `occlusion_margin_m`, `stream_period_s` | 4.0, 0.8, 0.5 | What sim_perception detects, period of perception/detections [s] |
 | `listen_replies` | see params.yaml | Scripted answers of the fake pib-backend |
 

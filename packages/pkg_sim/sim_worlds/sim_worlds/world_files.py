@@ -15,7 +15,10 @@ from pathlib import Path
 
 import yaml
 
-WORLD_FILE_KEYS = ("camera_splat",)  # map YAML keys that name a file of the world volume
+WORLD_FILE_KEYS = (
+    "camera_splat",
+    "physics_mjcf",
+)  # map YAML keys that name a file of the world volume
 
 
 def missing_files(doc: dict) -> list[str]:
