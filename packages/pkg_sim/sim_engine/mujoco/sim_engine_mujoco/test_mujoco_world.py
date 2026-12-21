@@ -109,14 +109,15 @@ def test_base_stays_without_command():
 @need_robot
 def test_arm_stops_at_a_plate_in_its_way():
     free = _georg(EMPTY, Pose(0.0, 0.0, 0.0))
-    plate = ((0.25, 0.25, 0.02), (0.25, -0.55, 1.2))  # half sizes, centre: under the right arm
+    plate = ((0.1, 0.1, 0.01), (0.2, -0.55, 1.45))  # half sizes, centre: under the right hand
     blocked = _georg(EMPTY, Pose(0.0, 0.0, 0.0), plate)
     for georg in (free, blocked):
-        assert georg.set_motors([("shoulder_vertical_right", -1.0)]) == []
+        # from the zero pose (arm up to the side) forward and down to 1.37 m
+        assert georg.set_motors([("shoulder_vertical_right", -1.4)]) == []
         _run(georg, 2.0)
     palm = [g.data.xpos[g.model.body("d01_r_palm_right").id] for g in (free, blocked)]
-    assert palm[0][2] < 1.1  # free: the hand swings down past the plate height
-    assert palm[1][2] > 1.22  # blocked: the hand stays on the plate
+    assert palm[0][2] < 1.42  # free: the hand passes the plate height
+    assert palm[1][2] > 1.46  # blocked: the hand stays on the plate
     assert not np.isnan(blocked.data.qpos).any()
 
 
@@ -131,6 +132,19 @@ def test_trajectory_with_an_unknown_motor_moves_nothing_and_angles_are_measured(
     assert georg.motor_centideg()["turn_head_motor"] == pytest.approx(
         math.degrees(0.5) * 100, abs=200
     )
+
+
+@need_robot
+def test_the_arm_lifts_itself_into_a_raised_pose():
+    with open(os.path.join(ROBOT, "pib_poses.yaml"), encoding="utf-8") as stream:
+        poses = yaml.safe_load(stream)["poses"]
+    georg = _georg(EMPTY, Pose(0.0, 0.0, 0.0))
+    georg.hold(poses["fahren"])
+    georg.set_motors(poses["arm_hoch"].items())  # the 3.25 kg arm held up and to the side
+    _run(georg, 3.0)
+    measured = georg.motor_centideg()
+    for motor, angle in poses["arm_hoch"].items():
+        assert measured[motor] == pytest.approx(math.degrees(angle) * 100, abs=300), motor
 
 
 @need_robot

@@ -18,7 +18,7 @@ BASE_KV = 2000.0  # N/(m/s): the base follows the command in ~20 ms, as the driv
 BASE_FORCE_N = 300.0
 MOTOR_KP = 100.0  # Nm/rad; stiff like a servo, gravity sag ~2 deg (kp 20 of the spike: 8 deg)
 MOTOR_KV = 2.0
-MOTOR_TORQUE_NM = 4.0
+MOTOR_TORQUE_NM = 8.0  # holds the 3.25 kg arm of pib-3d stretched out (lever ~0.25 m)
 ARMATURE = 0.01  # rotor inertia; without it the light finger links make the step unstable
 JOINT_DAMPING = 0.2
 ROBOT_GROUP = 3  # geom group of Georg: lidar rays skip it
@@ -94,6 +94,8 @@ def _add_motor(
     actuator.ctrlrange = joint_range
     actuator.forcelimited = mujoco.mjtLimited.mjLIMITED_TRUE
     actuator.forcerange = (-MOTOR_TORQUE_NM, MOTOR_TORQUE_NM)
+    # the URDF's effort="1" is a placeholder; as a joint limit it would cap the motor at 1 Nm
+    spec.joint(joint).actfrclimited = mujoco.mjtLimited.mjLIMITED_FALSE
 
 
 def _add_coupling(spec: mujoco.MjSpec, joint: str, coupling: dict | None) -> None:
