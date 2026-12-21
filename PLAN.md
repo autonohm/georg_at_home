@@ -197,11 +197,11 @@ Entfallen: `GEORG_CHEST_CAMERA`, Werte `sim2d`/`simmj`, `mujoco` (als Kamerawert
 ### 8: Wohnung aus SAGE-3D mit beweglichen Objekten
 **Dateien:** `sim_worlds/…/sage_world.py` + Test; `interiorgs_world.py` (`prepare` lädt `{id}_collision.usd`); `config/params.yaml`
 **Liefert:** `world_spec(usd_path: str, labels: list[dict], movable_mass_kg: dict[str, float]) -> mujoco.MjSpec`
-- [ ] Objektkatalog `sim_worlds/config/objects.yaml`, je Klasse eine Zeile (Quelle, z. B. GSO-Modell; `mass_kg`); `sim_worlds` lädt fehlende Klassen beim Start nach `georg_worlds/objects/` und macht den Splat mit Mesh2Splat – neuer Objekttyp = eine Zeile, kein Image-Bau. Die GSO-Liste im Dockerfile entfällt.
-- [ ] Nach Befund aus Aufgabe 0. Feste Körper statisch; frei: `vase: 0.8`, `ornament: 0.5`, `cup: 0.3`, `bowl: 0.3`, `bottle: 0.4`, `book: 0.4`, `apple: 0.2`, `banana: 0.15`.
-- [ ] `sim/objects` mit voller Pose (Ausrichtung aus `xquat`, nicht mehr `w = 1` wie `object_msgs.py:59`); `reset` stellt alle zurück (Review Focus 3).
-- [ ] Test: kleine USDA mit zwei Hüllen → ein statischer, ein freier Körper; der freie liegt nach 1 s auf dem Boden, gekippt → Quaternion ≠ Einheit.
-- [ ] Commit `feat(sim): SAGE-3D world with movable objects`.
+- [x] (entfällt nach Befund Aufgabe 0: Objekte aus ihren SAGE-Stücken, Ledger) Objektkatalog `sim_worlds/config/objects.yaml`, je Klasse eine Zeile (Quelle, z. B. GSO-Modell; `mass_kg`); `sim_worlds` lädt fehlende Klassen beim Start nach `georg_worlds/objects/` und macht den Splat mit Mesh2Splat – neuer Objekttyp = eine Zeile, kein Image-Bau. Die GSO-Liste im Dockerfile entfällt.
+- [x] Nach Befund aus Aufgabe 0. Feste Körper statisch; frei: `vase: 0.8`, `ornament: 0.5`, `cup: 0.3`, `bowl: 0.3`, `bottle: 0.4`, `book: 0.4`, `apple: 0.2`, `banana: 0.15`.
+- [x] `sim/objects` mit voller Pose (Ausrichtung aus `xquat`, nicht mehr `w = 1` wie `object_msgs.py:59`); `reset` stellt alle zurück (Review Focus 3).
+- [x] Test: kleine USDA mit zwei Hüllen → ein statischer, ein freier Körper; der freie liegt nach 1 s auf dem Boden, gekippt → Quaternion ≠ Einheit.
+- [x] Commit `feat(sim): SAGE-3D world with movable objects`.
 
 ### 9: Kameras modular, Splat pro Objekt
 **Dateien:** `sim_cameras/…/camera_node.py` (aufteilen, `__init__` < 30 Anweisungen), `object_splats.py` + Test, `config/params.yaml`
