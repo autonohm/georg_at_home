@@ -14,7 +14,7 @@ mkdir -p "$(dirname "$output_dir")"
 mkdir "$output_dir"
 output_dir=$(realpath "$output_dir")
 domain=${GEORG_SIM_DOMAIN_ID:-30}
-export GEORG_MAP=$world.yaml GEORG_CHEST_CAMERA=true GEORG_PERCEPTION=camera
+export GEORG_MAP=$world.yaml GEORG_CAMERAS=head,chest GEORG_PERCEPTION=camera
 # without the splat YOLO sees nothing: sim_worlds stops `up sim` when the world misses its splat
 
 stop_all() {

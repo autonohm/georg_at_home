@@ -91,6 +91,6 @@ classDiagram
 ## Run
 
 ```bash
-GEORG_CHEST_CAMERA=true GEORG_PERCEPTION=camera ./projectctl.bash up sim   # instead of sim_perception
+GEORG_CAMERAS=head,chest GEORG_PERCEPTION=camera ./projectctl.bash up sim   # instead of sim_perception
 cd object_detection && pytest object_detection
 ```
