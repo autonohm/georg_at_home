@@ -206,7 +206,7 @@ Entfallen: `GEORG_CHEST_CAMERA`, Werte `sim2d`/`simmj`, `mujoco` (als Kamerawert
 ### 9: Kameras modular, Splat pro Objekt
 **Dateien:** `sim_cameras/…/camera_node.py` (aufteilen, `__init__` < 30 Anweisungen), `object_splats.py` + Test, `config/params.yaml`
 - [x] Kameraliste: je Kamera `frame`, `width`, `height`, `hfov_deg`, `depth`, Topics wie die echten Treiber (`oak/rgb/...`, `chest_camera/...`); `GEORG_CAMERAS` wählt aus.
-- [x] Szene aus Topics: Georg aus `tf` + `joint_states`, Objekte aus `sim/objects` (mit Drehung) – gleich für jede Engine.
+- [x] (Georg selbst noch nicht im Bild: offen, Ledger) Szene aus Topics: Georg aus `tf` + `joint_states`, Objekte aus `sim/objects` (mit Drehung) – gleich für jede Engine.
 - [x] `splat`: `GSRendererMuJoCo` mit Hintergrund + `cut_splat(ply: str, boxes: dict[str, list[Point3]], margin_m: float) -> tuple[str, dict[str, str]]`; `engine`: MuJoCo-Renderer; `off`: keine Kamera-Nodes.
 - [x] Test: Tasse auf Tisch – Tischplatte bleibt im Hintergrund (Review Focus 5). Commit `feat(sim): modular cameras, objects as splats`.
 
