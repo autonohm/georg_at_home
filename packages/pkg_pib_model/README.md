@@ -1,25 +1,27 @@
 # pkg_pib_model
 
-Publishes Georg's whole model: the base from [georg_description](https://github.com/autonohm/georg_description)
-(Sam, pinned in the `Dockerfile`) and the movable pib on it, plus fake motors for simulation.
+Combines Georg’s base and pib into one robot model for simulation and Lichtblick.
 
 Owner: Lenny Kossyk · Status: in progress
 
-Question: klar mahen das george_description ein repo ist und generell sollten wir aufdauer unser gesamtes modell eben das descrition ersetzen 
-Question: warum dieser name georg_full/robot_description können wir da nen besseren finden
-Question: was ist das pib/robot_state_pu und was ist pib frames explain.
+- `robot_description` comes from the external [georg_description](https://github.com/autonohm/georg_description) repo, pinned in the [Dockerfile](Dockerfile).
+- `georg_full/robot_description` adds pib. A second `robot_state_publisher` under `pib/` publishes transforms for moving links such as the arms and head.
+
 ## Flow
 
 ```mermaid
 flowchart LR
     D(georg_description: robot_state_publisher) -->|robot_description| B(pib_model)
     D -->|base frames| T[/tf/]
-    A["pib-backend or fake motors"] -->|joint_states| B
+    A["pib-backend, fake motors or MuJoCo"] -->|joint_states| B
     B -->|pib/joint_states| C(pib/robot_state_publisher) -->|pib frames| T
     B -->|georg_full/robot_description| E(Lichtblick)
 ```
 
 ## Classes
+
+<details>
+<summary>Show class diagram</summary>
 
 <!-- diagram:start -->
 ```mermaid
@@ -78,6 +80,8 @@ classDiagram
 ```
 <!-- diagram:end -->
 
+</details>
+
 ## Interfaces
 
 | Name | Type | Direction | Content |
@@ -86,13 +90,13 @@ classDiagram
 | `pib/joint_states` | `sensor_msgs/JointState` | out | URDF angles in radians, from the first motor message on |
 | `robot_description` | `std_msgs/String` | out | Georg base URDF (georg_description) |
 | `georg_full/robot_description` | `std_msgs/String` | out | Combined URDF |
-| `apply_joint_trajectory` | `datatypes/ApplyJointTrajectory` | sim service | Motor targets in radians |
-| `joint_trajectory` | `trajectory_msgs/JointTrajectory` | sim out | Per-motor feedback in radians |
+| `apply_joint_trajectory` | `datatypes/ApplyJointTrajectory` | sim service | Motor targets in radians (sim2d only) |
+| `joint_trajectory` | `trajectory_msgs/JointTrajectory` | sim out | Per-motor feedback in radians (sim2d only) |
 | volume `georg_robot_model` | `georg_physics.urdf` + `meshes/*.obj` | out | Georg for simulators (`pib_model.physics`) |
 
 ## Parameters
 
-| Name | Type | Default | Meaning |
+| [params.yaml](pib_model/config/params.yaml) | Type | Default | Meaning |
 |---|---|---|---|
 | `model_dir` | string | package share | Converted model directory |
 | `mount_xyz`, `mount_rpy` | float arrays | see YAML | pib mount in metres and radians |

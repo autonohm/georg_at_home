@@ -1,26 +1,28 @@
 # pkg_body_kinematics
 
-Tells whether pib's palm can reach a pose (and why not) and moves the palm there, with the
-inverse kinematics of the pib-sdk and pib's motor limits. In the sim the Nav2 footprint follows the arms.
+Checks palm reachability and moves an arm to a target pose using pib SDK inverse kinematics.
 
-Owner: Lenny Kossyk · Status: sim (fake motors of pkg_pib_model); robot needs a path through pkg_pib_bridge
+Owner: Lenny Kossyk · Status: sim, robot integration pending
+
+- IK checks motor limits. It does not plan a collision-free path.
+- [MoveIt 2](body_kinematics/launch/reach_map.launch.py) samples the pib-3d URDF for the reach map. [pib_model](../pkg_pib_model/README.md) publishes the moving frames used for Nav2’s footprint.
 
 ## Flow
-question: was meinst du mit pib-3d wir nutzen schon pib-modl pkg oder ? 
-question: was ist diese brain ? 
-question: wir haben k aber kein moveit2 oder curobo ??? hä
 
 ```mermaid
 flowchart LR
-    B[brain] -->|arm/check_reach, arm/move_to_pose| N(arm)
+    B[Arm client] -->|arm/check_reach, arm/move_to_pose| N(arm)
     T[/tf: target frame to root/] --> N
-    N -->|safety/apply_joint_trajectory| G(pkg_safety gate) -->|apply_joint_trajectory| M(fake motors / pib-backend)
+    N -->|safety/apply_joint_trajectory| G(pkg_safety gate) -->|apply_joint_trajectory| M[Motor driver or simulator]
     M -->|joint_states| N
     U[/pib-3d URDF + config/pib_arms.srdf/] --> R(reachability_map) --> V[/arm/reach_map_right, _left/]
     T --> F(arm_footprint) -->|local_costmap/footprint, global_costmap/footprint| C(Nav2 costmaps)
 ```
 
 ## Classes
+
+<details>
+<summary>Show class diagram</summary>
 
 <!-- diagram:start -->
 ```mermaid
@@ -74,6 +76,8 @@ classDiagram
 ```
 <!-- diagram:end -->
 
+</details>
+
 ## Interfaces
 
 | Name | Type | Direction | Content |
@@ -87,7 +91,7 @@ classDiagram
 
 ## Parameters
 
-| Name | Type | Default | Meaning |
+| [params.yaml](body_kinematics/config/params.yaml) | Type | Default | Meaning |
 |---|---|---|---|
 | `base_frame` | str | `root` | TF frame of the pib-3d URDF root |
 | `ik_base_offset_m` | float[3] | [0, 0, 0.7731] | `base_frame` origin in the pib-sdk model [m] |
@@ -102,6 +106,6 @@ classDiagram
 
 ```bash
 ./projectctl.bash up sim   # arm + Nav2 footprint; GEORG_ARM_FOOTPRINT=false: footprint off
-docker exec body_kinematics ros2 launch body_kinematics reach_map.launch.py side:=right   # reachability map, transient local
-cd body_kinematics && pytest body_kinematics
+docker exec body_kinematics /ros_entrypoint.sh ros2 launch body_kinematics reach_map.launch.py side:=right   # reachability map, transient local
+pytest packages/pkg_body_kinematics/body_kinematics/body_kinematics
 ```

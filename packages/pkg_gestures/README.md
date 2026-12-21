@@ -1,22 +1,30 @@
 # pkg_gestures
 
-Gestures (point, greet, look at, hands) and face follow of pib as their own container; moved out of `pkg_task_manager`.
+Runs two ROS action servers for scripted gestures and continuous head tracking.
 
-Owner: Lenny Kossyk (gesture code by earlier students, authors unknown) · Status: robot only (no motors in sim)
+Owner: Lenny Kossyk · Status: sim servers / robot SDK
+
+- [Gestures](pib_gestures_action/README.md) use the robot’s SDK service via HTTP and rosbridge. **This path bypasses the motion gate.**
+- [Face follow](pib_facefollow_action/README.md) sends head targets through the [gate](../pkg_safety/README.md).
+- For named poses use [pib_bridge](../pkg_pib_bridge/README.md). For a palm target use [arm IK](../pkg_body_kinematics/README.md).
 
 ## Flow
-Question: sollte das nicht wenedern auch per pkg_bridge laufen bzw. ist das pkg nicht generell durch cuRobo und IK unnötig ???
-Question: zudem wieso ist safety da nicht irgendwo involviert zum blocken oder kp weiterleiten als gate wobei am besten safety immer ganz am ende interception sollte ?  
-Question: generell verstehe den aufbau des packages nicht auch mit face follow das so ne frage auch gehört das hier her oder wo hin eigentlich maybe unter sonstiges wie doorbell oder so was richtung interactions und sowas würde posen dann auc passen ?  JA voralle warum pkg_face_follow und dann noch die ordner hier hä wieso ??? 
 
 ```mermaid
 flowchart LR
-    T(task_manager) -- pib_gestures_interface --> G(pib_gestures_server)
+    T[Task manager or mission runner] -->|pib_gestures_interface| G[pib_gestures_server]
     G -- HTTP pib_sdk shim --> S(pib-sdk-service)
-    S -- rosbridge --> P[/pib-backend/]
+    S -->|rosbridge| P[pib-backend]
+    A[Face follow client] -->|face_follow_interface| F[pib_facefollow_server]
+    F -->|safety/apply_joint_trajectory| M[motion_gate]
 ```
 
 ## Classes
+
+[Legacy gesture code](pib_gestures_action/modules/pib_gestures/README.md) by earlier students, authors unknown.
+
+<details>
+<summary>Show class diagram</summary>
 
 <!-- diagram:start -->
 ```mermaid
@@ -39,12 +47,16 @@ classDiagram
 ```
 <!-- diagram:end -->
 
+</details>
+
 ## Interfaces
 
 | Name | Type | Direction | Content |
 |---|---|---|---|
 | `pib_gestures_interface` | `georg_gesture_msgs/PibGesturesInterface` | action | gesture with side, mode, hand and target vector |
 | `face_follow_interface` | `georg_gesture_msgs/PibFaceFollowInterface` | action | follow a face with the head |
+| `face_follower/stop` | `std_srvs/Trigger` | service | Stop tracking |
+| `safety/apply_joint_trajectory` | `datatypes/ApplyJointTrajectory` | client | Head targets |
 
 ## Parameters
 
@@ -55,5 +67,5 @@ classDiagram
 ## Run
 
 ```bash
-./projectctl.bash up real   # gestures and pib-sdk-service; in sim only the server starts
+./projectctl.bash up real   # gestures and pib-sdk-service; sim starts the action servers without the SDK service
 ```
